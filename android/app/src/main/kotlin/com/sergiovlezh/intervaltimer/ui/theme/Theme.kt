@@ -1,65 +1,93 @@
-/*
- * Copyright 2026 The Android Open Source Project
- *
- * Licensed under the Apache License, Version 2.0 (the "License");
- * you may not use this file except in compliance with the License.
- * You may obtain a copy of the License at
- *
- *     https://www.apache.org/licenses/LICENSE-2.0
- *
- * Unless required by applicable law or agreed to in writing, software
- * distributed under the License is distributed on an "AS IS" BASIS,
- * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
- * See the License for the specific language governing permissions and
- * limitations under the License.
- */
-
 package com.sergiovlezh.intervaltimer.ui.theme
 
 import android.os.Build
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.dynamicDarkColorScheme
 import androidx.compose.material3.dynamicLightColorScheme
-import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.ReadOnlyComposable
+import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import com.sergiovlezh.intervaltimer.domain.model.AccentPalette
+import com.sergiovlezh.intervaltimer.domain.model.BaseTheme
 
-private val DarkColorScheme = darkColorScheme(
-    primary = primaryDark,
-    primaryContainer = primaryContainerDark,
-    secondary = secondaryDark,
-    tertiary = tertiaryDark
-)
+val LocalPhaseColors = staticCompositionLocalOf { DarkPhaseColors }
+val LocalMonoTypography = staticCompositionLocalOf { DefaultMonoTypography }
 
-private val LightColorScheme = lightColorScheme(
-    primary = primaryLight,
-    primaryContainer = primaryContainerLight,
-    secondary = secondaryLight,
-    tertiary = tertiaryLight
-)
+/** Convenience accessor for custom theme tokens outside standard [MaterialTheme]. */
+object IntervalTimerThemeTokens {
+  val phaseColors: PhaseColorScheme
+    @Composable
+    @ReadOnlyComposable
+    get() = LocalPhaseColors.current
+
+  val monoTypography: MonoTypography
+    @Composable
+    @ReadOnlyComposable
+    get() = LocalMonoTypography.current
+}
+
+/** Resolves whether the given [BaseTheme] should render in dark mode. */
+@Composable
+fun resolveDarkTheme(baseTheme: BaseTheme): Boolean =
+  when (baseTheme) {
+    BaseTheme.OLED_BLACK, BaseTheme.DARK_GRAY -> true
+    BaseTheme.LIGHT -> false
+    BaseTheme.SYSTEM -> isSystemInDarkTheme()
+  }
 
 @Composable
 fun IntervalTimerTheme(
-    darkTheme: Boolean = isSystemInDarkTheme(),
-    // Dynamic color is available on Android 12+
-    dynamicColor: Boolean = false,
-    content: @Composable () -> Unit
+  baseTheme: BaseTheme = BaseTheme.OLED_BLACK,
+  accentPalette: AccentPalette = AccentPalette.MINT_TEAL,
+  content: @Composable () -> Unit,
 ) {
-    val colorScheme = when {
-        dynamicColor && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S -> {
-            val context = LocalContext.current
-            if (darkTheme) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
+  val isDark = resolveDarkTheme(baseTheme)
+  val context = LocalContext.current
+
+  val baseColorScheme: ColorScheme = when {
+    accentPalette == AccentPalette.DYNAMIC && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S -> {
+      if (isDark) {
+        val dynamic = dynamicDarkColorScheme(context)
+        if (baseTheme == BaseTheme.OLED_BLACK || baseTheme == BaseTheme.SYSTEM) {
+          dynamic.copy(
+            background = Color(0xFF000000),
+            surface = Color(0xFF000000),
+            surfaceDim = Color(0xFF000000),
+            surfaceContainerLowest = Color(0xFF000000),
+            surfaceContainerLow = Color(0xFF121416),
+            surfaceContainer = Color(0xFF1A1C1E),
+            surfaceContainerHigh = Color(0xFF24282C),
+            surfaceContainerHighest = Color(0xFF2E3237),
+          )
+        } else {
+          dynamic
         }
-        darkTheme -> DarkColorScheme
-        else -> LightColorScheme
+      } else {
+        dynamicLightColorScheme(context)
+      }
     }
+    !isDark -> LightAppColorScheme
+    baseTheme == BaseTheme.DARK_GRAY -> DarkGrayColorScheme
+    else -> OledDarkColorScheme
+  }
 
+  val colorScheme = baseColorScheme.withAccentPalette(palette = accentPalette, isDark = isDark)
+  val phaseColors = if (isDark) DarkPhaseColors else LightPhaseColors
+
+  CompositionLocalProvider(
+    LocalPhaseColors provides phaseColors,
+    LocalMonoTypography provides DefaultMonoTypography,
+  ) {
     MaterialTheme(
-        colorScheme = colorScheme,
-        typography = Typography,
-        content = content
+      colorScheme = colorScheme,
+      shapes = IntervalTimerShapes,
+      typography = IntervalTimerTypography,
+      content = content,
     )
+  }
 }
-

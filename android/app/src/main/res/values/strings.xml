@@ -1,3 +1,48 @@
+<?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Interval Timer</string>
+
+    <!-- Bottom Navigation -->
+    <string name="tab_timers">Timers</string>
+    <string name="tab_groups">Groups</string>
+    <string name="tab_menu">Menu</string>
+
+    <!-- Interval Phases -->
+    <string name="phase_preparation">PREPARATION</string>
+    <string name="phase_work">WORK</string>
+    <string name="phase_rest">REST</string>
+    <string name="phase_cool_down">COOL DOWN</string>
+    <string name="phase_time_block">TIME BLOCK</string>
+
+    <!-- Common Actions -->
+    <string name="action_start">Start</string>
+    <string name="action_save">Save</string>
+    <string name="action_cancel">Cancel</string>
+    <string name="action_clear">Clear</string>
+    <string name="action_edit">Edit</string>
+    <string name="action_delete">Delete</string>
+    <string name="action_duplicate">Duplicate</string>
+    <string name="action_back">Back</string>
+    <string name="action_new_group">New Group</string>
+
+    <!-- Top-Level Screens & Hub -->
+    <string name="quick_access">Quick Access</string>
+    <string name="timers_shell_title">Quick Timer Builder</string>
+    <string name="timers_shell_subtitle">Configure sets, work, rest, preparation, and cool down — coming in Milestone 3.</string>
+    <string name="saved_timers_count">Saved timers: %1$d</string>
+
+    <string name="groups_shell_title">Saved Routines</string>
+    <string name="groups_shell_subtitle">Build multi-exercise routines with standalone time blocks — coming in Milestone 4.</string>
+    <string name="saved_groups_count">Saved groups: %1$d</string>
+
+    <string name="menu_version_badge">v1.0.0 • Android</string>
+    <string name="menu_settings_title">Settings</string>
+    <string name="menu_settings_subtitle">Player controls, OLED &amp; color themes, audio, workout rules</string>
+    <string name="menu_faq_title">FAQ &amp; How It Works</string>
+    <string name="menu_faq_subtitle">Learn about interval sets, groups, and standalone time blocks</string>
+    <string name="menu_about_title">About &amp; Source Code</string>
+    <string name="menu_about_subtitle">App credits, open-source licenses, and GitHub repository</string>
+    <string name="menu_support_title">Buy Me a Coffee</string>
+    <string name="menu_support_subtitle">Enjoying your workouts? Support independent development.</string>
+    <string name="menu_support_action">Support</string>
 </resources>

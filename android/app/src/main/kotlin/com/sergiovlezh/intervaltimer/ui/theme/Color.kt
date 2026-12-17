@@ -1,275 +1,271 @@
-/*
- * Copyright 2026 The Android Open Source Project
- *
- * Licensed under the Apache License, Version 2.0 (the "License");
- * you may not use this file except in compliance with the License.
- * You may obtain a copy of the License at
- *
- *     https://www.apache.org/licenses/LICENSE-2.0
- *
- * Unless required by applicable law or agreed to in writing, software
- * distributed under the License is distributed on an "AS IS" BASIS,
- * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
- * See the License for the specific language governing permissions and
- * limitations under the License.
- */
-
 package com.sergiovlezh.intervaltimer.ui.theme
 
+import androidx.compose.material3.ColorScheme
+import androidx.compose.material3.darkColorScheme
+import androidx.compose.material3.lightColorScheme
+import androidx.compose.runtime.Immutable
 import androidx.compose.ui.graphics.Color
+import com.sergiovlezh.intervaltimer.domain.model.AccentPalette
 
-//Start - Partial Color List
+// Exact OLED Material 3 Tokens from docs/stitch/DESIGN.md & tailwind.config.js
 
-//Light Colors
-val primaryLight = Color(0xFF00506E)
-val primaryContainerLight = Color(0xFF23759B)
-val secondaryLight = Color(0xFF486271)
-val tertiaryLight = Color(0xFF613A73)
+val MintTealAccent = Color(0xFF00D2B8)
+val CyanAccent = Color(0xFF4FD8EB)
 
+val OledDarkColorScheme = darkColorScheme(
+  primary = Color(0xFF46EFD4),
+  onPrimary = Color(0xFF00382F),
+  primaryContainer = Color(0xFF00D2B8),
+  onPrimaryContainer = Color(0xFF00382F),
+  secondary = Color(0xFF4FD8EB),
+  onSecondary = Color(0xFF00363D),
+  secondaryContainer = Color(0xFF004F57),
+  onSecondaryContainer = Color(0xFF96F0FF),
+  tertiary = Color(0xFFD0BCFF),
+  onTertiary = Color(0xFF37265E),
+  tertiaryContainer = Color(0xFF4D3D76),
+  onTertiaryContainer = Color(0xFFE9DDFF),
+  error = Color(0xFFFFB4AB),
+  onError = Color(0xFF690005),
+  errorContainer = Color(0xFF93000A),
+  onErrorContainer = Color(0xFFFFDAD6),
+  background = Color(0xFF000000),
+  onBackground = Color(0xFFE2E2E5),
+  surface = Color(0xFF000000),
+  onSurface = Color(0xFFE2E2E5),
+  surfaceVariant = Color(0xFF3B4A46),
+  onSurfaceVariant = Color(0xFFBACAC5),
+  outline = Color(0xFF85948F),
+  outlineVariant = Color(0xFF3B4A46),
+  inverseSurface = Color(0xFFE2E2E5),
+  inverseOnSurface = Color(0xFF1A1C1E),
+  inversePrimary = Color(0xFF006B5D),
+  surfaceDim = Color(0xFF000000),
+  surfaceBright = Color(0xFF2C3035),
+  surfaceContainerLowest = Color(0xFF000000),
+  surfaceContainerLow = Color(0xFF121416),
+  surfaceContainer = Color(0xFF1A1C1E),
+  surfaceContainerHigh = Color(0xFF24282C),
+  surfaceContainerHighest = Color(0xFF2E3237),
+)
 
-//Dark Colors
-val primaryDark = Color(0xFF87CFF9)
-val primaryContainerDark = Color(0xFF005C7D)
-val secondaryDark = Color(0xFFB0CADC)
-val tertiaryDark = Color(0xFFE6B5F8)
+val DarkGrayColorScheme = OledDarkColorScheme.copy(
+  background = Color(0xFF101416),
+  surface = Color(0xFF101416),
+  surfaceDim = Color(0xFF101416),
+  surfaceBright = Color(0xFF363A3C),
+  surfaceContainerLowest = Color(0xFF0B0F11),
+  surfaceContainerLow = Color(0xFF161A1D),
+  surfaceContainer = Color(0xFF1D2125),
+  surfaceContainerHigh = Color(0xFF272B30),
+  surfaceContainerHighest = Color(0xFF31363B),
+)
 
-//End - Partial Color List
+val LightAppColorScheme = lightColorScheme(
+  primary = Color(0xFF006B5D),
+  onPrimary = Color(0xFFFFFFFF),
+  primaryContainer = Color(0xFF00D2B8),
+  onPrimaryContainer = Color(0xFF00382F),
+  secondary = Color(0xFF006874),
+  onSecondary = Color(0xFFFFFFFF),
+  secondaryContainer = Color(0xFF68ECFF),
+  onSecondaryContainer = Color(0xFF00363D),
+  tertiary = Color(0xFF665590),
+  onTertiary = Color(0xFFFFFFFF),
+  tertiaryContainer = Color(0xFFE9DDFF),
+  onTertiaryContainer = Color(0xFF210F48),
+  error = Color(0xFFBA1A1A),
+  onError = Color(0xFFFFFFFF),
+  errorContainer = Color(0xFFFFDAD6),
+  onErrorContainer = Color(0xFF410002),
+  background = Color(0xFFF9F9FC),
+  onBackground = Color(0xFF1A1C1E),
+  surface = Color(0xFFF9F9FC),
+  onSurface = Color(0xFF1A1C1E),
+  surfaceVariant = Color(0xFFD6E6E1),
+  onSurfaceVariant = Color(0xFF3B4A46),
+  outline = Color(0xFF687673),
+  outlineVariant = Color(0xFFBACAC5),
+  inverseSurface = Color(0xFF2F3133),
+  inverseOnSurface = Color(0xFFF0F0F3),
+  inversePrimary = Color(0xFF2ADEC3),
+  surfaceDim = Color(0xFFDADADC),
+  surfaceBright = Color(0xFFFFFFFF),
+  surfaceContainerLowest = Color(0xFFFFFFFF),
+  surfaceContainerLow = Color(0xFFF3F3F6),
+  surfaceContainer = Color(0xFFEEEEF0),
+  surfaceContainerHigh = Color(0xFFE8E8EA),
+  surfaceContainerHighest = Color(0xFFE2E2E5),
+)
 
-/*
+/** Semantic interval phase colors harmonized for OLED dark and daylight contrast. */
+@Immutable
+data class PhaseColorScheme(
+  val preparation: Color,
+  val onPreparation: Color,
+  val preparationContainer: Color,
+  val onPreparationContainer: Color,
+  val work: Color,
+  val onWork: Color,
+  val workContainer: Color,
+  val onWorkContainer: Color,
+  val rest: Color,
+  val onRest: Color,
+  val restContainer: Color,
+  val onRestContainer: Color,
+  val coolDown: Color,
+  val onCoolDown: Color,
+  val coolDownContainer: Color,
+  val onCoolDownContainer: Color,
+  val timeBlock: Color,
+  val onTimeBlock: Color,
+  val timeBlockContainer: Color,
+  val onTimeBlockContainer: Color,
+)
 
-//Full Color List generated by the Google Material Theme Builder
-// https://material-foundation.github.io/material-theme-builder/
-// Source / Primary Color: 2300668B
-// Color Match: true
+val DarkPhaseColors = PhaseColorScheme(
+  preparation = Color(0xFFFFB951),
+  onPreparation = Color(0xFF452B00),
+  preparationContainer = Color(0xFF633F00),
+  onPreparationContainer = Color(0xFFFFDDB3),
+  work = Color(0xFF00E5C3),
+  onWork = Color(0xFF00382E),
+  workContainer = Color(0xFF005143),
+  onWorkContainer = Color(0xFF42FDDA),
+  rest = Color(0xFF7CC8FF),
+  onRest = Color(0xFF00344E),
+  restContainer = Color(0xFF004B6F),
+  onRestContainer = Color(0xFFCAE6FF),
+  coolDown = Color(0xFFD0BCFF),
+  onCoolDown = Color(0xFF37265E),
+  coolDownContainer = Color(0xFF4D3D76),
+  onCoolDownContainer = Color(0xFFE9DDFF),
+  timeBlock = Color(0xFFB8C8D0),
+  onTimeBlock = Color(0xFF0F1E23),
+  timeBlockContainer = Color(0xFF243339),
+  onTimeBlockContainer = Color(0xFFD5E5ED),
+)
 
-//Light Colors
+val LightPhaseColors = PhaseColorScheme(
+  preparation = Color(0xFF825500),
+  onPreparation = Color(0xFFFFFFFF),
+  preparationContainer = Color(0xFFFFDDB3),
+  onPreparationContainer = Color(0xFF291800),
+  work = Color(0xFF006B5A),
+  onWork = Color(0xFFFFFFFF),
+  workContainer = Color(0xFF42FDDA),
+  onWorkContainer = Color(0xFF00201A),
+  rest = Color(0xFF006492),
+  onRest = Color(0xFFFFFFFF),
+  restContainer = Color(0xFFCAE6FF),
+  onRestContainer = Color(0xFF001E2F),
+  coolDown = Color(0xFF684FA4),
+  onCoolDown = Color(0xFFFFFFFF),
+  coolDownContainer = Color(0xFFE9DDFF),
+  onCoolDownContainer = Color(0xFF23005C),
+  timeBlock = Color(0xFF006781),
+  onTimeBlock = Color(0xFFFFFFFF),
+  timeBlockContainer = Color(0xFFBAEAFF),
+  onTimeBlockContainer = Color(0xFF001F29),
+)
 
-val primaryLight = Color(0xFF00506E)
-val onPrimaryLight = Color(0xFFFFFFFF)
-val primaryContainerLight = Color(0xFF23759B)
-val onPrimaryContainerLight = Color(0xFFFFFFFF)
-val secondaryLight = Color(0xFF486271)
-val onSecondaryLight = Color(0xFFFFFFFF)
-val secondaryContainerLight = Color(0xFFCFEAFD)
-val onSecondaryContainerLight = Color(0xFF344D5C)
-val tertiaryLight = Color(0xFF613A73)
-val onTertiaryLight = Color(0xFFFFFFFF)
-val tertiaryContainerLight = Color(0xFF885E9A)
-val onTertiaryContainerLight = Color(0xFFFFFFFF)
-val errorLight = Color(0xFFBA1A1A)
-val onErrorLight = Color(0xFFFFFFFF)
-val errorContainerLight = Color(0xFFFFDAD6)
-val onErrorContainerLight = Color(0xFF410002)
-val backgroundLight = Color(0xFFF7F9FD)
-val onBackgroundLight = Color(0xFF191C1F)
-val surfaceLight = Color(0xFFF7F9FD)
-val onSurfaceLight = Color(0xFF191C1F)
-val surfaceVariantLight = Color(0xFFDBE4EB)
-val onSurfaceVariantLight = Color(0xFF40484E)
-val outlineLight = Color(0xFF70787E)
-val outlineVariantLight = Color(0xFFBFC8CF)
-val scrimLight = Color(0xFF000000)
-val inverseSurfaceLight = Color(0xFF2D3133)
-val inverseOnSurfaceLight = Color(0xFFEFF1F4)
-val inversePrimaryLight = Color(0xFF87CFF9)
-val surfaceDimLight = Color(0xFFD8DADD)
-val surfaceBrightLight = Color(0xFFF7F9FD)
-val surfaceContainerLowestLight = Color(0xFFFFFFFF)
-val surfaceContainerLowLight = Color(0xFFF2F4F7)
-val surfaceContainerLight = Color(0xFFECEEF1)
-val surfaceContainerHighLight = Color(0xFFE6E8EC)
-val surfaceContainerHighestLight = Color(0xFFE0E3E6)
-
-//Light Colors - Medium Contrast
-
-val primaryLightMediumContrast = Color(0xFF004864)
-val onPrimaryLightMediumContrast = Color(0xFFFFFFFF)
-val primaryContainerLightMediumContrast = Color(0xFF23759B)
-val onPrimaryContainerLightMediumContrast = Color(0xFFFFFFFF)
-val secondaryLightMediumContrast = Color(0xFF2D4655)
-val onSecondaryLightMediumContrast = Color(0xFFFFFFFF)
-val secondaryContainerLightMediumContrast = Color(0xFF5E7888)
-val onSecondaryContainerLightMediumContrast = Color(0xFFFFFFFF)
-val tertiaryLightMediumContrast = Color(0xFF5A336C)
-val onTertiaryLightMediumContrast = Color(0xFFFFFFFF)
-val tertiaryContainerLightMediumContrast = Color(0xFF885E9A)
-val onTertiaryContainerLightMediumContrast = Color(0xFFFFFFFF)
-val errorLightMediumContrast = Color(0xFF8C0009)
-val onErrorLightMediumContrast = Color(0xFFFFFFFF)
-val errorContainerLightMediumContrast = Color(0xFFDA342E)
-val onErrorContainerLightMediumContrast = Color(0xFFFFFFFF)
-val backgroundLightMediumContrast = Color(0xFFF7F9FD)
-val onBackgroundLightMediumContrast = Color(0xFF191C1F)
-val surfaceLightMediumContrast = Color(0xFFF7F9FD)
-val onSurfaceLightMediumContrast = Color(0xFF191C1F)
-val surfaceVariantLightMediumContrast = Color(0xFFDBE4EB)
-val onSurfaceVariantLightMediumContrast = Color(0xFF3C444A)
-val outlineLightMediumContrast = Color(0xFF586066)
-val outlineVariantLightMediumContrast = Color(0xFF737C82)
-val scrimLightMediumContrast = Color(0xFF000000)
-val inverseSurfaceLightMediumContrast = Color(0xFF2D3133)
-val inverseOnSurfaceLightMediumContrast = Color(0xFFEFF1F4)
-val inversePrimaryLightMediumContrast = Color(0xFF87CFF9)
-val surfaceDimLightMediumContrast = Color(0xFFD8DADD)
-val surfaceBrightLightMediumContrast = Color(0xFFF7F9FD)
-val surfaceContainerLowestLightMediumContrast = Color(0xFFFFFFFF)
-val surfaceContainerLowLightMediumContrast = Color(0xFFF2F4F7)
-val surfaceContainerLightMediumContrast = Color(0xFFECEEF1)
-val surfaceContainerHighLightMediumContrast = Color(0xFFE6E8EC)
-val surfaceContainerHighestLightMediumContrast = Color(0xFFE0E3E6)
-
-//Light Colors - High Contrast
-
-val primaryLightHighContrast = Color(0xFF002536)
-val onPrimaryLightHighContrast = Color(0xFFFFFFFF)
-val primaryContainerLightHighContrast = Color(0xFF004864)
-val onPrimaryContainerLightHighContrast = Color(0xFFFFFFFF)
-val secondaryLightHighContrast = Color(0xFF082533)
-val onSecondaryLightHighContrast = Color(0xFFFFFFFF)
-val secondaryContainerLightHighContrast = Color(0xFF2D4655)
-val onSecondaryContainerLightHighContrast = Color(0xFFFFFFFF)
-val tertiaryLightHighContrast = Color(0xFF361048)
-val onTertiaryLightHighContrast = Color(0xFFFFFFFF)
-val tertiaryContainerLightHighContrast = Color(0xFF5A336C)
-val onTertiaryContainerLightHighContrast = Color(0xFFFFFFFF)
-val errorLightHighContrast = Color(0xFF4E0002)
-val onErrorLightHighContrast = Color(0xFFFFFFFF)
-val errorContainerLightHighContrast = Color(0xFF8C0009)
-val onErrorContainerLightHighContrast = Color(0xFFFFFFFF)
-val backgroundLightHighContrast = Color(0xFFF7F9FD)
-val onBackgroundLightHighContrast = Color(0xFF191C1F)
-val surfaceLightHighContrast = Color(0xFFF7F9FD)
-val onSurfaceLightHighContrast = Color(0xFF000000)
-val surfaceVariantLightHighContrast = Color(0xFFDBE4EB)
-val onSurfaceVariantLightHighContrast = Color(0xFF1D252A)
-val outlineLightHighContrast = Color(0xFF3C444A)
-val outlineVariantLightHighContrast = Color(0xFF3C444A)
-val scrimLightHighContrast = Color(0xFF000000)
-val inverseSurfaceLightHighContrast = Color(0xFF2D3133)
-val inverseOnSurfaceLightHighContrast = Color(0xFFFFFFFF)
-val inversePrimaryLightHighContrast = Color(0xFFD9EFFF)
-val surfaceDimLightHighContrast = Color(0xFFD8DADD)
-val surfaceBrightLightHighContrast = Color(0xFFF7F9FD)
-val surfaceContainerLowestLightHighContrast = Color(0xFFFFFFFF)
-val surfaceContainerLowLightHighContrast = Color(0xFFF2F4F7)
-val surfaceContainerLightHighContrast = Color(0xFFECEEF1)
-val surfaceContainerHighLightHighContrast = Color(0xFFE6E8EC)
-val surfaceContainerHighestLightHighContrast = Color(0xFFE0E3E6)
-
-//Dark Colors
-
-val primaryDark = Color(0xFF87CFF9)
-val onPrimaryDark = Color(0xFF00344A)
-val primaryContainerDark = Color(0xFF005C7D)
-val onPrimaryContainerDark = Color(0xFFF4F9FF)
-val secondaryDark = Color(0xFFB0CADC)
-val onSecondaryDark = Color(0xFF193342)
-val secondaryContainerDark = Color(0xFF294351)
-val onSecondaryContainerDark = Color(0xFFBDD8EA)
-val tertiaryDark = Color(0xFFE6B5F8)
-val onTertiaryDark = Color(0xFF462058)
-val tertiaryContainerDark = Color(0xFF6E4680)
-val onTertiaryContainerDark = Color(0xFFFFF9FB)
-val errorDark = Color(0xFFFFB4AB)
-val onErrorDark = Color(0xFF690005)
-val errorContainerDark = Color(0xFF93000A)
-val onErrorContainerDark = Color(0xFFFFDAD6)
-val backgroundDark = Color(0xFF101416)
-val onBackgroundDark = Color(0xFFE0E3E6)
-val surfaceDark = Color(0xFF101416)
-val onSurfaceDark = Color(0xFFE0E3E6)
-val surfaceVariantDark = Color(0xFF40484E)
-val onSurfaceVariantDark = Color(0xFFBFC8CF)
-val outlineDark = Color(0xFF899298)
-val outlineVariantDark = Color(0xFF40484E)
-val scrimDark = Color(0xFF000000)
-val inverseSurfaceDark = Color(0xFFE0E3E6)
-val inverseOnSurfaceDark = Color(0xFF2D3133)
-val inversePrimaryDark = Color(0xFF00668A)
-val surfaceDimDark = Color(0xFF101416)
-val surfaceBrightDark = Color(0xFF363A3C)
-val surfaceContainerLowestDark = Color(0xFF0B0F11)
-val surfaceContainerLowDark = Color(0xFF191C1F)
-val surfaceContainerDark = Color(0xFF1D2023)
-val surfaceContainerHighDark = Color(0xFF272A2D)
-val surfaceContainerHighestDark = Color(0xFF323538)
-
-//Dark Colors - Medium Contrast
-
-val primaryDarkMediumContrast = Color(0xFF8BD3FD)
-val onPrimaryDarkMediumContrast = Color(0xFF001925)
-val primaryContainerDarkMediumContrast = Color(0xFF4E99C0)
-val onPrimaryContainerDarkMediumContrast = Color(0xFF000000)
-val secondaryDarkMediumContrast = Color(0xFFB4CEE1)
-val onSecondaryDarkMediumContrast = Color(0xFF001925)
-val secondaryContainerDarkMediumContrast = Color(0xFF7A94A5)
-val onSecondaryContainerDarkMediumContrast = Color(0xFF000000)
-val tertiaryDarkMediumContrast = Color(0xFFEAB9FD)
-val onTertiaryDarkMediumContrast = Color(0xFF29013B)
-val tertiaryContainerDarkMediumContrast = Color(0xFFAD80BF)
-val onTertiaryContainerDarkMediumContrast = Color(0xFF000000)
-val errorDarkMediumContrast = Color(0xFFFFBAB1)
-val onErrorDarkMediumContrast = Color(0xFF370001)
-val errorContainerDarkMediumContrast = Color(0xFFFF5449)
-val onErrorContainerDarkMediumContrast = Color(0xFF000000)
-val backgroundDarkMediumContrast = Color(0xFF101416)
-val onBackgroundDarkMediumContrast = Color(0xFFE0E3E6)
-val surfaceDarkMediumContrast = Color(0xFF101416)
-val onSurfaceDarkMediumContrast = Color(0xFFF9FBFE)
-val surfaceVariantDarkMediumContrast = Color(0xFF40484E)
-val onSurfaceVariantDarkMediumContrast = Color(0xFFC3CCD3)
-val outlineDarkMediumContrast = Color(0xFF9CA4AB)
-val outlineVariantDarkMediumContrast = Color(0xFF7C848B)
-val scrimDarkMediumContrast = Color(0xFF000000)
-val inverseSurfaceDarkMediumContrast = Color(0xFFE0E3E6)
-val inverseOnSurfaceDarkMediumContrast = Color(0xFF272A2D)
-val inversePrimaryDarkMediumContrast = Color(0xFF004E6B)
-val surfaceDimDarkMediumContrast = Color(0xFF101416)
-val surfaceBrightDarkMediumContrast = Color(0xFF363A3C)
-val surfaceContainerLowestDarkMediumContrast = Color(0xFF0B0F11)
-val surfaceContainerLowDarkMediumContrast = Color(0xFF191C1F)
-val surfaceContainerDarkMediumContrast = Color(0xFF1D2023)
-val surfaceContainerHighDarkMediumContrast = Color(0xFF272A2D)
-val surfaceContainerHighestDarkMediumContrast = Color(0xFF323538)
-
-//Dark Colors - High Contrast
-
-val primaryDarkHighContrast = Color(0xFFF8FBFF)
-val onPrimaryDarkHighContrast = Color(0xFF000000)
-val primaryContainerDarkHighContrast = Color(0xFF8BD3FD)
-val onPrimaryContainerDarkHighContrast = Color(0xFF000000)
-val secondaryDarkHighContrast = Color(0xFFF8FBFF)
-val onSecondaryDarkHighContrast = Color(0xFF000000)
-val secondaryContainerDarkHighContrast = Color(0xFFB4CEE1)
-val onSecondaryContainerDarkHighContrast = Color(0xFF000000)
-val tertiaryDarkHighContrast = Color(0xFFFFF9FB)
-val onTertiaryDarkHighContrast = Color(0xFF000000)
-val tertiaryContainerDarkHighContrast = Color(0xFFEAB9FD)
-val onTertiaryContainerDarkHighContrast = Color(0xFF000000)
-val errorDarkHighContrast = Color(0xFFFFF9F9)
-val onErrorDarkHighContrast = Color(0xFF000000)
-val errorContainerDarkHighContrast = Color(0xFFFFBAB1)
-val onErrorContainerDarkHighContrast = Color(0xFF000000)
-val backgroundDarkHighContrast = Color(0xFF101416)
-val onBackgroundDarkHighContrast = Color(0xFFE0E3E6)
-val surfaceDarkHighContrast = Color(0xFF101416)
-val onSurfaceDarkHighContrast = Color(0xFFFFFFFF)
-val surfaceVariantDarkHighContrast = Color(0xFF40484E)
-val onSurfaceVariantDarkHighContrast = Color(0xFFF8FBFF)
-val outlineDarkHighContrast = Color(0xFF3C444A)
-val outlineVariantDarkHighContrast = Color(0xFF3C444A)
-val scrimDarkHighContrast = Color(0xFF000000)
-val inverseSurfaceDarkHighContrast = Color(0xFFE0E3E6)
-val inverseOnSurfaceDarkHighContrast = Color(0xFF000000)
-val inversePrimaryDarkHighContrast = Color(0xFF002E41)
-val surfaceDimDarkHighContrast = Color(0xFF101416)
-val surfaceBrightDarkHighContrast = Color(0xFF363A3C)
-val surfaceContainerLowestDarkHighContrast = Color(0xFF0B0F11)
-val surfaceContainerLowDarkHighContrast = Color(0xFF191C1F)
-val surfaceContainerDarkHighContrast = Color(0xFF1D2023)
-val surfaceContainerHighDarkHighContrast = Color(0xFF272A2D)
-val surfaceContainerHighestDarkHighContrast = Color(0xFF323538)
-
-*/
-
-
+/** Applies one of the 5 non-dynamic accent color palettes to a base [ColorScheme]. */
+fun ColorScheme.withAccentPalette(
+  palette: AccentPalette,
+  isDark: Boolean,
+): ColorScheme =
+  when (palette) {
+    AccentPalette.MINT_TEAL, AccentPalette.DYNAMIC -> this
+    AccentPalette.ELECTRIC_CORAL -> if (isDark) {
+      copy(
+        primary = Color(0xFFFF8A80),
+        onPrimary = Color(0xFF4A0005),
+        primaryContainer = Color(0xFFFF5252),
+        onPrimaryContainer = Color(0xFF2D0002),
+        secondary = Color(0xFFFFB4AB),
+        onSecondary = Color(0xFF4A0005),
+        secondaryContainer = Color(0xFF69000A),
+        onSecondaryContainer = Color(0xFFFFDAD6),
+      )
+    } else {
+      copy(
+        primary = Color(0xFFB3261E),
+        onPrimary = Color(0xFFFFFFFF),
+        primaryContainer = Color(0xFFFF8A80),
+        onPrimaryContainer = Color(0xFF410002),
+        secondary = Color(0xFF9E3F37),
+        onSecondary = Color(0xFFFFFFFF),
+        secondaryContainer = Color(0xFFFFDAD6),
+        onSecondaryContainer = Color(0xFF410002),
+      )
+    }
+    AccentPalette.COBALT_BLUE -> if (isDark) {
+      copy(
+        primary = Color(0xFF7CC8FF),
+        onPrimary = Color(0xFF00344E),
+        primaryContainer = Color(0xFF4CA8EB),
+        onPrimaryContainer = Color(0xFF001E2F),
+        secondary = Color(0xFFA0D5FF),
+        onSecondary = Color(0xFF00344E),
+        secondaryContainer = Color(0xFF004B6F),
+        onSecondaryContainer = Color(0xFFCAE6FF),
+      )
+    } else {
+      copy(
+        primary = Color(0xFF006492),
+        onPrimary = Color(0xFFFFFFFF),
+        primaryContainer = Color(0xFF7CC8FF),
+        onPrimaryContainer = Color(0xFF001E2F),
+        secondary = Color(0xFF2B6088),
+        onSecondary = Color(0xFFFFFFFF),
+        secondaryContainer = Color(0xFFCAE6FF),
+        onSecondaryContainer = Color(0xFF001E2F),
+      )
+    }
+    AccentPalette.AMBER_GOLD -> if (isDark) {
+      copy(
+        primary = Color(0xFFFFB951),
+        onPrimary = Color(0xFF452B00),
+        primaryContainer = Color(0xFFF5A623),
+        onPrimaryContainer = Color(0xFF291800),
+        secondary = Color(0xFFFFD180),
+        onSecondary = Color(0xFF452B00),
+        secondaryContainer = Color(0xFF633F00),
+        onSecondaryContainer = Color(0xFFFFDDB3),
+      )
+    } else {
+      copy(
+        primary = Color(0xFF825500),
+        onPrimary = Color(0xFFFFFFFF),
+        primaryContainer = Color(0xFFFFB951),
+        onPrimaryContainer = Color(0xFF291800),
+        secondary = Color(0xFF7A591C),
+        onSecondary = Color(0xFFFFFFFF),
+        secondaryContainer = Color(0xFFFFDDB3),
+        onSecondaryContainer = Color(0xFF291800),
+      )
+    }
+    AccentPalette.MONOCHROME_WHITE -> if (isDark) {
+      copy(
+        primary = Color(0xFFFFFFFF),
+        onPrimary = Color(0xFF1A1C1E),
+        primaryContainer = Color(0xFFE2E2E5),
+        onPrimaryContainer = Color(0xFF121416),
+        secondary = Color(0xFFBACAC5),
+        onSecondary = Color(0xFF1A1C1E),
+        secondaryContainer = Color(0xFF2E3237),
+        onSecondaryContainer = Color(0xFFE2E2E5),
+      )
+    } else {
+      copy(
+        primary = Color(0xFF1A1C1E),
+        onPrimary = Color(0xFFFFFFFF),
+        primaryContainer = Color(0xFF2F3133),
+        onPrimaryContainer = Color(0xFFFFFFFF),
+        secondary = Color(0xFF4A4D50),
+        onSecondary = Color(0xFFFFFFFF),
+        secondaryContainer = Color(0xFFE2E2E5),
+        onSecondaryContainer = Color(0xFF1A1C1E),
+      )
+    }
+  }
