@@ -4,7 +4,7 @@
 
     <!-- Barra de navegación inferior -->
     <string name="tab_timers">Temporizadores</string>
-    <string name="tab_groups">Grupos</string>
+    <string name="tab_groups">Rutinas</string>
     <string name="tab_menu">Menú</string>
 
     <!-- Fases del intervalo -->
@@ -23,7 +23,7 @@
     <string name="action_delete">Eliminar</string>
     <string name="action_duplicate">Duplicar</string>
     <string name="action_back">Volver</string>
-    <string name="action_new_group">Nuevo grupo</string>
+    <string name="action_new_group">Nueva rutina</string>
     <string name="action_pause">Pausar</string>
     <string name="action_resume">Reanudar</string>
     <string name="action_stop">Detener</string>
@@ -31,7 +31,7 @@
     <string name="action_ok">Aceptar</string>
 
     <!-- Constructor rápido de Timers -->
-    <string name="quick_access">Acceso rápido</string>
+    <string name="quick_access">Temporizadores guardados</string>
     <string name="timer_section_title">Temporizador</string>
     <string name="quick_timer_default_name">Temporizador rápido</string>
     <string name="sets_title">Series</string>
@@ -49,45 +49,27 @@
     <string name="start_with_duration">Iniciar • %1$s</string>
     <string name="save_timer_cd">Guardar temporizador</string>
     <string name="delete_timer_cd">Eliminar temporizador seleccionado</string>
+    <string name="delete_timer_title">¿Eliminar temporizador?</string>
+    <string name="delete_timer_message">¿Quitar \"%1$s\" de Temporizadores guardados?</string>
+    <string name="timer_updated_snackbar">\"%1$s\" actualizado</string>
     <string name="deselect_item_cd">Deseleccionar %1$s</string>
-
-    <!-- Vista previa de grupo seleccionado en Temporizadores -->
-    <string name="round_singular">%1$d Ronda</string>
-    <string name="round_plural">%1$d Rondas</string>
-    <string name="group_summary_counts_exercises">%1$d Ejercicios</string>
-    <string name="group_summary_counts_mixed">%1$d Ejercicios + %2$d Bloques</string>
-    <string name="group_summary_total">Total: %1$s</string>
-    <string name="group_more_items">+ %1$d elementos más…</string>
-    <string name="group_item_sets_summary">%1$d Series • %2$s / %3$s</string>
 
     <!-- Modal Guardar Temporizador y Teclado de Duración -->
     <string name="save_timer_title">Guardar temporizador</string>
     <string name="save_timer_summary">%1$d Series • %2$s Trabajo / %3$s Descanso</string>
     <string name="timer_name_label">Nombre del temporizador</string>
     <string name="timer_name_placeholder">ej. Swings con pesa rusa</string>
-    <string name="pin_to_quick_access">Fijar en Acceso rápido</string>
     <string name="duration_keypad_title">Definir duración</string>
     <string name="duration_keypad_hint">Ingresa MM:SS</string>
     <string name="duration_keypad_backspace_cd">Borrar</string>
 
-    <!-- Modal de conflicto de sesión activa -->
-    <string name="replace_timer_title">¿Reemplazar temporizador activo?</string>
-    <string name="replace_timer_message">\"%1$s\" está activo ahora mismo. Si inicias uno nuevo se detendrá.</string>
-    <string name="replace_timer_confirm">Reemplazar e iniciar</string>
-
-    <!-- Reproductor Activo, Mini-Reproductor, Cola y Modales -->
+    <!-- Reproductor Activo, Cola y Modales -->
     <string name="status_paused">EN PAUSA</string>
-    <string name="mini_player_phase_set">%1$s • Serie %2$d/%3$d</string>
-    <string name="mini_player_expand_cd">Expandir temporizador</string>
     <string name="active_round_subtitle">%1$s • Ronda %2$d de %3$d</string>
     <string name="active_set_subtitle">Serie %1$d de %2$d</string>
     <string name="active_standalone_block">Bloque independiente</string>
-    <string name="active_tap_hint_pause">Toca el centro para Pausar / Reanudar</string>
-    <string name="active_tap_hint_next">Toca el centro para Siguiente intervalo</string>
-    <string name="active_tap_hint_restart">Toca el centro para Reiniciar intervalo</string>
     <string name="active_up_next">Siguiente: %1$s • %2$s</string>
     <string name="active_final_interval">Último intervalo</string>
-    <string name="active_minimize_cd">Minimizar temporizador</string>
     <string name="active_prev_cd">Intervalo anterior</string>
     <string name="active_next_cd">Siguiente intervalo</string>
     <string name="active_restart_cd">Reiniciar intervalo</string>
@@ -98,6 +80,7 @@
     <string name="queue_active_now">En curso</string>
     <string name="queue_standalone_block">Bloque independiente • %1$s</string>
     <string name="queue_close_cd">Cerrar cola</string>
+    <string name="group_item_sets_summary">%1$d Series • %2$s / %3$s</string>
 
     <string name="exit_timer_title">¿Salir del temporizador?</string>
     <string name="exit_timer_message">Se perderá el progreso de tu entrenamiento actual si sales ahora.</string>
@@ -105,6 +88,8 @@
     <string name="exit_timer_confirm">Salir</string>
 
     <!-- Entrenamiento completado -->
+    <string name="round_singular">%1$d Ronda</string>
+    <string name="round_plural">%1$d Rondas</string>
     <string name="workout_complete_title">Entrenamiento completado</string>
     <string name="workout_complete_subtitle_group">%1$s • %2$s</string>
     <string name="workout_complete_total_time">Tiempo total</string>
@@ -122,34 +107,32 @@
     <string name="notification_channel_description">Muestra el conteo regresivo y controles mientras hay un entrenamiento activo.</string>
     <string name="notification_total_remaining">Total %1$s</string>
 
-    <!-- Biblioteca de Grupos y Editar Grupo -->
-    <string name="groups_search_cd">Buscar grupos</string>
-    <string name="groups_search_placeholder">Buscar grupos o ejercicios…</string>
-    <string name="groups_empty_title">Aún no hay grupos guardados</string>
+    <!-- Biblioteca de Rutinas y Editar Rutina -->
+    <string name="groups_search_cd">Buscar rutinas</string>
+    <string name="groups_search_placeholder">Buscar rutinas o ejercicios…</string>
+    <string name="groups_empty_title">Aún no hay rutinas guardadas</string>
     <string name="groups_empty_subtitle">Combina varios ejercicios y bloques de tiempo independientes en rutinas reutilizables.</string>
-    <string name="groups_no_matches">Ningún grupo coincide con \"%1$s\".</string>
+    <string name="groups_no_matches">Ninguna rutina coincide con \"%1$s\".</string>
     <string name="groups_card_meta_exercises">Rondas: %1$d • %2$d Ejercicios</string>
     <string name="groups_card_meta_mixed">Rondas: %1$d • %2$d Ejercicios • %3$d Bloques</string>
     <string name="groups_play_cd">Iniciar %1$s</string>
     <string name="groups_more_cd">Más opciones</string>
-    <string name="groups_pin">Fijar en Acceso rápido</string>
-    <string name="groups_unpin">Quitar de Acceso rápido</string>
     <string name="groups_copy_suffix">Copia</string>
-    <string name="groups_edit_cta">Editar grupo</string>
-    <string name="groups_delete_title">¿Eliminar grupo?</string>
+    <string name="groups_edit_cta">Editar rutina</string>
+    <string name="group_more_items">+ %1$d elementos más…</string>
+    <string name="groups_delete_title">¿Eliminar rutina?</string>
     <string name="groups_delete_message">\"%1$s\" se eliminará de forma permanente.</string>
 
-    <string name="edit_group_title">Editar grupo</string>
-    <string name="new_group_title">Nuevo grupo</string>
-    <string name="group_name_label">Nombre del grupo</string>
+    <string name="edit_group_title">Editar rutina</string>
+    <string name="new_group_title">Nueva rutina</string>
+    <string name="group_name_label">Nombre de la rutina</string>
     <string name="group_name_placeholder">ej. Full Body A</string>
     <string name="rounds_title">Rondas</string>
     <string name="rounds_subtitle">Repeticiones de toda la secuencia</string>
     <string name="sequence_header">Secuencia (%1$d elementos)</string>
-    <string name="sequence_hint">Toca para editar • Usa flechas para ordenar</string>
-    <string name="sequence_empty_hint">Añade al menos un Ejercicio o Bloque de tiempo abajo para guardar el grupo.</string>
-    <string name="move_up_cd">Subir</string>
-    <string name="move_down_cd">Bajar</string>
+    <string name="sequence_hint">Arrastra para ordenar • Toca para editar</string>
+    <string name="sequence_empty_hint">Añade al menos un Ejercicio o Bloque de tiempo abajo para guardar la rutina.</string>
+    <string name="drag_handle_cd">Arrastrar para ordenar</string>
     <string name="remove_item_cd">Quitar %1$s</string>
     <string name="add_exercise_cta">Añadir ejercicio</string>
     <string name="add_time_block_cta">Bloque de tiempo</string>
@@ -179,6 +162,7 @@
     <string name="preset_transition_name">Preparar equipo</string>
     <string name="block_name_label">Nombre del bloque</string>
     <string name="block_name_placeholder">ej. Hidratación y equipo</string>
+    <string name="icon_label">Ícono</string>
     <string name="duration_label">Duración</string>
     <string name="single_block_subtitle">Bloque único</string>
 
@@ -187,7 +171,7 @@
     <string name="menu_settings_title">Ajustes</string>
     <string name="menu_settings_subtitle">Controles del reproductor, temas OLED y paletas, audio y reglas</string>
     <string name="menu_faq_title">Preguntas frecuentes</string>
-    <string name="menu_faq_subtitle">Cómo funcionan las series, grupos y bloques de tiempo</string>
+    <string name="menu_faq_subtitle">Cómo funcionan las series, rutinas y bloques de tiempo</string>
     <string name="menu_about_title">Acerca de y código fuente</string>
     <string name="menu_about_subtitle">Créditos, licencias open-source y repositorio en GitHub</string>
     <string name="menu_support_title">Invítame un café</string>
@@ -196,9 +180,8 @@
 
     <string name="settings_section_controls">Controles del reproductor</string>
     <string name="settings_center_tap_title">Acción al tocar el centro</string>
-    <string name="settings_tap_pause">Pausar</string>
+    <string name="settings_tap_pause">Pausar / Seguir</string>
     <string name="settings_tap_next">Siguiente</string>
-    <string name="settings_tap_restart">Reiniciar</string>
     <string name="settings_tap_none">Nada</string>
     <string name="settings_visible_buttons">Botones visibles de transporte</string>
     <string name="settings_show_prev_next">Mostrar botones Anterior y Siguiente</string>
@@ -207,8 +190,7 @@
 
     <string name="settings_section_appearance">Apariencia y paletas de color</string>
     <string name="settings_base_theme">Tema base</string>
-    <string name="settings_theme_oled">OLED</string>
-    <string name="settings_theme_dark">Oscuro</string>
+    <string name="settings_theme_oled">Oscuro</string>
     <string name="settings_theme_light">Claro</string>
     <string name="settings_theme_system">Sistema</string>
     <string name="settings_accent_palette">Paleta de color de acento</string>
@@ -232,12 +214,12 @@
     <string name="settings_keep_screen_on">Mantener pantalla encendida al entrenar</string>
     <string name="settings_skip_final_rest">Omitir descanso final de la última serie</string>
 
-    <string name="faq_q1">¿Qué diferencia hay entre un Temporizador y un Grupo?</string>
-    <string name="faq_a1">Un Temporizador ejecuta un solo ejercicio con Preparación opcional, series repetidas de Trabajo + Descanso y Enfriamiento opcional. Un Grupo encadena varios Ejercicios y Bloques de tiempo en secuencia durante 1 o más Rondas.</string>
+    <string name="faq_q1">¿Qué diferencia hay entre un Temporizador y una Rutina?</string>
+    <string name="faq_a1">Un Temporizador ejecuta un solo ejercicio con Preparación opcional, series repetidas de Trabajo + Descanso y Enfriamiento opcional. Una Rutina encadena varios Ejercicios y Bloques de tiempo en secuencia durante 1 o más Rondas.</string>
     <string name="faq_q2">¿Qué son los Bloques de tiempo independientes?</string>
-    <string name="faq_a2">Son segmentos de duración única (como calentamiento, hidratación, preparar equipo o movilidad) que puedes colocar antes, entre o después de los ejercicios dentro de un Grupo.</string>
+    <string name="faq_a2">Son segmentos de duración única (como calentamiento, hidratación, preparar equipo o movilidad) que puedes colocar antes, entre o después de los ejercicios dentro de una Rutina.</string>
     <string name="faq_q3">¿Cómo funciona \"Omitir descanso final de la última serie\"?</string>
-    <string name="faq_a3">Al activarlo, la última serie de cada ejercicio omite su descanso posterior para pasar directo al Enfriamiento o al siguiente ejercicio del Grupo.</string>
+    <string name="faq_a3">Al activarlo, la última serie de cada ejercicio omite su descanso posterior para pasar directo al Enfriamiento o al siguiente ejercicio de la Rutina.</string>
     <string name="faq_q4">¿El temporizador sigue siendo preciso si bloqueo la pantalla?</string>
     <string name="faq_a4">Sí. Usa un reloj monotónico del sistema con marcas de tiempo exactas y corre dentro de un servicio en primer plano, por lo que no tiene desviación ni en segundo plano.</string>
     <string name="faq_q5">¿Dónde se guardan mis datos?</string>

@@ -5,7 +5,6 @@ import android.content.pm.PackageManager
 import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -13,12 +12,15 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
@@ -28,15 +30,12 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.BookmarkAdd
-import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Delete
-import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.rounded.ExpandLess
 import androidx.compose.material.icons.rounded.ExpandMore
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.Remove
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
@@ -52,12 +51,15 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -66,12 +68,14 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.Dialog
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.sergiovlezh.intervaltimer.R
@@ -79,8 +83,6 @@ import com.sergiovlezh.intervaltimer.domain.engine.StartResult
 import com.sergiovlezh.intervaltimer.domain.engine.formatDurationSeconds
 import com.sergiovlezh.intervaltimer.domain.model.ExerciseTimer
 import com.sergiovlezh.intervaltimer.domain.model.ExpandedWorkout
-import com.sergiovlezh.intervaltimer.domain.model.RoutineGroup
-import com.sergiovlezh.intervaltimer.domain.model.TimeBlock
 import com.sergiovlezh.intervaltimer.service.TimerSessionController
 import com.sergiovlezh.intervaltimer.ui.components.DurationKeypadDialog
 import com.sergiovlezh.intervaltimer.ui.theme.IntervalTimerTheme
@@ -91,20 +93,28 @@ fun TimersScreen(
   viewModel: TimersViewModel,
   sessionController: TimerSessionController,
   onNavigateToActiveTimer: () -> Unit,
-  onEditGroup: (String) -> Unit,
   modifier: Modifier = Modifier,
 ) {
   val uiState by viewModel.uiState.collectAsStateWithLifecycle()
   val context = LocalContext.current
   val defaultQuickName = stringResource(R.string.quick_timer_default_name)
+  val snackbarHostState = remember { SnackbarHostState() }
 
   var pendingPermissionWorkout by remember { mutableStateOf<ExpandedWorkout?>(null) }
   var requestedNotificationsOnce by remember { mutableStateOf(false) }
 
+  val bannerName = uiState.updatedTimerBannerName
+  val updatedMessage = bannerName?.let { stringResource(R.string.timer_updated_snackbar, it) }
+  LaunchedEffect(bannerName) {
+    if (updatedMessage != null) {
+      snackbarHostState.showSnackbar(updatedMessage)
+      viewModel.consumeUpdatedBanner()
+    }
+  }
+
   fun launchWorkout(workout: ExpandedWorkout) {
-    when (sessionController.startWorkout(workout, forceReplace = false)) {
-      is StartResult.Started -> onNavigateToActiveTimer()
-      is StartResult.ActiveSessionConflict -> viewModel.setPendingReplaceWorkout(workout)
+    if (sessionController.startWorkout(workout, forceReplace = true) is StartResult.Started) {
+      onNavigateToActiveTimer()
     }
   }
 
@@ -136,12 +146,12 @@ fun TimersScreen(
 
   TimersScreenContent(
     uiState = uiState,
-    onToggleQuickAccess = viewModel::toggleQuickAccessExpanded,
+    snackbarHostState = snackbarHostState,
+    onToggleSavedTimers = viewModel::toggleSavedTimersExpanded,
     onSelectTimer = viewModel::selectTimer,
-    onSelectGroup = viewModel::selectGroup,
     onClear = viewModel::clearSelectionAndReset,
-    onOpenSaveModal = viewModel::openSaveModal,
-    onDeleteSelectedTimer = viewModel::deleteSelectedTimer,
+    onSaveButtonClick = viewModel::onSaveButtonClicked,
+    onDeleteIconClick = viewModel::openDeleteConfirmModal,
     onAdjustSets = viewModel::adjustSets,
     onAdjustWork = viewModel::adjustWork,
     onAdjustRest = viewModel::adjustRest,
@@ -150,20 +160,27 @@ fun TimersScreen(
     onEnableCoolDown = viewModel::enableCoolDown,
     onDisableCoolDown = viewModel::disableCoolDown,
     onOpenKeypad = viewModel::openDurationKeypad,
-    onEditGroup = onEditGroup,
     onStart = ::onStartClicked,
     modifier = modifier,
   )
 
   if (uiState.showSaveModal) {
     SaveTimerModal(
-      initialName = uiState.selectedTimer?.name.orEmpty(),
-      initialPinned = uiState.selectedTimer?.pinnedToQuickAccess ?: true,
+      initialName = "",
       sets = uiState.sets,
       workSeconds = uiState.workSeconds,
       restSeconds = uiState.restSeconds,
       onDismiss = viewModel::dismissSaveModal,
-      onSave = viewModel::saveCurrentTimer,
+      onSave = viewModel::saveNewTimer,
+    )
+  }
+
+  val selectedForDelete = uiState.selectedTimer
+  if (uiState.showDeleteConfirmModal && selectedForDelete != null) {
+    ConfirmDeleteTimerModal(
+      timerName = selectedForDelete.name,
+      onCancel = viewModel::dismissDeleteConfirmModal,
+      onConfirm = viewModel::confirmDeleteSelectedTimer,
     )
   }
 
@@ -185,52 +202,18 @@ fun TimersScreen(
       },
     )
   }
-
-  val pendingReplace = uiState.pendingReplaceWorkout
-  if (pendingReplace != null) {
-    val activeTitle = sessionController.state.collectAsStateWithLifecycle().value.workout?.title
-      ?.takeIf { it.isNotBlank() } ?: stringResource(R.string.quick_timer_default_name)
-    AlertDialog(
-      onDismissRequest = { viewModel.setPendingReplaceWorkout(null) },
-      containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-      title = { Text(stringResource(R.string.replace_timer_title)) },
-      text = { Text(stringResource(R.string.replace_timer_message, activeTitle)) },
-      dismissButton = {
-        TextButton(onClick = { viewModel.setPendingReplaceWorkout(null) }) {
-          Text(stringResource(R.string.action_cancel))
-        }
-      },
-      confirmButton = {
-        Button(
-          onClick = {
-            viewModel.setPendingReplaceWorkout(null)
-            if (sessionController.startWorkout(pendingReplace, forceReplace = true) is StartResult.Started) {
-              onNavigateToActiveTimer()
-            }
-          },
-          shape = CircleShape,
-          colors = ButtonDefaults.buttonColors(
-            containerColor = MaterialTheme.colorScheme.primaryContainer,
-            contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
-          ),
-        ) {
-          Text(stringResource(R.string.replace_timer_confirm))
-        }
-      },
-    )
-  }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 internal fun TimersScreenContent(
   uiState: TimersUiState,
-  onToggleQuickAccess: () -> Unit,
+  snackbarHostState: SnackbarHostState,
+  onToggleSavedTimers: () -> Unit,
   onSelectTimer: (ExerciseTimer) -> Unit,
-  onSelectGroup: (RoutineGroup) -> Unit,
   onClear: () -> Unit,
-  onOpenSaveModal: () -> Unit,
-  onDeleteSelectedTimer: () -> Unit,
+  onSaveButtonClick: () -> Unit,
+  onDeleteIconClick: () -> Unit,
   onAdjustSets: (Int) -> Unit,
   onAdjustWork: (Int) -> Unit,
   onAdjustRest: (Int) -> Unit,
@@ -239,13 +222,11 @@ internal fun TimersScreenContent(
   onEnableCoolDown: () -> Unit,
   onDisableCoolDown: () -> Unit,
   onOpenKeypad: (DurationField) -> Unit,
-  onEditGroup: (String) -> Unit,
   onStart: () -> Unit,
   modifier: Modifier = Modifier,
 ) {
   val phaseColors = IntervalTimerThemeTokens.phaseColors
   val mono = IntervalTimerThemeTokens.monoTypography
-  val hasQuickAccessItems = uiState.quickAccessTimers.isNotEmpty() || uiState.quickAccessGroups.isNotEmpty()
 
   Box(modifier = modifier.fillMaxSize()) {
     Column(modifier = Modifier.fillMaxSize()) {
@@ -257,43 +238,31 @@ internal fun TimersScreenContent(
           )
         },
         actions = {
-          if (uiState.selectedGroup != null) {
-            TextButton(onClick = onClear) {
-              Icon(
-                imageVector = Icons.Rounded.Close,
-                contentDescription = null,
-                modifier = Modifier.size(18.dp),
-              )
-              Spacer(Modifier.size(4.dp))
-              Text(stringResource(R.string.action_clear))
-            }
-          } else {
-            if (uiState.selectedTimer != null) {
-              FilledTonalIconButton(
-                onClick = onDeleteSelectedTimer,
-                colors = IconButtonDefaults.filledTonalIconButtonColors(
-                  containerColor = MaterialTheme.colorScheme.errorContainer,
-                  contentColor = MaterialTheme.colorScheme.onErrorContainer,
-                ),
-              ) {
-                Icon(
-                  imageVector = Icons.Rounded.Delete,
-                  contentDescription = stringResource(R.string.delete_timer_cd),
-                )
-              }
-            }
+          if (uiState.selectedTimer != null) {
             FilledTonalIconButton(
-              onClick = onOpenSaveModal,
+              onClick = onDeleteIconClick,
               colors = IconButtonDefaults.filledTonalIconButtonColors(
-                containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-                contentColor = MaterialTheme.colorScheme.onSurface,
+                containerColor = MaterialTheme.colorScheme.errorContainer,
+                contentColor = MaterialTheme.colorScheme.onErrorContainer,
               ),
             ) {
               Icon(
-                imageVector = Icons.Rounded.BookmarkAdd,
-                contentDescription = stringResource(R.string.save_timer_cd),
+                imageVector = Icons.Rounded.Delete,
+                contentDescription = stringResource(R.string.delete_timer_cd),
               )
             }
+          }
+          FilledTonalIconButton(
+            onClick = onSaveButtonClick,
+            colors = IconButtonDefaults.filledTonalIconButtonColors(
+              containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+              contentColor = MaterialTheme.colorScheme.onSurface,
+            ),
+          ) {
+            Icon(
+              imageVector = Icons.Rounded.BookmarkAdd,
+              contentDescription = stringResource(R.string.save_timer_cd),
+            )
           }
         },
         colors = TopAppBarDefaults.topAppBarColors(
@@ -310,13 +279,13 @@ internal fun TimersScreenContent(
           .padding(bottom = 104.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp),
       ) {
-        if (hasQuickAccessItems) {
+        if (uiState.savedTimers.isNotEmpty()) {
           Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Row(
               modifier = Modifier
                 .fillMaxWidth()
                 .clip(MaterialTheme.shapes.small)
-                .clickable(onClick = onToggleQuickAccess)
+                .clickable(onClick = onToggleSavedTimers)
                 .padding(vertical = 4.dp),
               horizontalArrangement = Arrangement.SpaceBetween,
               verticalAlignment = Alignment.CenterVertically,
@@ -327,7 +296,7 @@ internal fun TimersScreenContent(
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
               )
               Icon(
-                imageVector = if (uiState.quickAccessExpanded) {
+                imageVector = if (uiState.savedTimersExpanded) {
                   Icons.Rounded.ExpandLess
                 } else {
                   Icons.Rounded.ExpandMore
@@ -337,26 +306,38 @@ internal fun TimersScreenContent(
               )
             }
 
-            AnimatedVisibility(visible = uiState.quickAccessExpanded) {
+            if (uiState.savedTimersExpanded) {
+              Box(
+                modifier = Modifier
+                  .fillMaxWidth()
+                  .heightIn(max = 128.dp)
+                  .verticalScroll(rememberScrollState()),
+              ) {
+                FlowRow(
+                  modifier = Modifier.fillMaxWidth(),
+                  horizontalArrangement = Arrangement.spacedBy(8.dp),
+                  verticalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                  uiState.savedTimers.forEach { timer ->
+                    SavedTimerChip(
+                      label = timer.name,
+                      selected = uiState.selectedTimerId == timer.id,
+                      onClick = { onSelectTimer(timer) },
+                    )
+                  }
+                }
+              }
+            } else {
               Row(
                 modifier = Modifier
                   .fillMaxWidth()
                   .horizontalScroll(rememberScrollState()),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
               ) {
-                uiState.quickAccessGroups.forEach { group ->
-                  val selected = uiState.selectedGroupId == group.id
-                  QuickAccessChip(
-                    label = group.name,
-                    selected = selected,
-                    onClick = { onSelectGroup(group) },
-                  )
-                }
-                uiState.quickAccessTimers.forEach { timer ->
-                  val selected = uiState.selectedTimerId == timer.id
-                  QuickAccessChip(
+                uiState.savedTimers.forEach { timer ->
+                  SavedTimerChip(
                     label = timer.name,
-                    selected = selected,
+                    selected = uiState.selectedTimerId == timer.id,
                     onClick = { onSelectTimer(timer) },
                   )
                 }
@@ -365,150 +346,148 @@ internal fun TimersScreenContent(
           }
         }
 
-        val activeGroup = uiState.selectedGroup
-        if (activeGroup != null) {
-          SelectedGroupSummaryCard(
-            group = activeGroup,
-            totalDurationSeconds = uiState.totalDurationSeconds,
-            onEditGroup = { onEditGroup(activeGroup.id) },
-          )
-        } else {
-          Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Row(
-              modifier = Modifier.fillMaxWidth(),
-              horizontalArrangement = Arrangement.SpaceBetween,
-              verticalAlignment = Alignment.CenterVertically,
-            ) {
-              Text(
-                text = stringResource(R.string.timer_section_title),
-                style = MaterialTheme.typography.titleMedium,
-                color = MaterialTheme.colorScheme.onSurface,
-              )
-              TextButton(onClick = onClear) {
-                Text(stringResource(R.string.action_clear))
-              }
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+          Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically,
+          ) {
+            Text(
+              text = stringResource(R.string.timer_section_title),
+              style = MaterialTheme.typography.titleMedium,
+              color = MaterialTheme.colorScheme.onSurface,
+            )
+            TextButton(onClick = onClear) {
+              Text(stringResource(R.string.action_clear))
             }
+          }
 
-            Card(
-              modifier = Modifier.fillMaxWidth(),
-              shape = MaterialTheme.shapes.large,
-              colors = CardDefaults.cardColors(
-                containerColor = MaterialTheme.colorScheme.surfaceContainer,
-              ),
+          Card(
+            modifier = Modifier.fillMaxWidth(),
+            shape = MaterialTheme.shapes.large,
+            colors = CardDefaults.cardColors(
+              containerColor = MaterialTheme.colorScheme.surfaceContainer,
+            ),
+          ) {
+            Column(
+              modifier = Modifier.padding(16.dp),
+              verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
-              Column(
-                modifier = Modifier.padding(16.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp),
+              // Top Row: Sets
+              Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
               ) {
-                // Sets Row
+                Column(modifier = Modifier.weight(1f)) {
+                  Text(
+                    text = stringResource(R.string.sets_title),
+                    style = MaterialTheme.typography.titleMedium,
+                    color = MaterialTheme.colorScheme.onSurface,
+                  )
+                  Text(
+                    text = stringResource(R.string.sets_subtitle),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                  )
+                }
                 Row(
-                  modifier = Modifier.fillMaxWidth(),
-                  horizontalArrangement = Arrangement.SpaceBetween,
+                  horizontalArrangement = Arrangement.spacedBy(8.dp),
                   verticalAlignment = Alignment.CenterVertically,
                 ) {
-                  Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                      text = stringResource(R.string.sets_title),
-                      style = MaterialTheme.typography.titleMedium,
-                      color = MaterialTheme.colorScheme.onSurface,
-                    )
-                    Text(
-                      text = stringResource(R.string.sets_subtitle),
-                      style = MaterialTheme.typography.labelSmall,
-                      color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                  }
-                  Row(
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                  ) {
-                    StepperIconButton(
-                      icon = Icons.Rounded.Remove,
-                      contentDescription = stringResource(R.string.sets_title),
-                      onClick = { onAdjustSets(-1) },
-                    )
-                    Text(
-                      text = uiState.sets.toString(),
-                      modifier = Modifier.widthIn(min = 36.dp),
-                      textAlign = TextAlign.Center,
-                      style = mono.monoLarge,
-                      color = MaterialTheme.colorScheme.onSurface,
-                    )
-                    StepperIconButton(
-                      icon = Icons.Rounded.Add,
-                      contentDescription = stringResource(R.string.sets_title),
-                      onClick = { onAdjustSets(1) },
-                    )
-                  }
-                }
-
-                HorizontalDivider(color = MaterialTheme.colorScheme.surfaceContainerHigh)
-
-                // Optional Preparation Row
-                if (uiState.prepSeconds > 0) {
-                  OptionalPhaseRow(
-                    dotColor = phaseColors.preparation,
-                    title = stringResource(R.string.preparation_title),
-                    subtitle = stringResource(R.string.preparation_subtitle),
-                    durationSeconds = uiState.prepSeconds,
-                    onDurationClick = { onOpenKeypad(DurationField.PREP) },
-                    onDisable = onDisablePrep,
+                  StepperIconButton(
+                    icon = Icons.Rounded.Remove,
+                    contentDescription = stringResource(R.string.sets_title),
+                    onClick = { onAdjustSets(-1) },
                   )
-                } else {
-                  OptionalAddDashedRow(
-                    label = stringResource(R.string.add_preparation_cta),
-                    accentColor = phaseColors.preparation,
-                    onClick = onEnablePrep,
+                  Text(
+                    text = uiState.sets.toString(),
+                    modifier = Modifier.widthIn(min = 36.dp),
+                    textAlign = TextAlign.Center,
+                    style = mono.monoLarge,
+                    color = MaterialTheme.colorScheme.onSurface,
+                  )
+                  StepperIconButton(
+                    icon = Icons.Rounded.Add,
+                    contentDescription = stringResource(R.string.sets_title),
+                    onClick = { onAdjustSets(1) },
                   )
                 }
+              }
 
-                // Required Work Row
-                DurationStepperRow(
-                  dotColor = phaseColors.work,
-                  title = stringResource(R.string.work_title),
-                  subtitle = stringResource(R.string.work_subtitle),
-                  subtitleColor = phaseColors.work,
-                  durationSeconds = uiState.workSeconds,
-                  onDecrease = { onAdjustWork(-5) },
-                  onIncrease = { onAdjustWork(5) },
-                  onDurationClick = { onOpenKeypad(DurationField.WORK) },
+              HorizontalDivider(color = MaterialTheme.colorScheme.surfaceContainerHigh)
+
+              // Optional Preparation Row
+              if (uiState.prepSeconds > 0) {
+                OptionalPhaseRow(
+                  dotColor = phaseColors.preparation,
+                  title = stringResource(R.string.preparation_title),
+                  subtitle = stringResource(R.string.preparation_subtitle),
+                  durationSeconds = uiState.prepSeconds,
+                  onDurationClick = { onOpenKeypad(DurationField.PREP) },
+                  onDisable = onDisablePrep,
                 )
-
-                // Required Rest Row
-                DurationStepperRow(
-                  dotColor = phaseColors.rest,
-                  title = stringResource(R.string.rest_title),
-                  subtitle = stringResource(R.string.rest_subtitle),
-                  subtitleColor = phaseColors.rest,
-                  durationSeconds = uiState.restSeconds,
-                  onDecrease = { onAdjustRest(-5) },
-                  onIncrease = { onAdjustRest(5) },
-                  onDurationClick = { onOpenKeypad(DurationField.REST) },
+              } else {
+                OptionalAddDashedRow(
+                  label = stringResource(R.string.add_preparation_cta),
+                  accentColor = phaseColors.preparation,
+                  onClick = onEnablePrep,
                 )
+              }
 
-                // Optional Cool Down Row
-                if (uiState.coolDownSeconds > 0) {
-                  OptionalPhaseRow(
-                    dotColor = phaseColors.coolDown,
-                    title = stringResource(R.string.cool_down_title),
-                    subtitle = stringResource(R.string.cool_down_subtitle),
-                    durationSeconds = uiState.coolDownSeconds,
-                    onDurationClick = { onOpenKeypad(DurationField.COOL_DOWN) },
-                    onDisable = onDisableCoolDown,
-                  )
-                } else {
-                  OptionalAddDashedRow(
-                    label = stringResource(R.string.add_cool_down_cta),
-                    accentColor = phaseColors.coolDown,
-                    onClick = onEnableCoolDown,
-                  )
-                }
+              // Required Work Row
+              DurationStepperRow(
+                dotColor = phaseColors.work,
+                title = stringResource(R.string.work_title),
+                subtitle = stringResource(R.string.work_subtitle),
+                subtitleColor = phaseColors.work,
+                durationSeconds = uiState.workSeconds,
+                onDecrease = { onAdjustWork(-5) },
+                onIncrease = { onAdjustWork(5) },
+                onDurationClick = { onOpenKeypad(DurationField.WORK) },
+              )
+
+              // Required Rest Row
+              DurationStepperRow(
+                dotColor = phaseColors.rest,
+                title = stringResource(R.string.rest_title),
+                subtitle = stringResource(R.string.rest_subtitle),
+                subtitleColor = phaseColors.rest,
+                durationSeconds = uiState.restSeconds,
+                onDecrease = { onAdjustRest(-5) },
+                onIncrease = { onAdjustRest(5) },
+                onDurationClick = { onOpenKeypad(DurationField.REST) },
+              )
+
+              // Optional Cool Down Row
+              if (uiState.coolDownSeconds > 0) {
+                OptionalPhaseRow(
+                  dotColor = phaseColors.coolDown,
+                  title = stringResource(R.string.cool_down_title),
+                  subtitle = stringResource(R.string.cool_down_subtitle),
+                  durationSeconds = uiState.coolDownSeconds,
+                  onDurationClick = { onOpenKeypad(DurationField.COOL_DOWN) },
+                  onDisable = onDisableCoolDown,
+                )
+              } else {
+                OptionalAddDashedRow(
+                  label = stringResource(R.string.add_cool_down_cta),
+                  accentColor = phaseColors.coolDown,
+                  onClick = onEnableCoolDown,
+                )
               }
             }
           }
         }
       }
     }
+
+    SnackbarHost(
+      hostState = snackbarHostState,
+      modifier = Modifier
+        .align(Alignment.BottomCenter)
+        .padding(bottom = 84.dp, start = 16.dp, end = 16.dp),
+    )
 
     ExtendedFloatingActionButton(
       onClick = onStart,
@@ -538,7 +517,7 @@ internal fun TimersScreenContent(
 }
 
 @Composable
-private fun QuickAccessChip(
+private fun SavedTimerChip(
   label: String,
   selected: Boolean,
   onClick: () -> Unit,
@@ -547,43 +526,72 @@ private fun QuickAccessChip(
     selected = selected,
     onClick = onClick,
     shape = CircleShape,
-    leadingIcon = if (selected) {
-      {
-        Icon(
-          imageVector = Icons.Rounded.Check,
-          contentDescription = null,
-          modifier = Modifier.size(16.dp),
-        )
-      }
-    } else {
-      null
-    },
-    trailingIcon = if (selected) {
-      {
-        Icon(
-          imageVector = Icons.Rounded.Close,
-          contentDescription = stringResource(R.string.deselect_item_cd, label),
-          modifier = Modifier.size(16.dp),
-        )
-      }
-    } else {
-      null
-    },
     label = { Text(label) },
     colors = FilterChipDefaults.filterChipColors(
       containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
       labelColor = MaterialTheme.colorScheme.onSurface,
       selectedContainerColor = MaterialTheme.colorScheme.primaryContainer,
       selectedLabelColor = MaterialTheme.colorScheme.onPrimaryContainer,
-      selectedLeadingIconColor = MaterialTheme.colorScheme.onPrimaryContainer,
-      selectedTrailingIconColor = MaterialTheme.colorScheme.onPrimaryContainer,
     ),
   )
 }
 
 @Composable
+private fun ConfirmDeleteTimerModal(
+  timerName: String,
+  onCancel: () -> Unit,
+  onConfirm: () -> Unit,
+) {
+  Dialog(onDismissRequest = onCancel) {
+    Surface(
+      shape = MaterialTheme.shapes.extraLarge,
+      color = MaterialTheme.colorScheme.surfaceContainerHigh,
+      border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+    ) {
+      Column(
+        modifier = Modifier
+          .fillMaxWidth()
+          .padding(24.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp),
+      ) {
+        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+          Text(
+            text = stringResource(R.string.delete_timer_title),
+            style = MaterialTheme.typography.titleLarge,
+            color = MaterialTheme.colorScheme.onSurface,
+          )
+          Text(
+            text = stringResource(R.string.delete_timer_message, timerName),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+          )
+        }
+        Row(
+          modifier = Modifier.fillMaxWidth(),
+          horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End),
+        ) {
+          TextButton(onClick = onCancel) {
+            Text(stringResource(R.string.action_cancel))
+          }
+          Button(
+            onClick = onConfirm,
+            shape = CircleShape,
+            colors = ButtonDefaults.buttonColors(
+              containerColor = MaterialTheme.colorScheme.error,
+              contentColor = MaterialTheme.colorScheme.onError,
+            ),
+          ) {
+            Text(stringResource(R.string.action_delete))
+          }
+        }
+      }
+    }
+  }
+}
+
+@Composable
 private fun StepperIconButton(
-  icon: androidx.compose.ui.graphics.vector.ImageVector,
+  icon: ImageVector,
   contentDescription: String,
   onClick: () -> Unit,
 ) {
@@ -782,193 +790,6 @@ private fun OptionalAddDashedRow(
   }
 }
 
-@Composable
-private fun SelectedGroupSummaryCard(
-  group: RoutineGroup,
-  totalDurationSeconds: Int,
-  onEditGroup: () -> Unit,
-) {
-  val phaseColors = IntervalTimerThemeTokens.phaseColors
-  val mono = IntervalTimerThemeTokens.monoTypography
-  val exerciseCount = group.items.count { it is ExerciseTimer }
-  val blockCount = group.items.count { it is TimeBlock }
-
-  Card(
-    modifier = Modifier.fillMaxWidth(),
-    shape = MaterialTheme.shapes.large,
-    colors = CardDefaults.cardColors(
-      containerColor = MaterialTheme.colorScheme.surfaceContainer,
-    ),
-  ) {
-    Column(
-      modifier = Modifier.padding(16.dp),
-      verticalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
-      Row(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.SpaceBetween,
-        verticalAlignment = Alignment.Top,
-      ) {
-        Column(
-          modifier = Modifier.weight(1f),
-          verticalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-          Text(
-            text = group.name,
-            style = MaterialTheme.typography.titleLarge,
-            color = MaterialTheme.colorScheme.onSurface,
-          )
-          Row(
-            horizontalArrangement = Arrangement.spacedBy(6.dp),
-            verticalAlignment = Alignment.CenterVertically,
-          ) {
-            val roundsText = if (group.rounds == 1) {
-              stringResource(R.string.round_singular, group.rounds)
-            } else {
-              stringResource(R.string.round_plural, group.rounds)
-            }
-            val countsText = if (blockCount > 0) {
-              stringResource(R.string.group_summary_counts_mixed, exerciseCount, blockCount)
-            } else {
-              stringResource(R.string.group_summary_counts_exercises, exerciseCount)
-            }
-            SummaryBadge(
-              text = roundsText,
-              container = MaterialTheme.colorScheme.surfaceContainerHigh,
-              content = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-            SummaryBadge(
-              text = countsText,
-              container = MaterialTheme.colorScheme.surfaceContainerHigh,
-              content = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-            SummaryBadge(
-              text = stringResource(R.string.group_summary_total, formatDurationSeconds(totalDurationSeconds)),
-              container = MaterialTheme.colorScheme.primaryContainer,
-              content = MaterialTheme.colorScheme.onPrimaryContainer,
-              useMono = true,
-            )
-          }
-        }
-
-        FilledTonalIconButton(
-          onClick = onEditGroup,
-          colors = IconButtonDefaults.filledTonalIconButtonColors(
-            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-            contentColor = MaterialTheme.colorScheme.onSurface,
-          ),
-        ) {
-          Icon(
-            imageVector = Icons.Rounded.Edit,
-            contentDescription = stringResource(R.string.action_edit),
-          )
-        }
-      }
-
-      Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        val previewItems = group.items.take(4)
-        var exerciseNumber = 0
-        previewItems.forEach { item ->
-          Surface(
-            shape = MaterialTheme.shapes.medium,
-            color = MaterialTheme.colorScheme.surfaceContainerLow,
-          ) {
-            Row(
-              modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 12.dp, vertical = 10.dp),
-              horizontalArrangement = Arrangement.SpaceBetween,
-              verticalAlignment = Alignment.CenterVertically,
-            ) {
-              when (item) {
-                is TimeBlock -> {
-                  Row(
-                    modifier = Modifier.weight(1f),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                  ) {
-                    Box(
-                      modifier = Modifier
-                        .size(8.dp)
-                        .clip(CircleShape)
-                        .background(phaseColors.timeBlock),
-                    )
-                    Text(
-                      text = item.name,
-                      style = MaterialTheme.typography.bodyMedium,
-                      color = MaterialTheme.colorScheme.onSurface,
-                      maxLines = 1,
-                      overflow = TextOverflow.Ellipsis,
-                    )
-                  }
-                  Text(
-                    text = formatDurationSeconds(item.durationSeconds),
-                    style = mono.monoSmall,
-                    color = phaseColors.timeBlock,
-                  )
-                }
-                is ExerciseTimer -> {
-                  exerciseNumber += 1
-                  Text(
-                    text = "$exerciseNumber. ${item.name}",
-                    modifier = Modifier.weight(1f),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurface,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                  )
-                  Text(
-                    text = stringResource(
-                      R.string.group_item_sets_summary,
-                      item.sets,
-                      formatDurationSeconds(item.workSeconds),
-                      formatDurationSeconds(item.restSeconds),
-                    ),
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                  )
-                }
-              }
-            }
-          }
-        }
-        if (group.items.size > 4) {
-          Text(
-            text = stringResource(R.string.group_more_items, group.items.size - 4),
-            modifier = Modifier.padding(horizontal = 12.dp, vertical = 2.dp),
-            style = MaterialTheme.typography.labelMedium,
-            color = MaterialTheme.colorScheme.primary,
-          )
-        }
-      }
-    }
-  }
-}
-
-@Composable
-private fun SummaryBadge(
-  text: String,
-  container: Color,
-  content: Color,
-  useMono: Boolean = false,
-) {
-  Surface(
-    shape = CircleShape,
-    color = container,
-  ) {
-    Text(
-      text = text,
-      modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
-      style = if (useMono) {
-        IntervalTimerThemeTokens.monoTypography.monoSmall
-      } else {
-        MaterialTheme.typography.labelSmall
-      },
-      color = content,
-    )
-  }
-}
-
 @Preview(showBackground = true)
 @Composable
 private fun TimersQuickBuilderPreview() {
@@ -977,22 +798,29 @@ private fun TimersQuickBuilderPreview() {
       uiState = TimersUiState(
         savedTimers = listOf(
           ExerciseTimer(
-            id = "starter-default-3x1",
-            name = "Default 3x1:00",
-            sets = 3,
-            workSeconds = 60,
-            restSeconds = 60,
-            prepSeconds = 5,
-            pinnedToQuickAccess = true,
-          )
+            id = "t-plank",
+            name = "Plank Hold",
+            sets = 1,
+            workSeconds = 90,
+            restSeconds = 0,
+            prepSeconds = 10,
+          ),
+          ExerciseTimer(
+            id = "t-tabata",
+            name = "Tabata 8x0:20",
+            sets = 8,
+            workSeconds = 20,
+            restSeconds = 10,
+            prepSeconds = 10,
+          ),
         ),
       ),
-      onToggleQuickAccess = {},
+      snackbarHostState = SnackbarHostState(),
+      onToggleSavedTimers = {},
       onSelectTimer = {},
-      onSelectGroup = {},
       onClear = {},
-      onOpenSaveModal = {},
-      onDeleteSelectedTimer = {},
+      onSaveButtonClick = {},
+      onDeleteIconClick = {},
       onAdjustSets = {},
       onAdjustWork = {},
       onAdjustRest = {},
@@ -1001,7 +829,6 @@ private fun TimersQuickBuilderPreview() {
       onEnableCoolDown = {},
       onDisableCoolDown = {},
       onOpenKeypad = {},
-      onEditGroup = {},
       onStart = {},
     )
   }

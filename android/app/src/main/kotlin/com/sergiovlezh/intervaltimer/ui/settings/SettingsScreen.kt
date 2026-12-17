@@ -179,7 +179,6 @@ internal fun SettingsContent(
           val tapOptions = listOf(
             CenterTapAction.PAUSE_RESUME to R.string.settings_tap_pause,
             CenterTapAction.NEXT_INTERVAL to R.string.settings_tap_next,
-            CenterTapAction.RESTART_INTERVAL to R.string.settings_tap_restart,
             CenterTapAction.NONE to R.string.settings_tap_none,
           )
           SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
@@ -236,7 +235,6 @@ internal fun SettingsContent(
           )
           val themes = listOf(
             BaseTheme.OLED_BLACK to R.string.settings_theme_oled,
-            BaseTheme.DARK_GRAY to R.string.settings_theme_dark,
             BaseTheme.LIGHT to R.string.settings_theme_light,
             BaseTheme.SYSTEM to R.string.settings_theme_system,
           )

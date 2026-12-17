@@ -8,8 +8,6 @@ import com.sergiovlezh.intervaltimer.data.repository.WorkoutRepository
 import com.sergiovlezh.intervaltimer.domain.engine.WorkoutExpander
 import com.sergiovlezh.intervaltimer.domain.model.ExerciseTimer
 import com.sergiovlezh.intervaltimer.domain.model.ExpandedWorkout
-import com.sergiovlezh.intervaltimer.domain.model.RoutineGroup
-import com.sergiovlezh.intervaltimer.domain.model.TimerSettings
 import java.util.UUID
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -33,31 +31,19 @@ data class TimersUiState(
   val restSeconds: Int = DEFAULT_REST_SECONDS,
   val coolDownSeconds: Int = DEFAULT_COOL_DOWN_SECONDS,
   val selectedTimerId: String? = null,
-  val selectedGroupId: String? = null,
-  val quickAccessExpanded: Boolean = true,
+  val savedTimersExpanded: Boolean = false,
   val showSaveModal: Boolean = false,
+  val showDeleteConfirmModal: Boolean = false,
   val editingDurationField: DurationField? = null,
-  val pendingReplaceWorkout: ExpandedWorkout? = null,
+  val updatedTimerBannerName: String? = null,
   val savedTimers: List<ExerciseTimer> = emptyList(),
-  val groups: List<RoutineGroup> = emptyList(),
   val skipFinalRestOnLastSet: Boolean = true,
 ) {
   val selectedTimer: ExerciseTimer?
     get() = savedTimers.firstOrNull { it.id == selectedTimerId }
 
-  val selectedGroup: RoutineGroup?
-    get() = groups.firstOrNull { it.id == selectedGroupId }
-
-  val quickAccessTimers: List<ExerciseTimer>
-    get() = savedTimers
-
-  val quickAccessGroups: List<RoutineGroup>
-    get() = groups.filter { it.pinnedToQuickAccess || it.id == selectedGroupId }
-
   val totalDurationSeconds: Int
-    get() = selectedGroup?.let {
-      WorkoutExpander.expand(it, skipFinalRestOnLastSet).totalDurationSeconds
-    } ?: WorkoutExpander.expand(
+    get() = WorkoutExpander.expand(
       ExerciseTimer(
         id = selectedTimerId ?: "preview",
         name = selectedTimer?.name.orEmpty(),
@@ -86,11 +72,11 @@ private data class BuilderDraft(
   val restSeconds: Int = TimersUiState.DEFAULT_REST_SECONDS,
   val coolDownSeconds: Int = TimersUiState.DEFAULT_COOL_DOWN_SECONDS,
   val selectedTimerId: String? = null,
-  val selectedGroupId: String? = null,
-  val quickAccessExpanded: Boolean = true,
+  val savedTimersExpanded: Boolean = false,
   val showSaveModal: Boolean = false,
+  val showDeleteConfirmModal: Boolean = false,
   val editingDurationField: DurationField? = null,
-  val pendingReplaceWorkout: ExpandedWorkout? = null,
+  val updatedTimerBannerName: String? = null,
 )
 
 class TimersViewModel(
@@ -104,11 +90,9 @@ class TimersViewModel(
   val uiState: StateFlow<TimersUiState> = combine(
     draft,
     workoutRepository.savedTimers,
-    workoutRepository.groups,
     settingsDataStore.settings,
-  ) { currentDraft, timers, groups, settings ->
+  ) { currentDraft, timers, settings ->
     val validTimerId = currentDraft.selectedTimerId?.takeIf { id -> timers.any { it.id == id } }
-    val validGroupId = currentDraft.selectedGroupId?.takeIf { id -> groups.any { it.id == id } }
     TimersUiState(
       sets = currentDraft.sets,
       prepSeconds = currentDraft.prepSeconds,
@@ -116,13 +100,12 @@ class TimersViewModel(
       restSeconds = currentDraft.restSeconds,
       coolDownSeconds = currentDraft.coolDownSeconds,
       selectedTimerId = validTimerId,
-      selectedGroupId = validGroupId,
-      quickAccessExpanded = currentDraft.quickAccessExpanded,
+      savedTimersExpanded = currentDraft.savedTimersExpanded,
       showSaveModal = currentDraft.showSaveModal,
+      showDeleteConfirmModal = currentDraft.showDeleteConfirmModal,
       editingDurationField = currentDraft.editingDurationField,
-      pendingReplaceWorkout = currentDraft.pendingReplaceWorkout,
+      updatedTimerBannerName = currentDraft.updatedTimerBannerName,
       savedTimers = timers,
-      groups = groups,
       skipFinalRestOnLastSet = settings.skipFinalRestOnLastSet,
     )
   }.stateIn(
@@ -131,61 +114,44 @@ class TimersViewModel(
     initialValue = TimersUiState(),
   )
 
-  fun toggleQuickAccessExpanded() {
-    draft.update { it.copy(quickAccessExpanded = !it.quickAccessExpanded) }
+  fun toggleSavedTimersExpanded() {
+    draft.update { it.copy(savedTimersExpanded = !it.savedTimersExpanded) }
   }
 
   fun adjustSets(delta: Int) {
-    draft.update {
-      it.copy(
-        sets = (it.sets + delta).coerceIn(1, 99),
-        selectedGroupId = null,
-      )
-    }
+    draft.update { it.copy(sets = (it.sets + delta).coerceIn(1, 99)) }
   }
 
   fun adjustWork(deltaSeconds: Int) {
-    draft.update {
-      it.copy(
-        workSeconds = (it.workSeconds + deltaSeconds).coerceIn(1, 5999),
-        selectedGroupId = null,
-      )
-    }
+    draft.update { it.copy(workSeconds = (it.workSeconds + deltaSeconds).coerceIn(1, 5999)) }
   }
 
   fun adjustRest(deltaSeconds: Int) {
-    draft.update {
-      it.copy(
-        restSeconds = (it.restSeconds + deltaSeconds).coerceIn(0, 5999),
-        selectedGroupId = null,
-      )
-    }
+    draft.update { it.copy(restSeconds = (it.restSeconds + deltaSeconds).coerceIn(0, 5999)) }
   }
 
   fun enablePrep() {
     draft.update {
       it.copy(
         prepSeconds = if (it.prepSeconds > 0) it.prepSeconds else TimersUiState.DEFAULT_PREP_SECONDS,
-        selectedGroupId = null,
       )
     }
   }
 
   fun disablePrep() {
-    draft.update { it.copy(prepSeconds = 0, selectedGroupId = null) }
+    draft.update { it.copy(prepSeconds = 0) }
   }
 
   fun enableCoolDown() {
     draft.update {
       it.copy(
         coolDownSeconds = if (it.coolDownSeconds > 0) it.coolDownSeconds else 30,
-        selectedGroupId = null,
       )
     }
   }
 
   fun disableCoolDown() {
-    draft.update { it.copy(coolDownSeconds = 0, selectedGroupId = null) }
+    draft.update { it.copy(coolDownSeconds = 0) }
   }
 
   fun openDurationKeypad(field: DurationField) {
@@ -204,14 +170,18 @@ class TimersViewModel(
         DurationField.REST -> current.copy(restSeconds = seconds.coerceIn(0, 5999))
         DurationField.COOL_DOWN -> current.copy(coolDownSeconds = seconds.coerceIn(0, 5999))
       }
-      updated.copy(editingDurationField = null, selectedGroupId = null)
+      updated.copy(editingDurationField = null)
     }
   }
 
+  /**
+   * Selects [timer] and loads its durations into the builder; tapping the already-selected chip
+   * unselects it while keeping the current values intact so the user can tweak and save as new.
+   */
   fun selectTimer(timer: ExerciseTimer) {
     draft.update { current ->
       if (current.selectedTimerId == timer.id) {
-        BuilderDraft(quickAccessExpanded = current.quickAccessExpanded)
+        current.copy(selectedTimerId = null)
       } else {
         current.copy(
           sets = timer.sets,
@@ -220,20 +190,6 @@ class TimersViewModel(
           restSeconds = timer.restSeconds,
           coolDownSeconds = timer.coolDownSeconds,
           selectedTimerId = timer.id,
-          selectedGroupId = null,
-        )
-      }
-    }
-  }
-
-  fun selectGroup(group: RoutineGroup) {
-    draft.update { current ->
-      if (current.selectedGroupId == group.id) {
-        current.copy(selectedGroupId = null)
-      } else {
-        current.copy(
-          selectedGroupId = group.id,
-          selectedTimerId = null,
         )
       }
     }
@@ -241,59 +197,88 @@ class TimersViewModel(
 
   fun clearSelectionAndReset() {
     draft.update { current ->
-      BuilderDraft(quickAccessExpanded = current.quickAccessExpanded)
+      BuilderDraft(savedTimersExpanded = current.savedTimersExpanded)
     }
   }
 
-  fun openSaveModal() {
-    draft.update { it.copy(showSaveModal = true) }
+  fun onSaveButtonClicked() {
+    val selected = uiState.value.selectedTimer
+    if (selected != null) {
+      val current = draft.value
+      val updated = selected.copy(
+        sets = current.sets,
+        workSeconds = current.workSeconds,
+        restSeconds = current.restSeconds,
+        prepSeconds = current.prepSeconds,
+        coolDownSeconds = current.coolDownSeconds,
+      )
+      viewModelScope.launch {
+        workoutRepository.saveTimer(updated)
+        draft.update { it.copy(updatedTimerBannerName = updated.name) }
+      }
+    } else {
+      draft.update { it.copy(showSaveModal = true) }
+    }
+  }
+
+  fun consumeUpdatedBanner() {
+    draft.update { it.copy(updatedTimerBannerName = null) }
   }
 
   fun dismissSaveModal() {
     draft.update { it.copy(showSaveModal = false) }
   }
 
-  fun saveCurrentTimer(name: String, pinToQuickAccess: Boolean) {
+  fun saveNewTimer(name: String) {
     val trimmed = name.trim()
     if (trimmed.isEmpty()) return
     val current = uiState.value
-    val existingId = current.selectedTimerId
     val timer = ExerciseTimer(
-      id = existingId ?: idGenerator(),
+      id = idGenerator(),
       name = trimmed,
       sets = current.sets,
       workSeconds = current.workSeconds,
       restSeconds = current.restSeconds,
       prepSeconds = current.prepSeconds,
       coolDownSeconds = current.coolDownSeconds,
-      pinnedToQuickAccess = pinToQuickAccess,
+      pinnedToQuickAccess = true,
     )
     viewModelScope.launch {
       workoutRepository.saveTimer(timer)
       draft.update {
         it.copy(
           selectedTimerId = timer.id,
-          selectedGroupId = null,
           showSaveModal = false,
         )
       }
     }
   }
 
-  fun deleteSelectedTimer() {
+  fun openDeleteConfirmModal() {
+    if (uiState.value.selectedTimer != null) {
+      draft.update { it.copy(showDeleteConfirmModal = true) }
+    }
+  }
+
+  fun dismissDeleteConfirmModal() {
+    draft.update { it.copy(showDeleteConfirmModal = false) }
+  }
+
+  fun confirmDeleteSelectedTimer() {
     val timerId = uiState.value.selectedTimerId ?: return
     viewModelScope.launch {
       workoutRepository.deleteTimer(timerId)
-      draft.update { BuilderDraft(quickAccessExpanded = it.quickAccessExpanded) }
+      draft.update {
+        it.copy(
+          selectedTimerId = null,
+          showDeleteConfirmModal = false,
+        )
+      }
     }
   }
 
   fun buildWorkoutToStart(defaultQuickTimerName: String): ExpandedWorkout {
     val current = uiState.value
-    val group = current.selectedGroup
-    if (group != null) {
-      return WorkoutExpander.expand(group, skipFinalRestOnLastSet = current.skipFinalRestOnLastSet)
-    }
     val selectedName = current.selectedTimer?.name?.takeIf { it.isNotBlank() } ?: defaultQuickTimerName
     val timer = ExerciseTimer(
       id = current.selectedTimerId ?: "quick-${idGenerator()}",
@@ -305,10 +290,6 @@ class TimersViewModel(
       coolDownSeconds = current.coolDownSeconds,
     )
     return WorkoutExpander.expand(timer, skipFinalRestOnLastSet = current.skipFinalRestOnLastSet)
-  }
-
-  fun setPendingReplaceWorkout(workout: ExpandedWorkout?) {
-    draft.update { it.copy(pendingReplaceWorkout = workout) }
   }
 
   companion object {

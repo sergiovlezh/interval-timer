@@ -4,6 +4,7 @@ import android.app.Activity
 import android.content.Context
 import android.content.ContextWrapper
 import android.view.WindowManager
+import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.tween
@@ -40,7 +41,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.QueueMusic
 import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.Close
-import androidx.compose.material.icons.rounded.ExpandMore
 import androidx.compose.material.icons.rounded.Pause
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.Replay
@@ -105,7 +105,6 @@ fun ActiveTimerScreen(
   sessionController: TimerSessionController,
   settings: TimerSettings,
   groups: List<RoutineGroup>,
-  onMinimize: () -> Unit,
   onExitedOrDone: () -> Unit,
   modifier: Modifier = Modifier,
 ) {
@@ -113,6 +112,13 @@ fun ActiveTimerScreen(
   val context = LocalContext.current
   var showExitModal by remember { mutableStateOf(false) }
   var showQueueSheet by remember { mutableStateOf(false) }
+
+  BackHandler(enabled = showQueueSheet) {
+    showQueueSheet = false
+  }
+  BackHandler(enabled = state.isActive && !showQueueSheet && !showExitModal) {
+    showExitModal = true
+  }
 
   val shouldKeepScreenOn = settings.keepScreenOn && state.status == TimerStatus.RUNNING
   DisposableEffect(shouldKeepScreenOn, context) {
@@ -159,7 +165,7 @@ fun ActiveTimerScreen(
     ActiveTimerContent(
       state = state,
       settings = settings,
-      onMinimize = onMinimize,
+      onExitClick = { showExitModal = true },
       onOpenQueue = { showQueueSheet = true },
       onCenterTap = sessionController::handleCenterTap,
       onStopClick = { showExitModal = true },
@@ -195,7 +201,7 @@ fun ActiveTimerScreen(
 internal fun ActiveTimerContent(
   state: ActiveTimerState,
   settings: TimerSettings,
-  onMinimize: () -> Unit,
+  onExitClick: () -> Unit,
   onOpenQueue: () -> Unit,
   onCenterTap: () -> Unit,
   onStopClick: () -> Unit,
@@ -237,13 +243,6 @@ internal fun ActiveTimerContent(
     else -> stringResource(phaseVisual.labelRes)
   }
 
-  val centerTapHint = when (settings.centerTapAction) {
-    CenterTapAction.PAUSE_RESUME -> stringResource(R.string.active_tap_hint_pause)
-    CenterTapAction.NEXT_INTERVAL -> stringResource(R.string.active_tap_hint_next)
-    CenterTapAction.RESTART_INTERVAL -> stringResource(R.string.active_tap_hint_restart)
-    CenterTapAction.NONE -> null
-  }
-
   Surface(
     modifier = modifier.fillMaxSize(),
     color = MaterialTheme.colorScheme.background,
@@ -264,12 +263,12 @@ internal fun ActiveTimerContent(
         verticalAlignment = Alignment.CenterVertically,
       ) {
         IconButton(
-          onClick = onMinimize,
+          onClick = onExitClick,
           modifier = Modifier.size(48.dp),
         ) {
           Icon(
-            imageVector = Icons.Rounded.ExpandMore,
-            contentDescription = stringResource(R.string.active_minimize_cd),
+            imageVector = Icons.Rounded.Close,
+            contentDescription = stringResource(R.string.exit_timer_confirm),
             tint = MaterialTheme.colorScheme.onSurface,
           )
         }
@@ -415,14 +414,6 @@ internal fun ActiveTimerContent(
               style = mono.monoMedium,
               color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
-            if (centerTapHint != null) {
-              Text(
-                text = centerTapHint,
-                style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.72f),
-                textAlign = TextAlign.Center,
-              )
-            }
           }
         }
 
@@ -1102,7 +1093,7 @@ private fun ActiveTimerContentPreview() {
         totalRemainingMs = 222_000L,
       ),
       settings = TimerSettings(),
-      onMinimize = {},
+      onExitClick = {},
       onOpenQueue = {},
       onCenterTap = {},
       onStopClick = {},

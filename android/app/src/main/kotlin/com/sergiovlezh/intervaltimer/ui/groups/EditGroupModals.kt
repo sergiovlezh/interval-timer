@@ -354,6 +354,7 @@ private data class BlockPresetItem(
   val titleRes: Int,
   val defaultNameRes: Int,
   val durationSeconds: Int,
+  val iconKey: String,
   val icon: ImageVector,
 )
 
@@ -366,6 +367,7 @@ fun AddTimeBlockDialog(
 ) {
   var name by remember(initialBlock.id) { mutableStateOf(initialBlock.name) }
   var durationSeconds by remember(initialBlock.id) { mutableIntStateOf(initialBlock.durationSeconds) }
+  var selectedIconKey by remember(initialBlock.id) { mutableStateOf(initialBlock.iconName) }
   var showKeypad by remember { mutableStateOf(false) }
 
   val phaseColors = IntervalTimerThemeTokens.phaseColors
@@ -373,10 +375,10 @@ fun AddTimeBlockDialog(
   val canSave = name.trim().isNotEmpty() && durationSeconds >= 1
 
   val presets = listOf(
-    BlockPresetItem(R.string.preset_warmup_title, R.string.preset_warmup_name, 180, Icons.Rounded.Timer),
-    BlockPresetItem(R.string.preset_hydration_title, R.string.preset_hydration_name, 90, Icons.Rounded.WaterDrop),
-    BlockPresetItem(R.string.preset_mobility_title, R.string.preset_mobility_name, 120, Icons.Rounded.SelfImprovement),
-    BlockPresetItem(R.string.preset_transition_title, R.string.preset_transition_name, 60, Icons.Rounded.FitnessCenter),
+    BlockPresetItem(R.string.preset_warmup_title, R.string.preset_warmup_name, 180, "timer", Icons.Rounded.Timer),
+    BlockPresetItem(R.string.preset_hydration_title, R.string.preset_hydration_name, 90, "water_drop", Icons.Rounded.WaterDrop),
+    BlockPresetItem(R.string.preset_mobility_title, R.string.preset_mobility_name, 120, "self_improvement", Icons.Rounded.SelfImprovement),
+    BlockPresetItem(R.string.preset_transition_title, R.string.preset_transition_name, 60, "fitness_center", Icons.Rounded.FitnessCenter),
   )
 
   Dialog(
@@ -429,6 +431,7 @@ fun AddTimeBlockDialog(
                   onClick = {
                     name = presetName
                     durationSeconds = preset.durationSeconds
+                    selectedIconKey = preset.iconKey
                   },
                   modifier = Modifier.weight(1f),
                   shape = MaterialTheme.shapes.large,
@@ -470,6 +473,41 @@ fun AddTimeBlockDialog(
           shape = MaterialTheme.shapes.small,
           modifier = Modifier.fillMaxWidth(),
         )
+
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+          Text(
+            text = stringResource(R.string.icon_label),
+            style = MaterialTheme.typography.labelMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+          )
+          Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically,
+          ) {
+            timeBlockIconOptions.forEach { option ->
+              val active = selectedIconKey == option.key
+              FilledTonalIconButton(
+                onClick = { selectedIconKey = option.key },
+                modifier = Modifier.size(44.dp),
+                colors = IconButtonDefaults.filledTonalIconButtonColors(
+                  containerColor = if (active) {
+                    MaterialTheme.colorScheme.primaryContainer
+                  } else {
+                    MaterialTheme.colorScheme.surfaceContainer
+                  },
+                  contentColor = if (active) {
+                    MaterialTheme.colorScheme.onPrimaryContainer
+                  } else {
+                    MaterialTheme.colorScheme.onSurface
+                  },
+                ),
+              ) {
+                Icon(option.icon, contentDescription = option.key, modifier = Modifier.size(20.dp))
+              }
+            }
+          }
+        }
 
         Row(
           modifier = Modifier.fillMaxWidth(),
@@ -533,6 +571,7 @@ fun AddTimeBlockDialog(
                 initialBlock.copy(
                   name = name.trim(),
                   durationSeconds = durationSeconds,
+                  iconName = selectedIconKey,
                 )
               )
             },

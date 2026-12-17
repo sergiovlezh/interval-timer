@@ -5,7 +5,6 @@ import com.sergiovlezh.intervaltimer.data.local.prefs.SettingsDataStore
 import com.sergiovlezh.intervaltimer.data.repository.WorkoutRepository
 import com.sergiovlezh.intervaltimer.domain.model.ExerciseTimer
 import com.sergiovlezh.intervaltimer.domain.model.RoutineGroup
-import com.sergiovlezh.intervaltimer.domain.model.TimeBlock
 import java.io.File
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -21,7 +20,9 @@ import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -55,37 +56,24 @@ class TimersViewModelTest {
     override suspend fun seedStarterDataIfNeeded() = Unit
 
     override suspend fun saveTimer(timer: ExerciseTimer) {
-      timersFlow.value = timersFlow.value.filterNot { it.id == timer.id } + timer
+      val existingIndex = timersFlow.value.indexOfFirst { it.id == timer.id }
+      timersFlow.value = if (existingIndex >= 0) {
+        timersFlow.value.toMutableList().apply { set(existingIndex, timer) }
+      } else {
+        listOf(timer) + timersFlow.value
+      }
     }
 
     override suspend fun deleteTimer(id: String) {
       timersFlow.value = timersFlow.value.filterNot { it.id == id }
     }
 
-    override suspend fun setTimerPinned(id: String, pinned: Boolean) {
-      timersFlow.value = timersFlow.value.map {
-        if (it.id == id) it.copy(pinnedToQuickAccess = pinned) else it
-      }
-    }
-
-    override suspend fun getGroup(id: String): RoutineGroup? =
-      groupsFlow.value.firstOrNull { it.id == id }
-
-    override suspend fun saveGroup(group: RoutineGroup) {
-      groupsFlow.value = groupsFlow.value.filterNot { it.id == group.id } + group
-    }
-
-    override suspend fun deleteGroup(id: String) {
-      groupsFlow.value = groupsFlow.value.filterNot { it.id == id }
-    }
-
+    override suspend fun setTimerPinned(id: String, pinned: Boolean) = Unit
+    override suspend fun getGroup(id: String): RoutineGroup? = null
+    override suspend fun saveGroup(group: RoutineGroup) = Unit
+    override suspend fun deleteGroup(id: String) = Unit
     override suspend fun duplicateGroup(id: String, copySuffix: String): RoutineGroup? = null
-
-    override suspend fun setGroupPinned(id: String, pinned: Boolean) {
-      groupsFlow.value = groupsFlow.value.map {
-        if (it.id == id) it.copy(pinnedToQuickAccess = pinned) else it
-      }
-    }
+    override suspend fun setGroupPinned(id: String, pinned: Boolean) = Unit
   }
 
   @Test
@@ -101,29 +89,29 @@ class TimersViewModelTest {
     val collectJob = backgroundScope.launch { viewModel.uiState.collect() }
     advanceUntilIdle()
 
+    assertFalse(viewModel.uiState.value.savedTimersExpanded)
     assertEquals(3, viewModel.uiState.value.sets)
     assertEquals(5, viewModel.uiState.value.prepSeconds)
     assertEquals(60, viewModel.uiState.value.workSeconds)
     assertEquals(60, viewModel.uiState.value.restSeconds)
     assertEquals(0, viewModel.uiState.value.coolDownSeconds)
-    assertEquals(305, viewModel.uiState.value.totalDurationSeconds) // 05:05
+    assertEquals(305, viewModel.uiState.value.totalDurationSeconds)
 
+    viewModel.toggleSavedTimersExpanded()
     viewModel.adjustSets(-10)
-    advanceUntilIdle()
-    assertEquals(1, viewModel.uiState.value.sets)
-
     viewModel.adjustWork(-100)
-    advanceUntilIdle()
-    assertEquals(1, viewModel.uiState.value.workSeconds)
-
     viewModel.adjustRest(-100)
     advanceUntilIdle()
+
+    assertTrue(viewModel.uiState.value.savedTimersExpanded)
+    assertEquals(1, viewModel.uiState.value.sets)
+    assertEquals(1, viewModel.uiState.value.workSeconds)
     assertEquals(0, viewModel.uiState.value.restSeconds)
 
     viewModel.enableCoolDown()
     advanceUntilIdle()
     assertEquals(30, viewModel.uiState.value.coolDownSeconds)
-    assertEquals(36, viewModel.uiState.value.totalDurationSeconds) // 5 + 1 + 30
+    assertEquals(36, viewModel.uiState.value.totalDurationSeconds)
 
     viewModel.disablePrep()
     viewModel.disableCoolDown()
@@ -136,7 +124,7 @@ class TimersViewModelTest {
   }
 
   @Test
-  fun saveSelectDeleteAndGroupSelectionUpdateStateCorrectly() = runTest {
+  fun saveUpdateUnselectPreservesValuesAndConfirmDeleteRemovesTimer() = runTest {
     val repo = FakeWorkoutRepository()
     val dataStore = PreferenceDataStoreFactory.create(
       scope = backgroundScope,
@@ -153,42 +141,36 @@ class TimersViewModelTest {
     val collectJob = backgroundScope.launch { viewModel.uiState.collect() }
     advanceUntilIdle()
 
-    viewModel.saveCurrentTimer(name = "Kettlebell Swings", pinToQuickAccess = true)
-    val afterSave = viewModel.uiState.first { it.selectedTimerId == "timer-1" }
+    // No timer selected -> Save opens modal
+    viewModel.onSaveButtonClicked()
+    assertTrue(viewModel.uiState.first { it.showSaveModal }.showSaveModal)
 
-    assertEquals(1, repo.timersFlow.value.size)
-    assertEquals("timer-1", afterSave.selectedTimerId)
+    viewModel.saveNewTimer(name = "Kettlebell Swings")
+    val afterSave = viewModel.uiState.first { it.selectedTimerId == "timer-1" }
+    assertFalse(afterSave.showSaveModal)
     assertEquals("Kettlebell Swings", afterSave.selectedTimer?.name)
 
-    val group = RoutineGroup(
-      id = "g-1",
-      name = "Full Body A",
-      rounds = 1,
-      pinnedToQuickAccess = true,
-      items = listOf(
-        TimeBlock(id = "b-1", name = "Warm-up", durationSeconds = 180),
-        ExerciseTimer(id = "e-1", name = "Squat", sets = 2, workSeconds = 40, restSeconds = 20),
-      ),
-    )
-    repo.saveGroup(group)
-    advanceUntilIdle()
+    // Modify work and click Save again -> updates in place without opening modal
+    viewModel.adjustWork(15) // 60 -> 75
+    viewModel.onSaveButtonClicked()
+    val afterUpdate = viewModel.uiState.first { it.updatedTimerBannerName == "Kettlebell Swings" }
+    assertFalse(afterUpdate.showSaveModal)
+    assertEquals(75, repo.timersFlow.value.first().workSeconds)
 
-    viewModel.selectGroup(group)
-    val afterGroup = viewModel.uiState.first { it.selectedGroupId == "g-1" }
-    assertEquals("g-1", afterGroup.selectedGroupId)
-    assertNull(afterGroup.selectedTimerId)
-    // 180 + (40 + 20 + 40) = 280s (skipFinalRestOnLastSet = true)
-    assertEquals(280, afterGroup.totalDurationSeconds)
-
+    // Tap selected timer again -> unselects ONLY while keeping current builder values!
     viewModel.selectTimer(repo.timersFlow.value.first())
-    val afterReselect = viewModel.uiState.first { it.selectedTimerId == "timer-1" }
-    assertNull(afterReselect.selectedGroupId)
-    assertEquals("timer-1", afterReselect.selectedTimerId)
+    val afterUnselect = viewModel.uiState.first { it.selectedTimerId == null }
+    assertEquals(75, afterUnselect.workSeconds)
 
-    viewModel.deleteSelectedTimer()
-    val afterDelete = viewModel.uiState.first { it.selectedTimerId == null && it.savedTimers.isEmpty() }
-    assertEquals(0, repo.timersFlow.value.size)
+    // Re-select and delete via confirmation modal
+    viewModel.selectTimer(repo.timersFlow.value.first())
+    viewModel.openDeleteConfirmModal()
+    assertTrue(viewModel.uiState.first { it.showDeleteConfirmModal }.showDeleteConfirmModal)
+
+    viewModel.confirmDeleteSelectedTimer()
+    val afterDelete = viewModel.uiState.first { it.savedTimers.isEmpty() }
     assertNull(afterDelete.selectedTimerId)
+    assertFalse(afterDelete.showDeleteConfirmModal)
 
     collectJob.cancel()
   }

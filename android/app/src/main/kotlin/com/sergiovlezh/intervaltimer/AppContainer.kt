@@ -20,7 +20,7 @@ class AppContainer(context: Context) {
     appContext,
     IntervalTimerDatabase::class.java,
     "interval_timer.db",
-  ).build()
+  ).addMigrations(IntervalTimerDatabase.MIGRATION_1_2).build()
 
   val settingsDataStore: SettingsDataStore = SettingsDataStore(appContext.intervalTimerDataStore)
 

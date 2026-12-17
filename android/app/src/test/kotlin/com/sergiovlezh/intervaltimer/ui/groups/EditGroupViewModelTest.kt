@@ -103,7 +103,7 @@ class EditGroupViewModelTest {
 
     vm.openAddTimeBlock("Warm-up", 90)
     val draftBlock = requireNotNull(vm.uiState.value.editingTimeBlock)
-    vm.saveTimeBlock(draftBlock)
+    vm.saveTimeBlock(draftBlock.copy(iconName = "water_drop"))
     advanceUntilIdle()
 
     assertTrue(vm.uiState.value.canSave)
@@ -134,8 +134,8 @@ class EditGroupViewModelTest {
     val persisted = repo.groupsFlow.value.first()
     assertEquals("Full Body B", persisted.name)
     assertEquals(2, persisted.rounds)
-    assertTrue(persisted.pinnedToQuickAccess)
     assertEquals(listOf("Warm-up", "Push-ups"), persisted.items.map { it.name })
+    assertEquals("water_drop", (persisted.items[0] as TimeBlock).iconName)
 
     collectJob.cancel()
   }

@@ -7,7 +7,6 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -29,7 +28,6 @@ import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.rounded.MoreVert
 import androidx.compose.material.icons.rounded.PlayArrow
-import androidx.compose.material.icons.rounded.PushPin
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -61,14 +59,12 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.sergiovlezh.intervaltimer.R
 import com.sergiovlezh.intervaltimer.data.repository.WorkoutRepository
 import com.sergiovlezh.intervaltimer.domain.engine.StartResult
@@ -99,14 +95,12 @@ fun GroupsScreen(
   val copySuffix = stringResource(R.string.groups_copy_suffix)
 
   var pendingDeleteGroup by remember { mutableStateOf<RoutineGroup?>(null) }
-  var pendingReplaceWorkout by remember { mutableStateOf<ExpandedWorkout?>(null) }
   var pendingPermissionWorkout by remember { mutableStateOf<ExpandedWorkout?>(null) }
   var requestedNotificationsOnce by remember { mutableStateOf(false) }
 
   fun launchGroupWorkout(workout: ExpandedWorkout) {
-    when (sessionController.startWorkout(workout, forceReplace = false)) {
-      is StartResult.Started -> onNavigateToActiveTimer()
-      is StartResult.ActiveSessionConflict -> pendingReplaceWorkout = workout
+    if (sessionController.startWorkout(workout, forceReplace = true) is StartResult.Started) {
+      onNavigateToActiveTimer()
     }
   }
 
@@ -147,11 +141,6 @@ fun GroupsScreen(
         workoutRepository.duplicateGroup(group.id, copySuffix = copySuffix)
       }
     },
-    onTogglePin = { group ->
-      scope.launch {
-        workoutRepository.setGroupPinned(group.id, !group.pinnedToQuickAccess)
-      }
-    },
     onDeleteGroupRequest = { group -> pendingDeleteGroup = group },
     modifier = modifier,
   )
@@ -185,40 +174,6 @@ fun GroupsScreen(
       },
     )
   }
-
-  val replaceWorkout = pendingReplaceWorkout
-  if (replaceWorkout != null) {
-    val activeTitle = sessionController.state.collectAsStateWithLifecycle().value.workout?.title
-      ?.takeIf { it.isNotBlank() } ?: stringResource(R.string.quick_timer_default_name)
-    AlertDialog(
-      onDismissRequest = { pendingReplaceWorkout = null },
-      containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-      title = { Text(stringResource(R.string.replace_timer_title)) },
-      text = { Text(stringResource(R.string.replace_timer_message, activeTitle)) },
-      dismissButton = {
-        TextButton(onClick = { pendingReplaceWorkout = null }) {
-          Text(stringResource(R.string.action_cancel))
-        }
-      },
-      confirmButton = {
-        Button(
-          onClick = {
-            pendingReplaceWorkout = null
-            if (sessionController.startWorkout(replaceWorkout, forceReplace = true) is StartResult.Started) {
-              onNavigateToActiveTimer()
-            }
-          },
-          shape = CircleShape,
-          colors = ButtonDefaults.buttonColors(
-            containerColor = MaterialTheme.colorScheme.primaryContainer,
-            contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
-          ),
-        ) {
-          Text(stringResource(R.string.replace_timer_confirm))
-        }
-      },
-    )
-  }
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -230,7 +185,6 @@ internal fun GroupsScreenContent(
   onCreateGroup: () -> Unit,
   onEditGroup: (String) -> Unit,
   onDuplicateGroup: (RoutineGroup) -> Unit,
-  onTogglePin: (RoutineGroup) -> Unit,
   onDeleteGroupRequest: (RoutineGroup) -> Unit,
   modifier: Modifier = Modifier,
 ) {
@@ -359,7 +313,7 @@ internal fun GroupsScreenContent(
               WorkoutExpander.expand(group, skipFinalRestOnLastSet).totalDurationSeconds
             }
             val isExpanded = expandedGroupId == group.id
-            GroupAccordionCard(
+            RoutineAccordionCard(
               group = group,
               totalSeconds = totalSeconds,
               expanded = isExpanded,
@@ -369,7 +323,6 @@ internal fun GroupsScreenContent(
               onPlay = { onPlayGroup(group) },
               onEdit = { onEditGroup(group.id) },
               onDuplicate = { onDuplicateGroup(group) },
-              onTogglePin = { onTogglePin(group) },
               onDelete = { onDeleteGroupRequest(group) },
             )
           }
@@ -416,7 +369,7 @@ internal fun GroupsScreenContent(
 }
 
 @Composable
-private fun GroupAccordionCard(
+private fun RoutineAccordionCard(
   group: RoutineGroup,
   totalSeconds: Int,
   expanded: Boolean,
@@ -424,7 +377,6 @@ private fun GroupAccordionCard(
   onPlay: () -> Unit,
   onEdit: () -> Unit,
   onDuplicate: () -> Unit,
-  onTogglePin: () -> Unit,
   onDelete: () -> Unit,
 ) {
   val phaseColors = IntervalTimerThemeTokens.phaseColors
@@ -455,26 +407,13 @@ private fun GroupAccordionCard(
           modifier = Modifier.weight(1f),
           verticalArrangement = Arrangement.spacedBy(4.dp),
         ) {
-          Row(
-            horizontalArrangement = Arrangement.spacedBy(6.dp),
-            verticalAlignment = Alignment.CenterVertically,
-          ) {
-            Text(
-              text = group.name,
-              style = MaterialTheme.typography.titleLarge,
-              color = MaterialTheme.colorScheme.onSurface,
-              maxLines = 1,
-              overflow = TextOverflow.Ellipsis,
-            )
-            if (group.pinnedToQuickAccess) {
-              Icon(
-                imageVector = Icons.Rounded.PushPin,
-                contentDescription = null,
-                modifier = Modifier.size(16.dp),
-                tint = MaterialTheme.colorScheme.primary,
-              )
-            }
-          }
+          Text(
+            text = group.name,
+            style = MaterialTheme.typography.titleLarge,
+            color = MaterialTheme.colorScheme.onSurface,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+          )
 
           val meta = if (blockCount > 0) {
             stringResource(R.string.groups_card_meta_mixed, group.rounds, exerciseCount, blockCount)
@@ -550,20 +489,6 @@ private fun GroupAccordionCard(
               DropdownMenuItem(
                 text = {
                   Text(
-                    stringResource(
-                      if (group.pinnedToQuickAccess) R.string.groups_unpin else R.string.groups_pin
-                    )
-                  )
-                },
-                leadingIcon = { Icon(Icons.Rounded.PushPin, contentDescription = null) },
-                onClick = {
-                  menuOpen = false
-                  onTogglePin()
-                },
-              )
-              DropdownMenuItem(
-                text = {
-                  Text(
                     text = stringResource(R.string.action_delete),
                     color = MaterialTheme.colorScheme.error,
                   )
@@ -608,11 +533,11 @@ private fun GroupAccordionCard(
                       horizontalArrangement = Arrangement.spacedBy(8.dp),
                       verticalAlignment = Alignment.CenterVertically,
                     ) {
-                      Box(
-                        modifier = Modifier
-                          .size(8.dp)
-                          .clip(CircleShape)
-                          .background(phaseColors.timeBlock),
+                      Icon(
+                        imageVector = timeBlockIconFor(item.iconName),
+                        contentDescription = null,
+                        tint = phaseColors.timeBlock,
+                        modifier = Modifier.size(16.dp),
                       )
                       Text(
                         text = item.name,
@@ -697,9 +622,8 @@ private fun GroupsScreenPreview() {
           id = "g-1",
           name = "Full Body A",
           rounds = 1,
-          pinnedToQuickAccess = true,
           items = listOf(
-            TimeBlock(id = "b-1", name = "Warm-up", durationSeconds = 180),
+            TimeBlock(id = "b-1", name = "Warm-up", durationSeconds = 180, iconName = "timer"),
             ExerciseTimer(id = "e-1", name = "Barbell Squat", sets = 3, workSeconds = 60, restSeconds = 60),
           ),
         )
@@ -709,7 +633,6 @@ private fun GroupsScreenPreview() {
       onCreateGroup = {},
       onEditGroup = {},
       onDuplicateGroup = {},
-      onTogglePin = {},
       onDeleteGroupRequest = {},
     )
   }

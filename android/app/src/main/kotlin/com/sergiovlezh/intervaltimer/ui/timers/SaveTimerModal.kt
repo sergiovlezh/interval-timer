@@ -12,7 +12,6 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -34,15 +33,13 @@ import com.sergiovlezh.intervaltimer.ui.theme.IntervalTimerTheme
 @Composable
 fun SaveTimerModal(
   initialName: String,
-  initialPinned: Boolean,
   sets: Int,
   workSeconds: Int,
   restSeconds: Int,
   onDismiss: () -> Unit,
-  onSave: (name: String, pinToQuickAccess: Boolean) -> Unit,
+  onSave: (name: String) -> Unit,
 ) {
   var name by remember(initialName) { mutableStateOf(initialName) }
-  var pinToQuickAccess by remember(initialPinned) { mutableStateOf(initialPinned) }
   val canSave = name.trim().isNotEmpty()
 
   Dialog(onDismissRequest = onDismiss) {
@@ -87,22 +84,6 @@ fun SaveTimerModal(
 
         Row(
           modifier = Modifier.fillMaxWidth(),
-          horizontalArrangement = Arrangement.SpaceBetween,
-          verticalAlignment = Alignment.CenterVertically,
-        ) {
-          Text(
-            text = stringResource(R.string.pin_to_quick_access),
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurface,
-          )
-          Switch(
-            checked = pinToQuickAccess,
-            onCheckedChange = { pinToQuickAccess = it },
-          )
-        }
-
-        Row(
-          modifier = Modifier.fillMaxWidth(),
           horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End),
           verticalAlignment = Alignment.CenterVertically,
         ) {
@@ -110,7 +91,7 @@ fun SaveTimerModal(
             Text(stringResource(R.string.action_cancel))
           }
           Button(
-            onClick = { onSave(name, pinToQuickAccess) },
+            onClick = { onSave(name) },
             enabled = canSave,
             shape = CircleShape,
             colors = ButtonDefaults.buttonColors(
@@ -132,12 +113,11 @@ private fun SaveTimerModalPreview() {
   IntervalTimerTheme {
     SaveTimerModal(
       initialName = "Kettlebell Swings",
-      initialPinned = true,
       sets = 3,
       workSeconds = 60,
       restSeconds = 60,
       onDismiss = {},
-      onSave = { _, _ -> },
+      onSave = {},
     )
   }
 }

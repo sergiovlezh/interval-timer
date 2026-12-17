@@ -11,8 +11,11 @@ import kotlinx.coroutines.flow.Flow
 @Dao
 interface WorkoutDao {
 
-  @Query("SELECT * FROM saved_timers ORDER BY sortOrder ASC, createdAtEpochMs ASC")
+  @Query("SELECT * FROM saved_timers ORDER BY sortOrder ASC, createdAtEpochMs DESC")
   fun observeSavedTimers(): Flow<List<SavedTimerEntity>>
+
+  @Query("SELECT MIN(sortOrder) FROM saved_timers")
+  suspend fun getMinSavedTimerSortOrder(): Int?
 
   @Query("SELECT * FROM saved_timers WHERE id = :id")
   suspend fun getSavedTimer(id: String): SavedTimerEntity?

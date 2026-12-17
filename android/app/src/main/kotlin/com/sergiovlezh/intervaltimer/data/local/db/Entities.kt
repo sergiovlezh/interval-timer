@@ -1,11 +1,13 @@
 package com.sergiovlezh.intervaltimer.data.local.db
 
+import androidx.room.ColumnInfo
 import androidx.room.Embedded
 import androidx.room.Entity
 import androidx.room.ForeignKey
 import androidx.room.Index
 import androidx.room.PrimaryKey
 import androidx.room.Relation
+import com.sergiovlezh.intervaltimer.domain.model.TimeBlock
 
 const val ITEM_KIND_EXERCISE = "exercise"
 const val ITEM_KIND_BLOCK = "block"
@@ -61,6 +63,8 @@ data class RoutineGroupItemEntity(
   val prepSeconds: Int? = null,
   val coolDownSeconds: Int? = null,
   val durationSeconds: Int? = null,
+  @ColumnInfo(defaultValue = "timer")
+  val iconName: String = TimeBlock.DEFAULT_BLOCK_ICON,
 )
 
 /** Room relation aggregating a [RoutineGroupEntity] with all of its ordered items. */

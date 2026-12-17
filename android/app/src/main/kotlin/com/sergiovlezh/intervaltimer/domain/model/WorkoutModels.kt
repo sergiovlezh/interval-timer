@@ -3,9 +3,10 @@ package com.sergiovlezh.intervaltimer.domain.model
 import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.Transient
 import kotlinx.serialization.json.JsonClassDiscriminator
 
-/** Ordered entry inside a workout routine group. */
+/** Ordered entry inside a workout routine. */
 @OptIn(ExperimentalSerializationApi::class)
 @Serializable
 @JsonClassDiscriminator("kind")
@@ -37,18 +38,23 @@ data class ExerciseTimer(
   }
 }
 
-/** Standalone single-duration block placed anywhere inside a routine group. */
+/** Standalone single-duration block placed anywhere inside a routine. */
 @Serializable
 @SerialName("block")
 data class TimeBlock(
   override val id: String,
   override val name: String,
   val durationSeconds: Int,
+  @Transient val iconName: String = DEFAULT_BLOCK_ICON,
 ) : RoutineItem {
   init {
     require(id.isNotBlank()) { "TimeBlock id must not be blank" }
     require(name.isNotBlank()) { "TimeBlock name must not be blank" }
     require(durationSeconds >= 1) { "durationSeconds must be >= 1, was $durationSeconds" }
+  }
+
+  companion object {
+    const val DEFAULT_BLOCK_ICON = "timer"
   }
 }
 

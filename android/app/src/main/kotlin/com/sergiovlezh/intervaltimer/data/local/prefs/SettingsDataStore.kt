@@ -37,16 +37,29 @@ class SettingsDataStore(
     val KEEP_SCREEN_ON = booleanPreferencesKey("keep_screen_on")
     val SKIP_FINAL_REST = booleanPreferencesKey("skip_final_rest_on_last_set")
     val SEED_INITIALIZED = booleanPreferencesKey("seed_initialized")
+    val LEGACY_STARTER_CLEANED = booleanPreferencesKey("legacy_starter_cleaned")
   }
 
   val settings: Flow<TimerSettings> = dataStore.data.map { prefs ->
     val defaults = TimerSettings()
+    val rawTapAction = parseEnum(prefs[Keys.CENTER_TAP_ACTION], defaults.centerTapAction)
+    val sanitizedTapAction = if (rawTapAction == CenterTapAction.RESTART_INTERVAL) {
+      CenterTapAction.PAUSE_RESUME
+    } else {
+      rawTapAction
+    }
+    val rawBaseTheme = parseEnum(prefs[Keys.BASE_THEME], defaults.baseTheme)
+    val sanitizedBaseTheme = if (rawBaseTheme == BaseTheme.DARK_GRAY) {
+      BaseTheme.OLED_BLACK
+    } else {
+      rawBaseTheme
+    }
     TimerSettings(
-      centerTapAction = parseEnum(prefs[Keys.CENTER_TAP_ACTION], defaults.centerTapAction),
+      centerTapAction = sanitizedTapAction,
       showPrevNextButtons = prefs[Keys.SHOW_PREV_NEXT] ?: defaults.showPrevNextButtons,
       showStopButton = prefs[Keys.SHOW_STOP] ?: defaults.showStopButton,
       showRestartButton = prefs[Keys.SHOW_RESTART] ?: defaults.showRestartButton,
-      baseTheme = parseEnum(prefs[Keys.BASE_THEME], defaults.baseTheme),
+      baseTheme = sanitizedBaseTheme,
       accentPalette = parseEnum(prefs[Keys.ACCENT_PALETTE], defaults.accentPalette),
       countdownBeepsEnabled = prefs[Keys.COUNTDOWN_BEEPS] ?: defaults.countdownBeepsEnabled,
       vibrationEnabled = prefs[Keys.VIBRATION_ENABLED] ?: defaults.vibrationEnabled,
@@ -62,6 +75,15 @@ class SettingsDataStore(
   suspend fun markSeedInitialized() {
     dataStore.edit { prefs ->
       prefs[Keys.SEED_INITIALIZED] = true
+    }
+  }
+
+  suspend fun isLegacyStarterCleaned(): Boolean =
+    dataStore.data.first()[Keys.LEGACY_STARTER_CLEANED] == true
+
+  suspend fun markLegacyStarterCleaned() {
+    dataStore.edit { prefs ->
+      prefs[Keys.LEGACY_STARTER_CLEANED] = true
     }
   }
 

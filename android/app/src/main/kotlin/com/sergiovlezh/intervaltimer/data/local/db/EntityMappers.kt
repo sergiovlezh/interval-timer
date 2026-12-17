@@ -49,6 +49,7 @@ fun RoutineGroupItemEntity.toDomain(): RoutineItem =
       id = id,
       name = name,
       durationSeconds = requireNotNull(durationSeconds) { "Missing durationSeconds for block item $id" },
+      iconName = iconName.ifBlank { TimeBlock.DEFAULT_BLOCK_ICON },
     )
     else -> error("Unknown routine item kind '$kind' for item $id")
   }
@@ -77,6 +78,7 @@ fun RoutineItem.toEntity(
       kind = ITEM_KIND_BLOCK,
       name = name,
       durationSeconds = durationSeconds,
+      iconName = iconName,
     )
   }
 

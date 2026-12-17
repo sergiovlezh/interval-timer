@@ -37,7 +37,12 @@ class RoomWorkoutRepositoryTest {
     private val itemsFlow = MutableStateFlow<List<RoutineGroupItemEntity>>(emptyList())
 
     override fun observeSavedTimers(): Flow<List<SavedTimerEntity>> =
-      timersFlow.map { list -> list.sortedWith(compareBy({ it.sortOrder }, { it.createdAtEpochMs })) }
+      timersFlow.map { list ->
+        list.sortedWith(compareBy<SavedTimerEntity> { it.sortOrder }.thenByDescending { it.createdAtEpochMs })
+      }
+
+    override suspend fun getMinSavedTimerSortOrder(): Int? =
+      timersFlow.value.minOfOrNull { it.sortOrder }
 
     override suspend fun getSavedTimer(id: String): SavedTimerEntity? =
       timersFlow.value.firstOrNull { it.id == id }
@@ -102,8 +107,23 @@ class RoomWorkoutRepositoryTest {
   }
 
   @Test
-  fun starterSeedRunsOnlyOnceAndSurvivesDeletion() = runTest {
+  fun cleansLegacyStarterOnceAndPrependsNewlySavedTimers() = runTest {
     val dao = FakeWorkoutDao()
+    // Simulate an existing install that had the legacy default pill
+    dao.upsertSavedTimer(
+      SavedTimerEntity(
+        id = "starter-default-3x1",
+        name = "Default 3x1:00",
+        sets = 3,
+        workSeconds = 60,
+        restSeconds = 60,
+        prepSeconds = 5,
+        coolDownSeconds = 0,
+        pinnedToQuickAccess = true,
+        sortOrder = 0,
+        createdAtEpochMs = 1L,
+      )
+    )
     val dataStore = PreferenceDataStoreFactory.create(
       scope = backgroundScope,
       produceFile = { File(tempFolder.newFolder(), "seed_test.preferences_pb") },
@@ -111,21 +131,16 @@ class RoomWorkoutRepositoryTest {
     val repo = RoomWorkoutRepository(dao, SettingsDataStore(dataStore))
 
     repo.seedStarterDataIfNeeded()
-    val afterFirstSeed = repo.savedTimers.first()
-    assertEquals(1, afterFirstSeed.size)
-    assertEquals("Default 3x1:00", afterFirstSeed.first().name)
-    assertTrue(afterFirstSeed.first().pinnedToQuickAccess)
-
-    repo.deleteTimer(afterFirstSeed.first().id)
     assertTrue(repo.savedTimers.first().isEmpty())
 
-    // Subsequent launches must NOT re-insert the deleted starter preset
-    repo.seedStarterDataIfNeeded()
-    assertTrue(repo.savedTimers.first().isEmpty())
+    // Save two timers and confirm the newest is prepended first
+    repo.saveTimer(ExerciseTimer(id = "t-1", name = "First", sets = 3, workSeconds = 45, restSeconds = 15))
+    repo.saveTimer(ExerciseTimer(id = "t-2", name = "Second", sets = 4, workSeconds = 30, restSeconds = 30))
+    assertEquals(listOf("Second", "First"), repo.savedTimers.first().map { it.name })
   }
 
   @Test
-  fun saveAndDuplicateGroupGeneratesFreshIdsAndPreservesItems() = runTest {
+  fun saveAndDuplicateGroupGeneratesFreshIdsAndPreservesItemsAndIcons() = runTest {
     val dao = FakeWorkoutDao()
     val dataStore = PreferenceDataStoreFactory.create(
       scope = backgroundScope,
@@ -142,9 +157,9 @@ class RoomWorkoutRepositoryTest {
       id = "g-orig",
       name = "Full Body A",
       rounds = 2,
-      pinnedToQuickAccess = true,
+      pinnedToQuickAccess = false,
       items = listOf(
-        TimeBlock(id = "b-1", name = "Warm-up", durationSeconds = 180),
+        TimeBlock(id = "b-1", name = "Warm-up", durationSeconds = 180, iconName = "water_drop"),
         ExerciseTimer(id = "e-1", name = "Squat", sets = 3, workSeconds = 60, restSeconds = 60),
       ),
     )
@@ -161,6 +176,7 @@ class RoomWorkoutRepositoryTest {
     assertNotEquals(original.items[0].id, copy.items[0].id)
     assertNotEquals(original.items[1].id, copy.items[1].id)
     assertEquals(listOf("Warm-up", "Squat"), copy.items.map { it.name })
+    assertEquals("water_drop", (copy.items[0] as TimeBlock).iconName)
     assertEquals(2, repo.groups.first().size)
   }
 }

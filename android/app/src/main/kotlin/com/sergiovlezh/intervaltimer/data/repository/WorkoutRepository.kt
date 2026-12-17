@@ -47,27 +47,21 @@ class RoomWorkoutRepository(
     }
 
   override suspend fun seedStarterDataIfNeeded() {
-    if (settingsDataStore.isSeedInitialized()) return
-    if (dao.getSavedTimerCount() == 0 && dao.getGroupCount() == 0) {
-      saveTimer(
-        ExerciseTimer(
-          id = STARTER_TIMER_ID,
-          name = "Default 3x1:00",
-          sets = 3,
-          workSeconds = 60,
-          restSeconds = 60,
-          prepSeconds = 5,
-          coolDownSeconds = 0,
-          pinnedToQuickAccess = true,
-        )
-      )
+    if (!settingsDataStore.isLegacyStarterCleaned()) {
+      val legacyStarter = dao.getSavedTimer(STARTER_TIMER_ID)
+      if (legacyStarter?.name == "Default 3x1:00") {
+        dao.deleteSavedTimer(STARTER_TIMER_ID)
+      }
+      settingsDataStore.markLegacyStarterCleaned()
     }
-    settingsDataStore.markSeedInitialized()
+    if (!settingsDataStore.isSeedInitialized()) {
+      settingsDataStore.markSeedInitialized()
+    }
   }
 
   override suspend fun saveTimer(timer: ExerciseTimer) {
     val existing = dao.getSavedTimer(timer.id)
-    val sortOrder = existing?.sortOrder ?: dao.getSavedTimerCount()
+    val sortOrder = existing?.sortOrder ?: ((dao.getMinSavedTimerSortOrder() ?: 0) - 1)
     val createdAt = existing?.createdAtEpochMs ?: nowEpochMs()
     dao.upsertSavedTimer(timer.toEntity(sortOrder = sortOrder, createdAtEpochMs = createdAt))
   }

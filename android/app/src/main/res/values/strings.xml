@@ -4,7 +4,7 @@
 
     <!-- Bottom Navigation -->
     <string name="tab_timers">Timers</string>
-    <string name="tab_groups">Groups</string>
+    <string name="tab_groups">Routines</string>
     <string name="tab_menu">Menu</string>
 
     <!-- Interval Phases -->
@@ -23,7 +23,7 @@
     <string name="action_delete">Delete</string>
     <string name="action_duplicate">Duplicate</string>
     <string name="action_back">Back</string>
-    <string name="action_new_group">New Group</string>
+    <string name="action_new_group">New Routine</string>
     <string name="action_pause">Pause</string>
     <string name="action_resume">Resume</string>
     <string name="action_stop">Stop</string>
@@ -31,7 +31,7 @@
     <string name="action_ok">OK</string>
 
     <!-- Timers Quick Builder -->
-    <string name="quick_access">Quick Access</string>
+    <string name="quick_access">Saved Timers</string>
     <string name="timer_section_title">Timer</string>
     <string name="quick_timer_default_name">Quick Timer</string>
     <string name="sets_title">Sets</string>
@@ -49,45 +49,27 @@
     <string name="start_with_duration">Start • %1$s</string>
     <string name="save_timer_cd">Save timer</string>
     <string name="delete_timer_cd">Delete selected timer</string>
+    <string name="delete_timer_title">Delete Saved Timer?</string>
+    <string name="delete_timer_message">Remove \"%1$s\" from Saved Timers?</string>
+    <string name="timer_updated_snackbar">Updated \"%1$s\"</string>
     <string name="deselect_item_cd">Deselect %1$s</string>
-
-    <!-- Selected Group Preview on Timers Tab -->
-    <string name="round_singular">%1$d Round</string>
-    <string name="round_plural">%1$d Rounds</string>
-    <string name="group_summary_counts_exercises">%1$d Exercises</string>
-    <string name="group_summary_counts_mixed">%1$d Exercises + %2$d Blocks</string>
-    <string name="group_summary_total">Total: %1$s</string>
-    <string name="group_more_items">+ %1$d more items…</string>
-    <string name="group_item_sets_summary">%1$d Sets • %2$s / %3$s</string>
 
     <!-- Save Timer Modal & Duration Keypad -->
     <string name="save_timer_title">Save Timer</string>
     <string name="save_timer_summary">%1$d Sets • %2$s Work / %3$s Rest</string>
     <string name="timer_name_label">Timer Name</string>
     <string name="timer_name_placeholder">e.g. Kettlebell Swings</string>
-    <string name="pin_to_quick_access">Pin to Quick Access</string>
     <string name="duration_keypad_title">Set Duration</string>
     <string name="duration_keypad_hint">Enter MM:SS</string>
     <string name="duration_keypad_backspace_cd">Backspace</string>
 
-    <!-- Active Session Conflict Modal -->
-    <string name="replace_timer_title">Replace Active Timer?</string>
-    <string name="replace_timer_message">\"%1$s\" is currently active. Starting a new timer will stop it.</string>
-    <string name="replace_timer_confirm">Replace &amp; Start</string>
-
-    <!-- Active Running Timer, Mini-Player, Queue & Modals -->
+    <!-- Active Running Timer, Queue & Modals -->
     <string name="status_paused">PAUSED</string>
-    <string name="mini_player_phase_set">%1$s • Set %2$d/%3$d</string>
-    <string name="mini_player_expand_cd">Expand active timer</string>
     <string name="active_round_subtitle">%1$s • Round %2$d of %3$d</string>
     <string name="active_set_subtitle">Set %1$d of %2$d</string>
     <string name="active_standalone_block">Standalone Time Block</string>
-    <string name="active_tap_hint_pause">Tap center to Pause / Resume</string>
-    <string name="active_tap_hint_next">Tap center for Next Interval</string>
-    <string name="active_tap_hint_restart">Tap center to Restart Interval</string>
     <string name="active_up_next">Next: %1$s • %2$s</string>
     <string name="active_final_interval">Final Interval</string>
-    <string name="active_minimize_cd">Minimize timer</string>
     <string name="active_prev_cd">Previous interval</string>
     <string name="active_next_cd">Next interval</string>
     <string name="active_restart_cd">Restart interval</string>
@@ -98,6 +80,7 @@
     <string name="queue_active_now">Active Now</string>
     <string name="queue_standalone_block">Standalone Block • %1$s</string>
     <string name="queue_close_cd">Close queue</string>
+    <string name="group_item_sets_summary">%1$d Sets • %2$s / %3$s</string>
 
     <string name="exit_timer_title">Exit Active Timer?</string>
     <string name="exit_timer_message">Your current workout progress will be lost if you exit now.</string>
@@ -105,6 +88,8 @@
     <string name="exit_timer_confirm">Exit</string>
 
     <!-- Workout Complete -->
+    <string name="round_singular">%1$d Round</string>
+    <string name="round_plural">%1$d Rounds</string>
     <string name="workout_complete_title">Workout Complete</string>
     <string name="workout_complete_subtitle_group">%1$s • %2$s</string>
     <string name="workout_complete_total_time">Total Time</string>
@@ -122,34 +107,32 @@
     <string name="notification_channel_description">Shows live countdown and controls while an interval timer is active.</string>
     <string name="notification_total_remaining">Total %1$s</string>
 
-    <!-- Groups Library & Edit Group -->
-    <string name="groups_search_cd">Search groups</string>
-    <string name="groups_search_placeholder">Search groups or exercises…</string>
-    <string name="groups_empty_title">No Saved Groups Yet</string>
+    <!-- Routines Library & Edit Routine -->
+    <string name="groups_search_cd">Search routines</string>
+    <string name="groups_search_placeholder">Search routines or exercises…</string>
+    <string name="groups_empty_title">No Saved Routines Yet</string>
     <string name="groups_empty_subtitle">Combine multiple exercises and standalone time blocks into reusable workout routines.</string>
-    <string name="groups_no_matches">No groups match \"%1$s\".</string>
+    <string name="groups_no_matches">No routines match \"%1$s\".</string>
     <string name="groups_card_meta_exercises">Rounds: %1$d • %2$d Exercises</string>
     <string name="groups_card_meta_mixed">Rounds: %1$d • %2$d Exercises • %3$d Blocks</string>
     <string name="groups_play_cd">Play %1$s</string>
     <string name="groups_more_cd">More options</string>
-    <string name="groups_pin">Pin to Quick Access</string>
-    <string name="groups_unpin">Unpin from Quick Access</string>
     <string name="groups_copy_suffix">Copy</string>
-    <string name="groups_edit_cta">Edit Group</string>
-    <string name="groups_delete_title">Delete Group?</string>
+    <string name="groups_edit_cta">Edit Routine</string>
+    <string name="group_more_items">+ %1$d more items…</string>
+    <string name="groups_delete_title">Delete Routine?</string>
     <string name="groups_delete_message">\"%1$s\" will be permanently removed.</string>
 
-    <string name="edit_group_title">Edit Group</string>
-    <string name="new_group_title">New Group</string>
-    <string name="group_name_label">Group Name</string>
+    <string name="edit_group_title">Edit Routine</string>
+    <string name="new_group_title">New Routine</string>
+    <string name="group_name_label">Routine Name</string>
     <string name="group_name_placeholder">e.g. Full Body A</string>
     <string name="rounds_title">Rounds</string>
     <string name="rounds_subtitle">Full sequence repetitions</string>
     <string name="sequence_header">Sequence (%1$d items)</string>
-    <string name="sequence_hint">Tap to edit • Use arrows to reorder</string>
-    <string name="sequence_empty_hint">Add at least one Exercise or Time Block below to save this group.</string>
-    <string name="move_up_cd">Move up</string>
-    <string name="move_down_cd">Move down</string>
+    <string name="sequence_hint">Drag to reorder • Tap to edit</string>
+    <string name="sequence_empty_hint">Add at least one Exercise or Time Block below to save this routine.</string>
+    <string name="drag_handle_cd">Drag to reorder</string>
     <string name="remove_item_cd">Remove %1$s</string>
     <string name="add_exercise_cta">Add Exercise</string>
     <string name="add_time_block_cta">Time Block</string>
@@ -179,6 +162,7 @@
     <string name="preset_transition_name">Equipment Setup</string>
     <string name="block_name_label">Block Name</string>
     <string name="block_name_placeholder">e.g. Hydration &amp; Setup</string>
+    <string name="icon_label">Icon</string>
     <string name="duration_label">Duration</string>
     <string name="single_block_subtitle">Single block</string>
 
@@ -187,7 +171,7 @@
     <string name="menu_settings_title">Settings</string>
     <string name="menu_settings_subtitle">Player controls, OLED &amp; color themes, audio, workout rules</string>
     <string name="menu_faq_title">FAQ &amp; How It Works</string>
-    <string name="menu_faq_subtitle">Learn about interval sets, groups, and standalone time blocks</string>
+    <string name="menu_faq_subtitle">Learn about interval sets, routines, and standalone time blocks</string>
     <string name="menu_about_title">About &amp; Source Code</string>
     <string name="menu_about_subtitle">App credits, open-source licenses, and GitHub repository</string>
     <string name="menu_support_title">Buy Me a Coffee</string>
@@ -196,10 +180,9 @@
 
     <string name="settings_section_controls">Active Player Controls</string>
     <string name="settings_center_tap_title">Center Ring Tap Action</string>
-    <string name="settings_tap_pause">Pause</string>
+    <string name="settings_tap_pause">Pause / Continue</string>
     <string name="settings_tap_next">Next</string>
-    <string name="settings_tap_restart">Restart</string>
-    <string name="settings_tap_none">None</string>
+    <string name="settings_tap_none">Nothing</string>
     <string name="settings_visible_buttons">Visible Transport Buttons</string>
     <string name="settings_show_prev_next">Show Previous &amp; Next buttons</string>
     <string name="settings_show_stop">Show Stop button</string>
@@ -207,8 +190,7 @@
 
     <string name="settings_section_appearance">Appearance &amp; Color Palettes</string>
     <string name="settings_base_theme">Base Theme</string>
-    <string name="settings_theme_oled">OLED</string>
-    <string name="settings_theme_dark">Dark</string>
+    <string name="settings_theme_oled">Dark</string>
     <string name="settings_theme_light">Light</string>
     <string name="settings_theme_system">System</string>
     <string name="settings_accent_palette">Accent Color Palette</string>
@@ -232,12 +214,12 @@
     <string name="settings_keep_screen_on">Keep Screen On During Active Timer</string>
     <string name="settings_skip_final_rest">Skip Final Rest on Last Set</string>
 
-    <string name="faq_q1">What is the difference between a Timer and a Group?</string>
-    <string name="faq_a1">A Timer runs a single exercise with an optional Preparation, repeated Work + Rest sets, and an optional Cool Down. A Group chains multiple Exercises and Standalone Time Blocks in sequence across 1 or more Rounds.</string>
+    <string name="faq_q1">What is the difference between a Timer and a Routine?</string>
+    <string name="faq_a1">A Timer runs a single exercise with an optional Preparation, repeated Work + Rest sets, and an optional Cool Down. A Routine chains multiple Exercises and Standalone Time Blocks in sequence across 1 or more Rounds.</string>
     <string name="faq_q2">What are Standalone Time Blocks?</string>
-    <string name="faq_a2">Time Blocks are single-duration segments (like warm-up, hydration, equipment setup, or mobility) that you can place before, between, or after exercises inside a Group.</string>
+    <string name="faq_a2">Time Blocks are single-duration segments (like warm-up, hydration, equipment setup, or mobility) that you can place before, between, or after exercises inside a Routine.</string>
     <string name="faq_q3">How does \"Skip Final Rest on Last Set\" work?</string>
-    <string name="faq_a3">When enabled, the last set of each exercise skips its trailing Rest interval so you move immediately to Cool Down or the next exercise in a Group.</string>
+    <string name="faq_a3">When enabled, the last set of each exercise skips its trailing Rest interval so you move immediately to Cool Down or the next exercise in a Routine.</string>
     <string name="faq_q4">Does the timer stay accurate when my screen locks?</string>
     <string name="faq_a4">Yes. A monotonic system clock tracks exact phase end timestamps and runs inside a foreground service, so countdowns and alerts stay drift-free in the background.</string>
     <string name="faq_q5">Where is my data stored?</string>
