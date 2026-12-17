@@ -1,0 +1,116 @@
+{
+  "schemaVersion": 1,
+  "vectors": [
+    {
+      "id": "single-timer-skip-final-rest",
+      "description": "3 sets of 60s work / 60s rest with 5s prep and 0s cool down, skipping last rest (matches 05:05 reference)",
+      "settings": {
+        "skipFinalRestOnLastSet": true
+      },
+      "input": {
+        "type": "timer",
+        "timer": {
+          "kind": "exercise",
+          "id": "t-default",
+          "name": "Quick Timer",
+          "sets": 3,
+          "prepSeconds": 5,
+          "workSeconds": 60,
+          "restSeconds": 60,
+          "coolDownSeconds": 0
+        }
+      },
+      "expected": {
+        "totalDurationSeconds": 305,
+        "stepCount": 6,
+        "phases": [
+          { "phase": "PREP", "durationSeconds": 5 },
+          { "phase": "WORK", "setIndex": 1, "durationSeconds": 60 },
+          { "phase": "REST", "setIndex": 1, "durationSeconds": 60 },
+          { "phase": "WORK", "setIndex": 2, "durationSeconds": 60 },
+          { "phase": "REST", "setIndex": 2, "durationSeconds": 60 },
+          { "phase": "WORK", "setIndex": 3, "durationSeconds": 60 }
+        ]
+      }
+    },
+    {
+      "id": "single-timer-keep-final-rest-with-cooldown",
+      "description": "2 sets of 45s work / 15s rest with 10s prep and 30s cool down, keeping final rest",
+      "settings": {
+        "skipFinalRestOnLastSet": false
+      },
+      "input": {
+        "type": "timer",
+        "timer": {
+          "kind": "exercise",
+          "id": "t-hiit",
+          "name": "HIIT",
+          "sets": 2,
+          "prepSeconds": 10,
+          "workSeconds": 45,
+          "restSeconds": 15,
+          "coolDownSeconds": 30
+        }
+      },
+      "expected": {
+        "totalDurationSeconds": 160,
+        "stepCount": 6,
+        "phases": [
+          { "phase": "PREP", "durationSeconds": 10 },
+          { "phase": "WORK", "setIndex": 1, "durationSeconds": 45 },
+          { "phase": "REST", "setIndex": 1, "durationSeconds": 15 },
+          { "phase": "WORK", "setIndex": 2, "durationSeconds": 45 },
+          { "phase": "REST", "setIndex": 2, "durationSeconds": 15 },
+          { "phase": "COOL_DOWN", "durationSeconds": 30 }
+        ]
+      }
+    },
+    {
+      "id": "group-multi-round-with-standalone-blocks",
+      "description": "Group with 2 rounds combining a warm-up time block, an exercise, and a transition block",
+      "settings": {
+        "skipFinalRestOnLastSet": true
+      },
+      "input": {
+        "type": "group",
+        "group": {
+          "id": "g-circuit",
+          "name": "Mini Circuit",
+          "rounds": 2,
+          "items": [
+            {
+              "kind": "block",
+              "id": "b-prep",
+              "name": "Setup",
+              "durationSeconds": 15
+            },
+            {
+              "kind": "exercise",
+              "id": "e-pushups",
+              "name": "Push-ups",
+              "sets": 2,
+              "prepSeconds": 0,
+              "workSeconds": 30,
+              "restSeconds": 15,
+              "coolDownSeconds": 0
+            }
+          ]
+        }
+      },
+      "expected": {
+        "totalDurationSeconds": 180,
+        "stepCount": 8,
+        "phases": [
+          { "phase": "BLOCK", "roundIndex": 1, "durationSeconds": 15 },
+          { "phase": "WORK", "roundIndex": 1, "setIndex": 1, "durationSeconds": 30 },
+          { "phase": "REST", "roundIndex": 1, "setIndex": 1, "durationSeconds": 15 },
+          { "phase": "WORK", "roundIndex": 1, "setIndex": 2, "durationSeconds": 30 },
+          { "phase": "BLOCK", "roundIndex": 2, "durationSeconds": 15 },
+          { "phase": "WORK", "roundIndex": 2, "setIndex": 1, "durationSeconds": 30 },
+          { "phase": "REST", "roundIndex": 2, "setIndex": 1, "durationSeconds": 15 },
+          { "phase": "WORK", "roundIndex": 2, "setIndex": 2, "durationSeconds": 30 }
+        ]
+      }
+    }
+  ]
+}

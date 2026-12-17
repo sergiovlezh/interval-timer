@@ -1,0 +1,71 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/sergiovlezh/interval-timer/spec/routine.schema.json",
+  "title": "IntervalTimerExportBundle",
+  "type": "object",
+  "required": ["schemaVersion"],
+  "properties": {
+    "schemaVersion": {
+      "type": "integer",
+      "const": 1
+    },
+    "timers": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/exerciseTimer" }
+    },
+    "groups": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/group" }
+    }
+  },
+  "$defs": {
+    "exerciseTimer": {
+      "type": "object",
+      "required": ["kind", "id", "name", "sets", "workSeconds", "restSeconds"],
+      "properties": {
+        "kind": { "type": "string", "const": "exercise" },
+        "id": { "type": "string", "minLength": 1 },
+        "name": { "type": "string" },
+        "sets": { "type": "integer", "minimum": 1 },
+        "workSeconds": { "type": "integer", "minimum": 1 },
+        "restSeconds": { "type": "integer", "minimum": 0 },
+        "prepSeconds": { "type": "integer", "minimum": 0, "default": 0 },
+        "coolDownSeconds": { "type": "integer", "minimum": 0, "default": 0 },
+        "pinnedToQuickAccess": { "type": "boolean", "default": false }
+      },
+      "additionalProperties": false
+    },
+    "timeBlock": {
+      "type": "object",
+      "required": ["kind", "id", "name", "durationSeconds"],
+      "properties": {
+        "kind": { "type": "string", "const": "block" },
+        "id": { "type": "string", "minLength": 1 },
+        "name": { "type": "string", "minLength": 1 },
+        "durationSeconds": { "type": "integer", "minimum": 1 }
+      },
+      "additionalProperties": false
+    },
+    "group": {
+      "type": "object",
+      "required": ["id", "name", "rounds", "items"],
+      "properties": {
+        "id": { "type": "string", "minLength": 1 },
+        "name": { "type": "string", "minLength": 1 },
+        "rounds": { "type": "integer", "minimum": 1, "default": 1 },
+        "pinnedToQuickAccess": { "type": "boolean", "default": false },
+        "items": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "oneOf": [
+              { "$ref": "#/$defs/exerciseTimer" },
+              { "$ref": "#/$defs/timeBlock" }
+            ]
+          }
+        }
+      },
+      "additionalProperties": false
+    }
+  }
+}
