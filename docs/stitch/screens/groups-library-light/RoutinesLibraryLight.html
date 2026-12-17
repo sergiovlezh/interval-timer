@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Groups — Interval Timer</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config" src="../../tailwind.config.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Red+Hat+Mono:wght@600;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Alata&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=block" rel="stylesheet">
+  <style>.material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; } [hidden] { display: none !important; }</style>
+</head>
+<body class="bg-light-background text-light-on-background font-body antialiased">
+  <div class="min-h-screen w-full max-w-[390px] mx-auto bg-light-background text-light-on-background flex flex-col relative pb-28">
+
+    <!-- 1. Top App Bar -->
+    <header class="px-page-margin pt-gutter-lg pb-gutter-sm flex items-center justify-between gap-gutter-sm">
+      <h1 data-design-text-token="headline-md" class="font-headline text-headline-md text-light-on-surface">Routines</h1>
+      <!-- COMPONENT: button-icon -->
+      <button
+        type="button"
+        aria-label="Search routines"
+        class="inline-flex items-center justify-center w-touch-target h-touch-target rounded-full bg-light-surface-container-high text-light-on-surface hover:bg-light-surface-container-highest"
+      >
+        <span class="material-symbols-outlined text-[22px]" aria-hidden="true">search</span>
+      </button>
+    </header>
+
+    <!-- 2. Routine Cards List (Accordion) -->
+    <main class="flex-1 px-page-margin flex flex-col gap-gutter-md">
+      <!-- Card 1: Full Body A (Expanded Accordion) -->
+      <!-- COMPONENT: card-action -->
+      <article
+        data-routine-card
+        data-duration="28:15"
+        aria-expanded="true"
+        class="rounded-xl bg-light-surface-container p-gutter-lg flex flex-col gap-gutter-md cursor-pointer border border-light-primary/40"
+      >
+        <div class="flex items-start justify-between gap-gutter-md">
+          <div class="flex flex-col gap-1 min-w-0">
+            <h2 data-design-text-token="title-lg" class="font-title text-title-lg text-light-on-surface">Full Body A</h2>
+            <p data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface-variant">Rounds: 1 • 5 Exercises • 1 Block</p>
+            <div class="pt-1">
+              <span data-design-text-token="mono-sm" class="inline-flex items-center px-2.5 py-1 rounded-full bg-light-surface-container-high font-mono text-mono-sm text-light-primary tabular-nums">28:15</span>
+            </div>
+          </div>
+          <div class="flex items-center gap-1 shrink-0">
+            <button type="button" data-card-action aria-label="Play Full Body A" class="inline-flex items-center justify-center w-touch-target h-touch-target rounded-full bg-light-primary-container text-light-on-primary-container hover:brightness-110 active:scale-95 transition-transform duration-state-change">
+              <span class="material-symbols-outlined text-[24px]" style="font-variation-settings: 'FILL' 1;" aria-hidden="true">play_arrow</span>
+            </button>
+            <button type="button" data-card-action aria-label="More options for Full Body A" class="inline-flex items-center justify-center w-10 h-touch-target rounded-full text-light-on-surface-variant hover:bg-light-surface-container-high">
+              <span class="material-symbols-outlined text-[20px]" aria-hidden="true">more_vert</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Accordion Details -->
+        <div data-accordion-body class="flex flex-col gap-gutter-sm pt-gutter-sm border-t border-light-surface-container-high">
+          <ol class="flex flex-col gap-1.5">
+            <li class="rounded-lg bg-light-surface-container-low px-gutter-md py-gutter-sm flex items-center justify-between gap-gutter-sm">
+              <div class="flex items-center gap-gutter-sm">
+                <span class="w-2 h-2 rounded-full bg-light-time-block shrink-0" aria-hidden="true"></span>
+                <span data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface">Warm-up Mobility</span>
+              </div>
+              <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-light-time-block tabular-nums">03:00</span>
+            </li>
+            <li class="rounded-lg bg-light-surface-container-low px-gutter-md py-gutter-sm flex items-center justify-between gap-gutter-sm">
+              <span data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface">1. Barbell Squat</span>
+              <span data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface-variant tabular-nums">3 Sets • 01:00 / 01:00</span>
+            </li>
+            <li class="rounded-lg bg-light-surface-container-low px-gutter-md py-gutter-sm flex items-center justify-between gap-gutter-sm">
+              <span data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface">2. Bench Press</span>
+              <span data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface-variant tabular-nums">3 Sets • 01:00 / 01:00</span>
+            </li>
+            <li class="rounded-lg bg-light-surface-container-low px-gutter-md py-gutter-sm flex items-center justify-between gap-gutter-sm">
+              <span data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface">3. Bent-over Row</span>
+              <span data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface-variant tabular-nums">3 Sets • 01:00 / 01:00</span>
+            </li>
+          </ol>
+          <div class="flex items-center justify-between pt-1">
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface-variant">+ 2 more exercises</span>
+            <button type="button" data-card-action class="inline-flex items-center gap-1 px-3 py-1.5 rounded-full bg-light-surface-container-high text-light-primary font-label text-label-md hover:bg-light-surface-container-highest">
+              <span class="material-symbols-outlined text-[16px]" aria-hidden="true">edit</span>
+              <span data-design-text-token="label-md">Edit Routine</span>
+            </button>
+          </div>
+        </div>
+      </article>
+
+      <!-- Card 2: Full Body B (Collapsed) -->
+      <article
+        data-routine-card
+        data-duration="25:00"
+        aria-expanded="false"
+        class="rounded-xl bg-light-surface-container p-gutter-lg flex flex-col gap-gutter-md cursor-pointer"
+      >
+        <div class="flex items-start justify-between gap-gutter-md">
+          <div class="flex flex-col gap-1 min-w-0">
+            <h2 data-design-text-token="title-lg" class="font-title text-title-lg text-light-on-surface">Full Body B</h2>
+            <p data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface-variant">Rounds: 1 • 5 Exercises</p>
+            <div class="pt-1">
+              <span data-design-text-token="mono-sm" class="inline-flex items-center px-2.5 py-1 rounded-full bg-light-surface-container-high font-mono text-mono-sm text-light-primary tabular-nums">25:00</span>
+            </div>
+          </div>
+          <div class="flex items-center gap-1 shrink-0">
+            <button type="button" data-card-action aria-label="Play Full Body B" class="inline-flex items-center justify-center w-touch-target h-touch-target rounded-full bg-light-primary-container text-light-on-primary-container hover:brightness-110 active:scale-95 transition-transform duration-state-change">
+              <span class="material-symbols-outlined text-[24px]" style="font-variation-settings: 'FILL' 1;" aria-hidden="true">play_arrow</span>
+            </button>
+            <button type="button" data-card-action aria-label="More options for Full Body B" class="inline-flex items-center justify-center w-10 h-touch-target rounded-full text-light-on-surface-variant hover:bg-light-surface-container-high">
+              <span class="material-symbols-outlined text-[20px]" aria-hidden="true">more_vert</span>
+            </button>
+          </div>
+        </div>
+        <div data-accordion-body hidden class="flex flex-col gap-gutter-sm pt-gutter-sm border-t border-light-surface-container-high">
+          <ol class="flex flex-col gap-1.5">
+            <li class="rounded-lg bg-light-surface-container-low px-gutter-md py-gutter-sm flex items-center justify-between gap-gutter-sm">
+              <span data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface">1. Romanian Deadlift</span>
+              <span data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface-variant tabular-nums">3 Sets • 01:00 / 01:00</span>
+            </li>
+            <li class="rounded-lg bg-light-surface-container-low px-gutter-md py-gutter-sm flex items-center justify-between gap-gutter-sm">
+              <span data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface">2. Push-ups</span>
+              <span data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface-variant tabular-nums">3 Sets • 01:00 / 01:00</span>
+            </li>
+          </ol>
+        </div>
+      </article>
+
+      <!-- Card 3: Core & Mobility Circuit (Collapsed) -->
+      <article
+        data-routine-card
+        data-duration="18:45"
+        aria-expanded="false"
+        class="rounded-xl bg-light-surface-container p-gutter-lg flex flex-col gap-gutter-md cursor-pointer"
+      >
+        <div class="flex items-start justify-between gap-gutter-md">
+          <div class="flex flex-col gap-1 min-w-0">
+            <h2 data-design-text-token="title-lg" class="font-title text-title-lg text-light-on-surface">Core &amp; Mobility Circuit</h2>
+            <p data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface-variant">Rounds: 3 • 4 Exercises • 2 Rest Blocks</p>
+            <div class="pt-1">
+              <span data-design-text-token="mono-sm" class="inline-flex items-center px-2.5 py-1 rounded-full bg-light-surface-container-high font-mono text-mono-sm text-light-primary tabular-nums">18:45</span>
+            </div>
+          </div>
+          <div class="flex items-center gap-1 shrink-0">
+            <button type="button" data-card-action aria-label="Play Core & Mobility Circuit" class="inline-flex items-center justify-center w-touch-target h-touch-target rounded-full bg-light-primary-container text-light-on-primary-container hover:brightness-110 active:scale-95 transition-transform duration-state-change">
+              <span class="material-symbols-outlined text-[24px]" style="font-variation-settings: 'FILL' 1;" aria-hidden="true">play_arrow</span>
+            </button>
+            <button type="button" data-card-action aria-label="More options for Core & Mobility Circuit" class="inline-flex items-center justify-center w-10 h-touch-target rounded-full text-light-on-surface-variant hover:bg-light-surface-container-high">
+              <span class="material-symbols-outlined text-[20px]" aria-hidden="true">more_vert</span>
+            </button>
+          </div>
+        </div>
+        <div data-accordion-body hidden class="flex flex-col gap-gutter-sm pt-gutter-sm border-t border-light-surface-container-high">
+          <ol class="flex flex-col gap-1.5">
+            <li class="rounded-lg bg-light-surface-container-low px-gutter-md py-gutter-sm flex items-center justify-between gap-gutter-sm">
+              <span data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface">1. Dead Bug</span>
+              <span data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface-variant tabular-nums">3 Sets • 00:45 / 00:15</span>
+            </li>
+          </ol>
+        </div>
+      </article>
+    </main>
+
+    <!-- 3. Extended FAB: Morphs between "+ New Routine" and "▶ Start" when a card is expanded -->
+    <div class="fixed bottom-24 left-1/2 -translate-x-1/2 w-full max-w-[390px] px-page-margin flex justify-end pointer-events-none z-20">
+      <!-- COMPONENT: button-with-icon -->
+      <button
+        id="routines-fab"
+        type="button"
+        class="pointer-events-auto inline-flex items-center justify-center gap-2 min-h-[56px] px-gutter-xl py-3.5 rounded-full bg-light-primary-container text-light-on-primary-container font-label text-label-lg transition-transform duration-state-change hover:brightness-110 active:scale-95"
+      >
+        <span id="routines-fab-icon" class="material-symbols-outlined text-[22px]" style="font-variation-settings: 'FILL' 1;" aria-hidden="true">play_arrow</span>
+        <span id="routines-fab-label" data-design-text-token="label-lg">Start • <span class="font-mono tabular-nums">28:15</span></span>
+      </button>
+    </div>
+
+    <!-- 4. Bottom Navigation Bar (Routines active) -->
+    <nav aria-label="Primary navigation" class="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-[390px] bg-light-surface-container-low border-t border-light-surface-container-high px-gutter-lg py-gutter-sm grid grid-cols-3 items-center z-30">
+      <a href="#timers" class="flex flex-col items-center gap-1 py-1">
+        <span class="inline-flex items-center justify-center w-16 h-8 rounded-full text-light-on-surface-variant">
+          <span class="material-symbols-outlined text-[22px]" aria-hidden="true">timer</span>
+        </span>
+        <span data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface-variant">Timers</span>
+      </a>
+      <a href="#routines" aria-current="page" class="flex flex-col items-center gap-1 py-1">
+        <span class="inline-flex items-center justify-center w-16 h-8 rounded-full bg-light-primary-container text-light-on-primary-container">
+          <span class="material-symbols-outlined text-[22px]" style="font-variation-settings: 'FILL' 1;" aria-hidden="true">layers</span>
+        </span>
+        <span data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface">Routines</span>
+      </a>
+      <a href="#menu" class="flex flex-col items-center gap-1 py-1">
+        <span class="inline-flex items-center justify-center w-16 h-8 rounded-full text-light-on-surface-variant">
+          <span class="material-symbols-outlined text-[22px]" aria-hidden="true">menu</span>
+        </span>
+        <span data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface-variant">Menu</span>
+      </a>
+    </nav>
+
+  </div>
+
+  <script>
+    (function () {
+      const cards = document.querySelectorAll('[data-routine-card]');
+      const fabIcon = document.getElementById('routines-fab-icon');
+      const fabLabel = document.getElementById('routines-fab-label');
+      cards.forEach((card) => {
+        card.addEventListener('click', (e) => {
+          if (e.target.closest('[data-card-action]')) return;
+          const wasOpen = card.getAttribute('aria-expanded') === 'true';
+          cards.forEach((c) => {
+            c.setAttribute('aria-expanded', 'false');
+            c.classList.remove('border', 'border-light-primary/40');
+            c.querySelector('[data-accordion-body]').hidden = true;
+          });
+          if (!wasOpen) {
+            card.setAttribute('aria-expanded', 'true');
+            card.classList.add('border', 'border-light-primary/40');
+            card.querySelector('[data-accordion-body]').hidden = false;
+            fabIcon.textContent = 'play_arrow';
+            fabIcon.style.fontVariationSettings = "'FILL' 1";
+            fabLabel.innerHTML = 'Start • <span class="font-mono tabular-nums">' + card.dataset.duration + '</span>';
+          } else {
+            fabIcon.textContent = 'add';
+            fabIcon.style.fontVariationSettings = "'FILL' 0";
+            fabLabel.textContent = 'New Routine';
+          }
+        });
+      });
+    })();
+  </script>
+</body>
+</html>

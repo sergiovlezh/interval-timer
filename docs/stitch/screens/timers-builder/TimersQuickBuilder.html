@@ -1,0 +1,460 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Timers — Interval Timer</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config" src="../../tailwind.config.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Red+Hat+Mono:wght@600;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Alata&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=block" rel="stylesheet">
+  <style>.material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; } [hidden] { display: none !important; }</style>
+</head>
+<body class="bg-dark-background text-dark-on-background font-body antialiased">
+  <div class="min-h-screen w-full max-w-[390px] mx-auto bg-dark-background text-dark-on-background flex flex-col relative pb-28">
+
+    <!-- 1. Top App Bar (Small M3 TopAppBar) -->
+    <header class="px-page-margin pt-gutter-lg pb-gutter-sm flex items-center justify-between gap-gutter-sm">
+      <h1 data-design-text-token="headline-sm" class="font-headline text-headline-sm text-dark-on-surface">Interval Timer</h1>
+      <div class="flex items-center gap-gutter-xs">
+        <!-- Trashcan button (shown only when a saved timer is selected) -->
+        <button
+          id="btn-delete"
+          hidden
+          data-component-id="button-icon"
+          data-component-type="button"
+          data-component-variant="icon"
+          type="button"
+          aria-label="Delete selected timer"
+          class="inline-flex items-center justify-center w-touch-target h-touch-target rounded-full bg-dark-error-container text-dark-on-error-container transition-colors duration-state-change ease-state-change hover:brightness-110 active:scale-95"
+        >
+          <span class="material-symbols-outlined text-[22px]" aria-hidden="true">delete</span>
+        </button>
+        <!-- Save button -->
+        <button
+          id="btn-save"
+          data-component-id="button-icon"
+          data-component-type="button"
+          data-component-variant="icon"
+          type="button"
+          aria-label="Save timer"
+          class="inline-flex items-center justify-center w-touch-target h-touch-target rounded-full bg-dark-surface-container-high text-dark-on-surface transition-colors duration-state-change ease-state-change hover:bg-dark-surface-container-highest active:scale-95"
+        >
+          <span class="material-symbols-outlined text-[22px]" aria-hidden="true">bookmark_add</span>
+        </button>
+      </div>
+    </header>
+
+    <main class="flex-1 px-page-margin flex flex-col gap-gutter-lg">
+      <!-- 2. Saved Timers Accordion Section -->
+      <section aria-label="Saved Timers" class="flex flex-col gap-gutter-sm">
+        <button
+          id="btn-toggle-saved"
+          type="button"
+          aria-expanded="false"
+          aria-controls="preset-strip"
+          class="flex items-center justify-between w-full py-1 text-left group"
+        >
+          <span data-design-text-token="label-md" class="font-label text-label-md text-dark-on-surface-variant">Saved Timers</span>
+          <span id="saved-chevron" class="material-symbols-outlined text-[20px] text-dark-on-surface-variant transition-transform duration-state-change" aria-hidden="true">expand_more</span>
+        </button>
+
+        <div id="preset-strip" class="flex items-center gap-gutter-sm overflow-x-auto pb-gutter-xs">
+          <!-- COMPONENT: chip-action -->
+          <button
+            data-component-id="chip-action"
+            data-component-type="chip"
+            data-component-variant="filter"
+            data-preset="plank"
+            data-sets="1" data-prep="10" data-work="90" data-rest="0"
+            aria-pressed="false"
+            type="button"
+            class="shrink-0 inline-flex items-center gap-1.5 min-h-[36px] px-gutter-lg py-1.5 rounded-full border border-dark-outline-variant bg-dark-surface-container-low text-dark-on-surface font-label text-label-md transition-colors duration-state-change ease-state-change hover:bg-dark-surface-container-high"
+          >
+            <span data-design-text-token="label-md">Plank Hold</span>
+          </button>
+          <button
+            data-component-id="chip-action"
+            data-component-type="chip"
+            data-component-variant="filter"
+            data-preset="tabata"
+            data-sets="8" data-prep="10" data-work="20" data-rest="10"
+            aria-pressed="false"
+            type="button"
+            class="shrink-0 inline-flex items-center gap-1.5 min-h-[36px] px-gutter-lg py-1.5 rounded-full border border-dark-outline-variant bg-dark-surface-container-low text-dark-on-surface font-label text-label-md transition-colors duration-state-change ease-state-change hover:bg-dark-surface-container-high"
+          >
+            <span data-design-text-token="label-md">Tabata 8x0:20</span>
+          </button>
+          <button
+            data-component-id="chip-action"
+            data-component-type="chip"
+            data-component-variant="filter"
+            data-preset="hiit"
+            data-sets="4" data-prep="10" data-work="45" data-rest="30"
+            aria-pressed="false"
+            type="button"
+            class="shrink-0 inline-flex items-center gap-1.5 min-h-[36px] px-gutter-lg py-1.5 rounded-full border border-dark-outline-variant bg-dark-surface-container-low text-dark-on-surface font-label text-label-md transition-colors duration-state-change ease-state-change hover:bg-dark-surface-container-high"
+          >
+            <span data-design-text-token="label-md">HIIT 4x0:45</span>
+          </button>
+          <button
+            data-component-id="chip-action"
+            data-component-type="chip"
+            data-component-variant="filter"
+            data-preset="breathing"
+            data-sets="5" data-prep="5" data-work="16" data-rest="16"
+            aria-pressed="false"
+            type="button"
+            class="shrink-0 inline-flex items-center gap-1.5 min-h-[36px] px-gutter-lg py-1.5 rounded-full border border-dark-outline-variant bg-dark-surface-container-low text-dark-on-surface font-label text-label-md transition-colors duration-state-change ease-state-change hover:bg-dark-surface-container-high"
+          >
+            <span data-design-text-token="label-md">Box Breathing</span>
+          </button>
+          <button
+            data-component-id="chip-action"
+            data-component-type="chip"
+            data-component-variant="filter"
+            data-preset="sprints"
+            data-sets="6" data-prep="10" data-work="30" data-rest="60"
+            aria-pressed="false"
+            type="button"
+            class="shrink-0 inline-flex items-center gap-1.5 min-h-[36px] px-gutter-lg py-1.5 rounded-full border border-dark-outline-variant bg-dark-surface-container-low text-dark-on-surface font-label text-label-md transition-colors duration-state-change ease-state-change hover:bg-dark-surface-container-high"
+          >
+            <span data-design-text-token="label-md">Sprint 6x0:30</span>
+          </button>
+        </div>
+      </section>
+
+      <!-- 3. Timer Section Header (Title + Clear) & Quick Builder Card -->
+      <section aria-label="Timer Builder" class="flex flex-col gap-gutter-sm">
+        <div class="flex items-center justify-between">
+          <h2 data-design-text-token="title-md" class="font-title text-title-md text-dark-on-surface">Timer</h2>
+          <!-- COMPONENT: button-tertiary -->
+          <button
+            id="btn-clear"
+            data-component-id="button-tertiary"
+            data-component-type="button"
+            data-component-variant="tertiary"
+            type="button"
+            class="inline-flex items-center justify-center min-h-[36px] px-gutter-md rounded-full text-dark-primary font-label text-label-lg transition-colors duration-state-change ease-state-change hover:bg-dark-surface-container-high active:scale-95"
+          >
+            <span data-design-text-token="label-lg">Clear</span>
+          </button>
+        </div>
+
+        <!-- Main Single-Timer Quick Builder Card -->
+        <!-- COMPONENT: card-elevated -->
+        <article
+          data-component-id="card-elevated"
+          data-component-type="card"
+          data-component-variant="elevated"
+          class="rounded-xl bg-dark-surface-container p-gutter-lg flex flex-col gap-gutter-md"
+        >
+          <!-- Top Row: Sets -->
+          <div class="flex items-center justify-between gap-gutter-sm py-gutter-xs border-b border-dark-surface-container-high pb-gutter-md">
+            <div class="flex flex-col">
+              <span data-design-text-token="title-md" class="font-title text-title-md text-dark-on-surface">Sets</span>
+              <span data-design-text-token="label-sm" class="font-label text-label-sm text-dark-on-surface-variant">Work + Rest cycles</span>
+            </div>
+            <div role="group" aria-label="Sets" class="flex items-center gap-gutter-sm">
+              <button type="button" data-stepper="sets" data-delta="-1" aria-label="Decrease sets" class="inline-flex items-center justify-center w-touch-target h-touch-target rounded-full bg-dark-surface-container-high text-dark-on-surface hover:bg-dark-surface-container-highest active:scale-95 transition-transform duration-state-change">
+                <span class="material-symbols-outlined text-[20px]" aria-hidden="true">remove</span>
+              </button>
+              <span id="val-sets" data-design-text-token="mono-lg" class="w-10 text-center font-mono text-mono-lg text-dark-on-surface tabular-nums">3</span>
+              <button type="button" data-stepper="sets" data-delta="1" aria-label="Increase sets" class="inline-flex items-center justify-center w-touch-target h-touch-target rounded-full bg-dark-surface-container-high text-dark-on-surface hover:bg-dark-surface-container-highest active:scale-95 transition-transform duration-state-change">
+                <span class="material-symbols-outlined text-[20px]" aria-hidden="true">add</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Optional Row: Preparation -->
+          <div class="rounded-lg bg-dark-surface-container-low px-gutter-md py-gutter-sm flex items-center justify-between gap-gutter-sm">
+            <div class="flex items-center gap-gutter-sm min-w-0">
+              <span class="w-2.5 h-2.5 rounded-full bg-dark-preparation shrink-0" aria-hidden="true"></span>
+              <div class="flex flex-col">
+                <span data-design-text-token="title-md" class="font-title text-title-md text-dark-on-surface">Preparation</span>
+                <span data-design-text-token="label-sm" class="font-label text-label-sm text-dark-on-surface-variant">Optional • Once at start</span>
+              </div>
+            </div>
+            <div class="flex items-center gap-gutter-xs shrink-0">
+              <button type="button" id="prep-pill" class="px-gutter-md py-1.5 rounded-full bg-dark-surface-container-high font-mono text-mono-md text-dark-preparation tabular-nums">
+                <span data-design-text-token="mono-md">00:05</span>
+              </button>
+              <button type="button" id="prep-toggle" aria-label="Disable preparation" class="inline-flex items-center justify-center w-touch-target h-touch-target rounded-full text-dark-on-surface-variant hover:bg-dark-surface-container-high">
+                <span class="material-symbols-outlined text-[20px]" aria-hidden="true">close</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Required Row: Time per Set (Work) -->
+          <div class="flex items-center justify-between gap-gutter-sm py-gutter-xs">
+            <div class="flex items-center gap-gutter-sm">
+              <span class="w-2.5 h-2.5 rounded-full bg-dark-work shrink-0" aria-hidden="true"></span>
+              <div class="flex flex-col">
+                <span data-design-text-token="title-md" class="font-title text-title-md text-dark-on-surface">Time per Set</span>
+                <span data-design-text-token="label-sm" class="font-label text-label-sm text-dark-work">Work</span>
+              </div>
+            </div>
+            <div role="group" aria-label="Work duration" class="flex items-center gap-gutter-sm">
+              <button type="button" data-stepper="work" data-delta="-5" aria-label="Decrease work time" class="inline-flex items-center justify-center w-touch-target h-touch-target rounded-full bg-dark-surface-container-high text-dark-on-surface hover:bg-dark-surface-container-highest active:scale-95 transition-transform duration-state-change">
+                <span class="material-symbols-outlined text-[20px]" aria-hidden="true">remove</span>
+              </button>
+              <button type="button" id="val-work" class="min-w-[76px] px-gutter-md py-2 rounded-full bg-dark-surface-container-high font-mono text-mono-md text-dark-on-surface text-center tabular-nums">
+                <span data-design-text-token="mono-md">01:00</span>
+              </button>
+              <button type="button" data-stepper="work" data-delta="5" aria-label="Increase work time" class="inline-flex items-center justify-center w-touch-target h-touch-target rounded-full bg-dark-surface-container-high text-dark-on-surface hover:bg-dark-surface-container-highest active:scale-95 transition-transform duration-state-change">
+                <span class="material-symbols-outlined text-[20px]" aria-hidden="true">add</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Required Row: Rest -->
+          <div class="flex items-center justify-between gap-gutter-sm py-gutter-xs">
+            <div class="flex items-center gap-gutter-sm">
+              <span class="w-2.5 h-2.5 rounded-full bg-dark-rest shrink-0" aria-hidden="true"></span>
+              <div class="flex flex-col">
+                <span data-design-text-token="title-md" class="font-title text-title-md text-dark-on-surface">Rest</span>
+                <span data-design-text-token="label-sm" class="font-label text-label-sm text-dark-rest">Recovery</span>
+              </div>
+            </div>
+            <div role="group" aria-label="Rest duration" class="flex items-center gap-gutter-sm">
+              <button type="button" data-stepper="rest" data-delta="-5" aria-label="Decrease rest time" class="inline-flex items-center justify-center w-touch-target h-touch-target rounded-full bg-dark-surface-container-high text-dark-on-surface hover:bg-dark-surface-container-highest active:scale-95 transition-transform duration-state-change">
+                <span class="material-symbols-outlined text-[20px]" aria-hidden="true">remove</span>
+              </button>
+              <button type="button" id="val-rest" class="min-w-[76px] px-gutter-md py-2 rounded-full bg-dark-surface-container-high font-mono text-mono-md text-dark-on-surface text-center tabular-nums">
+                <span data-design-text-token="mono-md">01:00</span>
+              </button>
+              <button type="button" data-stepper="rest" data-delta="5" aria-label="Increase rest time" class="inline-flex items-center justify-center w-touch-target h-touch-target rounded-full bg-dark-surface-container-high text-dark-on-surface hover:bg-dark-surface-container-highest active:scale-95 transition-transform duration-state-change">
+                <span class="material-symbols-outlined text-[20px]" aria-hidden="true">add</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Bottom Optional Row: Cool Down (Collapsed/Disabled) -->
+          <button
+            id="btn-add-cooldown"
+            type="button"
+            class="w-full min-h-touch-target rounded-lg border border-dashed border-dark-outline-variant bg-dark-surface-container-low px-gutter-md py-gutter-sm flex items-center justify-center gap-gutter-sm text-dark-cool-down hover:bg-dark-surface-container-high transition-colors duration-state-change"
+          >
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">add</span>
+            <span data-design-text-token="label-md" class="font-label text-label-md">Add Cool Down (Optional • Once at end)</span>
+          </button>
+        </article>
+      </section>
+    </main>
+
+    <!-- 4. Floating Primary Action (Extended FAB) -->
+    <div class="fixed bottom-24 left-1/2 -translate-x-1/2 w-full max-w-[390px] px-page-margin flex justify-end pointer-events-none z-20">
+      <!-- COMPONENT: button-with-icon -->
+      <button
+        data-component-id="button-with-icon"
+        data-component-type="button"
+        data-component-variant="with-icon"
+        type="button"
+        class="pointer-events-auto inline-flex items-center justify-center gap-2 min-h-[56px] px-gutter-xl py-3.5 rounded-full bg-dark-primary-container text-dark-on-primary-container font-label text-label-lg transition-transform duration-state-change ease-state-change hover:brightness-110 active:scale-95"
+      >
+        <span class="material-symbols-outlined text-[22px]" style="font-variation-settings: 'FILL' 1;" aria-hidden="true">play_arrow</span>
+        <span data-design-text-token="label-lg">Start • <span id="total-duration" class="font-mono tabular-nums">05:05</span></span>
+      </button>
+    </div>
+
+    <!-- 5. Bottom Navigation Bar (M3 NavigationBar) -->
+    <nav aria-label="Primary navigation" class="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-[390px] bg-dark-surface-container-low border-t border-dark-surface-container-high px-gutter-lg py-gutter-sm grid grid-cols-3 items-center z-30">
+      <a href="#timers" aria-current="page" class="flex flex-col items-center gap-1 py-1">
+        <span class="inline-flex items-center justify-center w-16 h-8 rounded-full bg-dark-primary-container text-dark-on-primary-container">
+          <span class="material-symbols-outlined text-[22px]" style="font-variation-settings: 'FILL' 1;" aria-hidden="true">timer</span>
+        </span>
+        <span data-design-text-token="label-md" class="font-label text-label-md text-dark-on-surface">Timers</span>
+      </a>
+      <a href="#routines" class="flex flex-col items-center gap-1 py-1">
+        <span class="inline-flex items-center justify-center w-16 h-8 rounded-full text-dark-on-surface-variant">
+          <span class="material-symbols-outlined text-[22px]" aria-hidden="true">layers</span>
+        </span>
+        <span data-design-text-token="label-md" class="font-label text-label-md text-dark-on-surface-variant">Routines</span>
+      </a>
+      <a href="#menu" class="flex flex-col items-center gap-1 py-1">
+        <span class="inline-flex items-center justify-center w-16 h-8 rounded-full text-dark-on-surface-variant">
+          <span class="material-symbols-outlined text-[22px]" aria-hidden="true">menu</span>
+        </span>
+        <span data-design-text-token="label-md" class="font-label text-label-md text-dark-on-surface-variant">Menu</span>
+      </a>
+    </nav>
+
+    <!-- Save New Timer Modal -->
+    <div id="modal-save" hidden role="dialog" aria-modal="true" aria-labelledby="modal-save-title" class="fixed inset-0 bg-dark-background/80 flex items-center justify-center p-gutter-xl z-40">
+      <div class="w-full max-w-[342px] rounded-2xl bg-dark-surface-container-high p-gutter-xl flex flex-col gap-gutter-lg border border-dark-outline-variant">
+        <div class="flex flex-col gap-1">
+          <h3 id="modal-save-title" data-design-text-token="title-lg" class="font-title text-title-lg text-dark-on-surface">Save Timer</h3>
+          <p id="modal-save-summary" data-design-text-token="body-md" class="font-body text-body-md text-dark-on-surface-variant tabular-nums">3 Sets • 01:00 Work / 01:00 Rest</p>
+        </div>
+        <label class="flex flex-col gap-1.5">
+          <span data-design-text-token="label-md" class="font-label text-label-md text-dark-on-surface-variant">Timer Name</span>
+          <input id="input-timer-name" type="text" placeholder="e.g. Kettlebell Swings" class="w-full rounded-DEFAULT border border-dark-outline bg-dark-surface-container-low px-gutter-lg py-3 font-body text-body-lg text-dark-on-surface focus:border-dark-primary focus:ring-1 focus:ring-dark-primary" />
+        </label>
+        <div class="flex items-center justify-end gap-gutter-sm">
+          <button type="button" id="modal-save-cancel" class="min-h-touch-target px-gutter-lg rounded-full text-dark-on-surface-variant font-label text-label-lg hover:bg-dark-surface-container">
+            <span data-design-text-token="label-lg">Cancel</span>
+          </button>
+          <button type="button" id="modal-save-confirm" class="min-h-touch-target px-gutter-xl rounded-full bg-dark-primary-container text-dark-on-primary-container font-label text-label-lg hover:brightness-110">
+            <span data-design-text-token="label-lg">Save</span>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Confirm Delete Timer Modal -->
+    <div id="modal-delete" hidden role="dialog" aria-modal="true" aria-labelledby="modal-delete-title" class="fixed inset-0 bg-dark-background/80 flex items-center justify-center p-gutter-xl z-40">
+      <div class="w-full max-w-[342px] rounded-2xl bg-dark-surface-container-high p-gutter-xl flex flex-col gap-gutter-lg border border-dark-outline-variant">
+        <div class="flex flex-col gap-2">
+          <h3 id="modal-delete-title" data-design-text-token="title-lg" class="font-title text-title-lg text-dark-on-surface">Delete Saved Timer?</h3>
+          <p id="modal-delete-desc" data-design-text-token="body-md" class="font-body text-body-md text-dark-on-surface-variant">This will remove the selected timer from Saved Timers.</p>
+        </div>
+        <div class="flex items-center justify-end gap-gutter-sm">
+          <button type="button" id="modal-delete-cancel" class="min-h-touch-target px-gutter-lg rounded-full text-dark-on-surface-variant font-label text-label-lg hover:bg-dark-surface-container">
+            <span data-design-text-token="label-lg">Cancel</span>
+          </button>
+          <button type="button" id="modal-delete-confirm" class="min-h-touch-target px-gutter-xl rounded-full bg-dark-error text-dark-on-error font-label text-label-lg hover:brightness-110">
+            <span data-design-text-token="label-lg">Delete</span>
+          </button>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <script>
+    (function () {
+      let state = { prep: 5, sets: 3, work: 60, rest: 60 };
+      let selectedChip = null;
+      const strip = document.getElementById('preset-strip');
+      const btnDelete = document.getElementById('btn-delete');
+      const btnToggleSaved = document.getElementById('btn-toggle-saved');
+      const savedChevron = document.getElementById('saved-chevron');
+      const modalSave = document.getElementById('modal-save');
+      const modalDelete = document.getElementById('modal-delete');
+      const inputName = document.getElementById('input-timer-name');
+
+      const fmt = (s) => `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`;
+      const render = () => {
+        document.getElementById('val-sets').textContent = state.sets;
+        document.getElementById('val-work').querySelector('span').textContent = fmt(state.work);
+        document.getElementById('val-rest').querySelector('span').textContent = fmt(state.rest);
+        document.getElementById('prep-pill').querySelector('span').textContent = fmt(state.prep);
+        const total = state.prep + state.sets * state.work + Math.max(0, state.sets - 1) * state.rest;
+        document.getElementById('total-duration').textContent = fmt(total);
+        btnDelete.hidden = !selectedChip;
+      };
+
+      const selectChip = (chip) => {
+        strip.querySelectorAll('[data-preset]').forEach((c) => {
+          c.setAttribute('aria-pressed', 'false');
+          c.classList.remove('bg-dark-primary-container', 'text-dark-on-primary-container', 'border-transparent');
+          c.classList.add('border-dark-outline-variant', 'bg-dark-surface-container-low', 'text-dark-on-surface');
+        });
+        selectedChip = chip;
+        if (chip) {
+          chip.setAttribute('aria-pressed', 'true');
+          chip.classList.remove('border-dark-outline-variant', 'bg-dark-surface-container-low', 'text-dark-on-surface');
+          chip.classList.add('bg-dark-primary-container', 'text-dark-on-primary-container', 'border-transparent');
+          state = {
+            sets: Number(chip.dataset.sets),
+            prep: Number(chip.dataset.prep),
+            work: Number(chip.dataset.work),
+            rest: Number(chip.dataset.rest)
+          };
+        }
+        render();
+      };
+
+      strip.addEventListener('click', (e) => {
+        const chip = e.target.closest('[data-preset]');
+        if (!chip) return;
+        if (chip === selectedChip) {
+          selectChip(null);
+        } else {
+          selectChip(chip);
+        }
+      });
+
+      btnToggleSaved.addEventListener('click', () => {
+        const open = btnToggleSaved.getAttribute('aria-expanded') === 'true';
+        btnToggleSaved.setAttribute('aria-expanded', String(!open));
+        savedChevron.textContent = open ? 'expand_more' : 'expand_less';
+        if (!open) {
+          strip.classList.remove('overflow-x-auto', 'items-center');
+          strip.classList.add('flex-wrap', 'max-h-[120px]', 'overflow-y-auto', 'items-start');
+        } else {
+          strip.classList.add('overflow-x-auto', 'items-center');
+          strip.classList.remove('flex-wrap', 'max-h-[120px]', 'overflow-y-auto', 'items-start');
+        }
+      });
+
+      document.querySelectorAll('[data-stepper]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const k = btn.dataset.stepper;
+          const d = Number(btn.dataset.delta);
+          if (k === 'sets') state.sets = Math.max(1, Math.min(99, state.sets + d));
+          if (k === 'work') state.work = Math.max(5, Math.min(3600, state.work + d));
+          if (k === 'rest') state.rest = Math.max(0, Math.min(3600, state.rest + d));
+          render();
+        });
+      });
+
+      document.getElementById('btn-clear').addEventListener('click', () => {
+        state = { prep: 5, sets: 3, work: 60, rest: 60 };
+        selectChip(null);
+      });
+
+      document.getElementById('btn-save').addEventListener('click', () => {
+        if (selectedChip) {
+          selectedChip.dataset.sets = state.sets;
+          selectedChip.dataset.prep = state.prep;
+          selectedChip.dataset.work = state.work;
+          selectedChip.dataset.rest = state.rest;
+        } else {
+          document.getElementById('modal-save-summary').textContent = `${state.sets} Sets • ${fmt(state.work)} Work / ${fmt(state.rest)} Rest`;
+          inputName.value = '';
+          modalSave.hidden = false;
+        }
+      });
+
+      document.getElementById('modal-save-cancel').addEventListener('click', () => { modalSave.hidden = true; });
+      document.getElementById('modal-save-confirm').addEventListener('click', () => {
+        const name = inputName.value.trim() || `Custom ${state.sets}x${fmt(state.work)}`;
+        const btn = document.createElement('button');
+        btn.dataset.componentId = 'chip-action';
+        btn.dataset.componentType = 'chip';
+        btn.dataset.componentVariant = 'filter';
+        btn.dataset.preset = 'custom-' + Date.now();
+        btn.dataset.sets = state.sets;
+        btn.dataset.prep = state.prep;
+        btn.dataset.work = state.work;
+        btn.dataset.rest = state.rest;
+        btn.type = 'button';
+        btn.className = 'shrink-0 inline-flex items-center gap-1.5 min-h-[36px] px-gutter-lg py-1.5 rounded-full border border-dark-outline-variant bg-dark-surface-container-low text-dark-on-surface font-label text-label-md transition-colors duration-state-change ease-state-change hover:bg-dark-surface-container-high';
+        btn.innerHTML = `<span data-design-text-token="label-md">${name}</span>`;
+        strip.prepend(btn);
+        selectChip(btn);
+        modalSave.hidden = true;
+      });
+
+      btnDelete.addEventListener('click', () => {
+        if (!selectedChip) return;
+        document.getElementById('modal-delete-desc').textContent = `Remove "${selectedChip.textContent.trim()}" from Saved Timers?`;
+        modalDelete.hidden = false;
+      });
+      document.getElementById('modal-delete-cancel').addEventListener('click', () => { modalDelete.hidden = true; });
+      document.getElementById('modal-delete-confirm').addEventListener('click', () => {
+        if (selectedChip) {
+          selectedChip.remove();
+          selectChip(null);
+        }
+        modalDelete.hidden = true;
+      });
+
+      render();
+    })();
+  </script>
+</body>
+</html>

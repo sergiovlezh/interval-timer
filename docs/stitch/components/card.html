@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Card — Interval Timer — OLED Material 3</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config" src="../tailwind.config.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Red+Hat+Mono:wght@600;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Alata&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=block" rel="stylesheet">
+  <style>.material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }</style>
+</head>
+<body class="bg-dark-background text-dark-on-background font-body p-8 max-w-5xl mx-auto">
+
+  <header class="mb-12">
+    <h1 class="font-headline text-headline-md text-dark-on-surface mb-2">Card</h1>
+    <p class="text-body-md text-dark-on-surface-variant">
+      Flat Material 3 tonal surface cards with 24px (rounded-xl) corners—no heavy drop shadows on OLED black.
+    </p>
+  </header>
+
+  <section class="mb-12">
+    <h2 class="font-headline text-headline-sm text-dark-on-surface mb-2">elevated (tonal filled)</h2>
+    <p class="text-body-md text-dark-on-surface-variant mb-6">
+      Standard M3 tonal surface container card used for the Quick Builder, Routine Summary, and Settings preference groups.
+    </p>
+    <div class="flex flex-wrap items-center gap-6">
+      <!-- COMPONENT: card-elevated -->
+      <article
+        data-component-id="card-elevated"
+        data-component-type="card"
+        data-component-variant="elevated"
+        class="w-full max-w-md rounded-xl bg-dark-surface-container p-gutter-xl text-dark-on-surface"
+      >
+        <!-- SLOT: header -->
+        <header class="mb-gutter-md">
+          <h3 data-design-text-token="title-lg" class="font-title text-title-lg text-dark-on-surface">Full Body A</h3>
+          <p data-design-text-token="body-md" class="font-body text-body-md text-dark-on-surface-variant">1 Round • 5 Exercises + 1 Block</p>
+        </header>
+        <!-- SLOT: body -->
+        <div class="rounded-lg bg-dark-surface-container-high p-gutter-md">
+          <p data-design-text-token="body-md" class="font-body text-body-md text-dark-on-surface">Warm-up Mobility • <span class="font-mono text-dark-time-block">03:00</span></p>
+        </div>
+      </article>
+    </div>
+  </section>
+
+  <section class="mb-12">
+    <h2 class="font-headline text-headline-sm text-dark-on-surface mb-2">action</h2>
+    <p class="text-body-md text-dark-on-surface-variant mb-6">
+      Group library card carrying a direct 48px circular Play button and overflow menu.
+    </p>
+    <div class="flex flex-wrap items-center gap-6">
+      <!-- COMPONENT: card-action -->
+      <article
+        data-component-id="card-action"
+        data-component-type="card"
+        data-component-variant="action"
+        class="w-full max-w-md rounded-xl bg-dark-surface-container p-gutter-xl text-dark-on-surface flex items-center justify-between gap-gutter-lg"
+      >
+        <div>
+          <!-- SLOT: header -->
+          <header class="mb-gutter-sm">
+            <h3 data-design-text-token="title-lg" class="font-title text-title-lg text-dark-on-surface">Full Body B</h3>
+            <p data-design-text-token="body-md" class="font-body text-body-md text-dark-on-surface-variant">Rounds: 1 • 5 Exercises</p>
+          </header>
+          <!-- SLOT: body -->
+          <div>
+            <span data-design-text-token="mono-sm" class="inline-flex items-center px-2.5 py-1 rounded-full bg-dark-surface-container-high font-mono text-mono-sm text-dark-primary">25:00</span>
+          </div>
+        </div>
+        <!-- SLOT: actions -->
+        <footer class="flex items-center gap-2">
+          <button type="button" aria-label="Play Full Body B" class="inline-flex items-center justify-center w-touch-target h-touch-target rounded-full bg-dark-primary-container text-dark-on-primary-container">
+            <span class="material-symbols-outlined text-[24px]" aria-hidden="true">play_arrow</span>
+          </button>
+        </footer>
+      </article>
+    </div>
+  </section>
+
+  <section class="mb-12">
+    <h2 class="font-headline text-headline-sm text-dark-on-surface mb-2">interactive</h2>
+    <p class="text-body-md text-dark-on-surface-variant mb-6">
+      Menu Hub list cards and tappable preference rows with leading tonal icon badges and trailing chevrons.
+    </p>
+    <div class="flex flex-wrap items-center gap-6">
+      <!-- COMPONENT: card-interactive -->
+      <a
+        href="#settings"
+        data-component-id="card-interactive"
+        data-component-type="card"
+        data-component-variant="interactive"
+        class="w-full max-w-md rounded-xl bg-dark-surface-container p-gutter-lg flex items-center justify-between gap-gutter-lg transition-colors duration-state-change ease-state-change hover:bg-dark-surface-container-high focus-visible:outline focus-visible:outline-2 focus-visible:outline-dark-primary"
+      >
+        <div class="flex items-center gap-gutter-lg">
+          <span class="inline-flex items-center justify-center w-touch-target h-touch-target rounded-lg bg-dark-primary-container text-dark-on-primary-container shrink-0">
+            <span class="material-symbols-outlined text-[24px]" aria-hidden="true">settings</span>
+          </span>
+          <div>
+            <!-- SLOT: header -->
+            <header>
+              <h3 data-design-text-token="title-md" class="font-title text-title-md text-dark-on-surface">Settings</h3>
+              <p data-design-text-token="body-md" class="font-body text-body-md text-dark-on-surface-variant">Player controls, OLED &amp; color themes, audio</p>
+            </header>
+          </div>
+        </div>
+        <span class="material-symbols-outlined text-dark-on-surface-variant text-[22px]" aria-hidden="true">chevron_right</span>
+      </a>
+
+      <!-- COMPONENT: card-interactive-2 -->
+      <div
+        role="button"
+        tabindex="0"
+        data-component-id="card-interactive-2"
+        data-component-type="card"
+        data-component-variant="interactive"
+        class="w-full max-w-md rounded-xl bg-dark-preparation-container p-gutter-lg flex items-center justify-between gap-gutter-lg transition-transform duration-state-change ease-state-change hover:brightness-110 active:scale-[0.99] focus-visible:outline focus-visible:outline-2 focus-visible:outline-dark-preparation"
+      >
+        <div class="flex items-center gap-gutter-lg">
+          <span class="inline-flex items-center justify-center w-touch-target h-touch-target rounded-lg bg-dark-preparation text-dark-on-preparation shrink-0">
+            <span class="material-symbols-outlined text-[24px]" aria-hidden="true">local_cafe</span>
+          </span>
+          <div>
+            <!-- SLOT: header -->
+            <header>
+              <h3 data-design-text-token="title-md" class="font-title text-title-md text-dark-on-preparation-container">Buy Me a Coffee</h3>
+              <p data-design-text-token="body-md" class="font-body text-body-md text-dark-on-preparation-container">Support independent development</p>
+            </header>
+          </div>
+        </div>
+        <span data-design-text-token="label-lg" class="px-4 py-2 rounded-full bg-dark-preparation text-dark-on-preparation font-label text-label-lg shrink-0">Support ↗</span>
+      </div>
+    </div>
+  </section>
+
+</body>
+</html>

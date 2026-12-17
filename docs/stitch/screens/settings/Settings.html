@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Settings — Interval Timer</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config" src="../../tailwind.config.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Red+Hat+Mono:wght@600;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Alata&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=block" rel="stylesheet">
+  <style>.material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; } [hidden] { display: none !important; }</style>
+</head>
+<body class="bg-dark-background text-dark-on-background font-body antialiased">
+  <div class="min-h-screen w-full max-w-[390px] mx-auto bg-dark-background text-dark-on-background flex flex-col pb-gutter-xl">
+
+    <!-- 1. Top App Bar -->
+    <header class="px-gutter-sm pt-gutter-md pb-gutter-sm flex items-center gap-gutter-xs">
+      <button type="button" aria-label="Back to Menu" class="inline-flex items-center justify-center w-touch-target h-touch-target rounded-full text-dark-on-surface hover:bg-dark-surface-container-high">
+        <span class="material-symbols-outlined text-[24px]" aria-hidden="true">arrow_back</span>
+      </button>
+      <h1 data-design-text-token="headline-sm" class="font-headline text-headline-sm text-dark-on-surface">Settings</h1>
+    </header>
+
+    <main class="flex-1 px-page-margin flex flex-col gap-gutter-lg">
+
+      <!-- 2. Section 1: Active Player Controls -->
+      <section class="rounded-xl bg-dark-surface-container p-gutter-lg flex flex-col gap-gutter-md">
+        <h2 data-design-text-token="label-md" class="font-label text-label-md text-dark-primary uppercase tracking-wider">Active Player Controls</h2>
+
+        <div class="flex flex-col gap-gutter-sm py-1">
+          <span data-design-text-token="title-md" class="font-title text-title-md text-dark-on-surface">Center Ring Tap Action</span>
+          <div id="tap-action-group" role="group" aria-label="Center Ring Tap Action" class="flex items-stretch rounded-full border border-dark-outline-variant overflow-hidden">
+            <button type="button" data-tap-action="pause" aria-pressed="true" class="flex-[1.6] py-2.5 px-2 bg-dark-primary-container text-dark-on-primary-container font-label text-label-sm text-center">
+              <span data-design-text-token="label-sm">Pause / Continue</span>
+            </button>
+            <button type="button" data-tap-action="next" aria-pressed="false" class="flex-1 py-2.5 px-2 bg-dark-surface-container-low text-dark-on-surface-variant font-label text-label-sm text-center border-l border-dark-outline-variant">
+              <span data-design-text-token="label-sm">Next</span>
+            </button>
+            <button type="button" data-tap-action="nothing" aria-pressed="false" class="flex-1 py-2.5 px-2 bg-dark-surface-container-low text-dark-on-surface-variant font-label text-label-sm text-center border-l border-dark-outline-variant">
+              <span data-design-text-token="label-sm">Nothing</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="border-t border-dark-surface-container-high pt-gutter-md flex flex-col gap-gutter-sm">
+          <span data-design-text-token="label-md" class="font-label text-label-md text-dark-on-surface-variant">Visible Transport Buttons</span>
+
+          <label class="flex items-center justify-between gap-gutter-sm min-h-touch-target cursor-pointer">
+            <span data-design-text-token="body-md" class="font-body text-body-md text-dark-on-surface">Show Previous &amp; Next buttons</span>
+            <input type="checkbox" checked class="w-5 h-5 rounded text-mint-teal bg-dark-surface-container-high border-dark-outline focus:ring-dark-primary" />
+          </label>
+
+          <label class="flex items-center justify-between gap-gutter-sm min-h-touch-target cursor-pointer">
+            <span data-design-text-token="body-md" class="font-body text-body-md text-dark-on-surface">Show Stop button</span>
+            <input type="checkbox" checked class="w-5 h-5 rounded text-mint-teal bg-dark-surface-container-high border-dark-outline focus:ring-dark-primary" />
+          </label>
+
+          <label class="flex items-center justify-between gap-gutter-sm min-h-touch-target cursor-pointer">
+            <span data-design-text-token="body-md" class="font-body text-body-md text-dark-on-surface">Show Restart button</span>
+            <input type="checkbox" checked class="w-5 h-5 rounded text-mint-teal bg-dark-surface-container-high border-dark-outline focus:ring-dark-primary" />
+          </label>
+        </div>
+      </section>
+
+      <!-- 3. Section 2: Appearance & Color Palettes -->
+      <section class="rounded-xl bg-dark-surface-container p-gutter-lg flex flex-col gap-gutter-md">
+        <h2 data-design-text-token="label-md" class="font-label text-label-md text-dark-primary uppercase tracking-wider">Appearance &amp; Color Palettes</h2>
+
+        <!-- Segmented Button Row for Base Theme -->
+        <div role="group" aria-label="Base theme" class="grid grid-cols-3 rounded-full border border-dark-outline-variant overflow-hidden">
+          <button type="button" aria-pressed="true" class="py-2.5 px-1 bg-dark-primary-container text-dark-on-primary-container font-label text-label-sm text-center">
+            <span data-design-text-token="label-sm">Dark</span>
+          </button>
+          <button type="button" aria-pressed="false" class="py-2.5 px-1 bg-dark-surface-container-low text-dark-on-surface-variant font-label text-label-sm text-center border-l border-dark-outline-variant">
+            <span data-design-text-token="label-sm">Light</span>
+          </button>
+          <button type="button" aria-pressed="false" class="py-2.5 px-1 bg-dark-surface-container-low text-dark-on-surface-variant font-label text-label-sm text-center border-l border-dark-outline-variant">
+            <span data-design-text-token="label-sm">System</span>
+          </button>
+        </div>
+
+        <!-- Accent Color Palette Swatches -->
+        <div class="flex flex-col gap-gutter-sm">
+          <span data-design-text-token="label-md" class="font-label text-label-md text-dark-on-surface-variant">Accent Color Palette</span>
+          <div class="flex items-center justify-between gap-gutter-sm">
+            <button type="button" aria-label="Mint Teal (Selected)" class="w-11 h-11 rounded-full bg-mint-teal text-dark-on-primary-container inline-flex items-center justify-center ring-2 ring-dark-on-surface ring-offset-2 ring-offset-dark-surface-container">
+              <span class="material-symbols-outlined text-[20px]" aria-hidden="true">check</span>
+            </button>
+            <button type="button" aria-label="Dynamic Material You" class="w-11 h-11 rounded-full bg-dark-tertiary text-dark-on-tertiary inline-flex items-center justify-center">
+              <span class="material-symbols-outlined text-[18px]" aria-hidden="true">palette</span>
+            </button>
+            <button type="button" aria-label="Electric Coral" class="w-11 h-11 rounded-full bg-dark-error inline-flex items-center justify-center"></button>
+            <button type="button" aria-label="Cobalt Blue" class="w-11 h-11 rounded-full bg-dark-rest inline-flex items-center justify-center"></button>
+            <button type="button" aria-label="Amber Gold" class="w-11 h-11 rounded-full bg-dark-preparation inline-flex items-center justify-center"></button>
+            <button type="button" aria-label="Monochrome White" class="w-11 h-11 rounded-full bg-dark-on-surface inline-flex items-center justify-center"></button>
+          </div>
+        </div>
+      </section>
+
+      <!-- 4. Section 3: Sound & Haptics -->
+      <section class="rounded-xl bg-dark-surface-container p-gutter-lg flex flex-col gap-gutter-sm">
+        <h2 data-design-text-token="label-md" class="font-label text-label-md text-dark-primary uppercase tracking-wider mb-1">Sound &amp; Haptics</h2>
+
+        <label class="flex items-center justify-between gap-gutter-sm min-h-touch-target cursor-pointer">
+          <span data-design-text-token="body-md" class="font-body text-body-md text-dark-on-surface">3-2-1 Countdown Beeps</span>
+          <input type="checkbox" checked class="w-5 h-5 rounded text-mint-teal bg-dark-surface-container-high border-dark-outline focus:ring-dark-primary" />
+        </label>
+
+        <label class="flex items-center justify-between gap-gutter-sm min-h-touch-target cursor-pointer">
+          <span data-design-text-token="body-md" class="font-body text-body-md text-dark-on-surface">Vibration on Phase Change</span>
+          <input type="checkbox" checked class="w-5 h-5 rounded text-mint-teal bg-dark-surface-container-high border-dark-outline focus:ring-dark-primary" />
+        </label>
+
+        <div class="flex items-center justify-between gap-gutter-sm min-h-touch-target pt-1">
+          <span data-design-text-token="body-md" class="font-body text-body-md text-dark-on-surface">Alert Sound Style</span>
+          <span data-design-text-token="label-lg" class="font-label text-label-lg text-dark-primary">Crisp Bell</span>
+        </div>
+      </section>
+
+      <!-- 5. Section 4: Workout Behavior -->
+      <section class="rounded-xl bg-dark-surface-container p-gutter-lg flex flex-col gap-gutter-sm">
+        <h2 data-design-text-token="label-md" class="font-label text-label-md text-dark-primary uppercase tracking-wider mb-1">Workout Behavior</h2>
+
+        <label class="flex items-center justify-between gap-gutter-sm min-h-touch-target cursor-pointer">
+          <span data-design-text-token="body-md" class="font-body text-body-md text-dark-on-surface">Keep Screen On During Active Timer</span>
+          <input type="checkbox" checked class="w-5 h-5 rounded text-mint-teal bg-dark-surface-container-high border-dark-outline focus:ring-dark-primary" />
+        </label>
+
+        <label class="flex items-center justify-between gap-gutter-sm min-h-touch-target cursor-pointer">
+          <span data-design-text-token="body-md" class="font-body text-body-md text-dark-on-surface">Skip Final Rest on Last Set</span>
+          <input type="checkbox" class="w-5 h-5 rounded text-mint-teal bg-dark-surface-container-high border-dark-outline focus:ring-dark-primary" />
+        </label>
+      </section>
+
+    </main>
+
+  </div>
+
+  <script>
+    (function () {
+      const group = document.getElementById('tap-action-group');
+      if (!group) return;
+      const buttons = group.querySelectorAll('button');
+      group.addEventListener('click', (e) => {
+        const btn = e.target.closest('button');
+        if (!btn) return;
+        buttons.forEach((b) => {
+          b.setAttribute('aria-pressed', 'false');
+          b.classList.remove('bg-dark-primary-container', 'text-dark-on-primary-container');
+          b.classList.add('bg-dark-surface-container-low', 'text-dark-on-surface-variant');
+        });
+        btn.setAttribute('aria-pressed', 'true');
+        btn.classList.remove('bg-dark-surface-container-low', 'text-dark-on-surface-variant');
+        btn.classList.add('bg-dark-primary-container', 'text-dark-on-primary-container');
+      });
+    })();
+  </script>
+</body>
+</html>

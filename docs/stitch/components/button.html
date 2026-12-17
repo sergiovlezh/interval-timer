@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Button — Interval Timer — OLED Material 3</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config" src="../tailwind.config.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Red+Hat+Mono:wght@600;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Alata&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=block" rel="stylesheet">
+  <style>.material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }</style>
+</head>
+<body class="bg-dark-background text-dark-on-background font-body p-8 max-w-5xl mx-auto">
+
+  <header class="mb-12">
+    <h1 class="font-headline text-headline-md text-dark-on-surface mb-2">Button</h1>
+    <p class="text-body-md text-dark-on-surface-variant">
+      Material 3 pill-shaped buttons, Extended FABs, and 48px+ ergonomic icon controls for starting timers, editing groups, and controlling active workouts.
+    </p>
+  </header>
+
+  <section class="mb-12">
+    <h2 class="font-headline text-headline-sm text-dark-on-surface mb-2">primary</h2>
+    <p class="text-body-md text-dark-on-surface-variant mb-6">
+      Highest-emphasis filled pill action (e.g., "+ Add Exercise", "Save"). Uses primary-container Mint Teal fill with high-contrast dark text.
+    </p>
+    <div class="flex flex-wrap items-end gap-6">
+      <div class="flex flex-col items-start gap-2">
+        <span class="text-label-sm text-dark-on-surface-variant">Default</span>
+        <!-- COMPONENT: button-primary -->
+        <button
+          data-component-id="button-primary"
+          data-component-type="button"
+          data-component-variant="primary"
+          type="button"
+          class="inline-flex items-center justify-center min-h-touch-target px-6 py-3 rounded-full bg-dark-primary-container text-dark-on-primary-container font-label text-label-lg transition-transform duration-state-change ease-state-change hover:brightness-110 active:scale-95 focus-visible:outline focus-visible:outline-2 focus-visible:outline-dark-primary focus-visible:outline-offset-2"
+        >
+          <span data-design-text-token="label-lg">Add Exercise</span>
+        </button>
+      </div>
+
+      <div class="flex flex-col items-start gap-2">
+        <span class="text-label-sm text-dark-on-surface-variant">Disabled</span>
+        <!-- COMPONENT: button-primary-disabled -->
+        <button
+          data-component-id="button-primary-disabled"
+          data-component-type="button"
+          data-component-variant="primary"
+          type="button"
+          disabled
+          class="inline-flex items-center justify-center min-h-touch-target px-6 py-3 rounded-full bg-dark-surface-container-high text-dark-outline font-label text-label-lg opacity-50 cursor-not-allowed"
+        >
+          <span data-design-text-token="label-lg">Add Exercise</span>
+        </button>
+      </div>
+    </div>
+  </section>
+
+  <section class="mb-12">
+    <h2 class="font-headline text-headline-sm text-dark-on-surface mb-2">secondary &amp; tertiary</h2>
+    <p class="text-body-md text-dark-on-surface-variant mb-6">
+      Tonal pill actions ("+ Add Time Block") and low-emphasis text actions ("Clear") paired alongside primary controls.
+    </p>
+    <div class="flex flex-wrap items-end gap-6">
+      <div class="flex flex-col items-start gap-2">
+        <span class="text-label-sm text-dark-on-surface-variant">Secondary Tonal</span>
+        <!-- COMPONENT: button-secondary -->
+        <button
+          data-component-id="button-secondary"
+          data-component-type="button"
+          data-component-variant="secondary"
+          type="button"
+          class="inline-flex items-center justify-center min-h-touch-target px-6 py-3 rounded-full bg-dark-surface-container-high text-dark-on-surface font-label text-label-lg transition-colors duration-state-change ease-state-change hover:bg-dark-surface-container-highest active:scale-95 focus-visible:outline focus-visible:outline-2 focus-visible:outline-dark-primary focus-visible:outline-offset-2"
+        >
+          <span data-design-text-token="label-lg">Add Time Block</span>
+        </button>
+      </div>
+
+      <div class="flex flex-col items-start gap-2">
+        <span class="text-label-sm text-dark-on-surface-variant">Tertiary Ghost</span>
+        <!-- COMPONENT: button-tertiary -->
+        <button
+          data-component-id="button-tertiary"
+          data-component-type="button"
+          data-component-variant="tertiary"
+          type="button"
+          class="inline-flex items-center justify-center min-h-touch-target px-4 py-2 rounded-full text-dark-primary font-label text-label-lg transition-colors duration-state-change ease-state-change hover:bg-dark-surface-container-high active:scale-95 focus-visible:outline focus-visible:outline-2 focus-visible:outline-dark-primary focus-visible:outline-offset-2"
+        >
+          <span data-design-text-token="label-lg">Clear</span>
+        </button>
+      </div>
+    </div>
+  </section>
+
+  <section class="mb-12">
+    <h2 class="font-headline text-headline-sm text-dark-on-surface mb-2">icon</h2>
+    <p class="text-body-md text-dark-on-surface-variant mb-6">
+      Ergonomic 48px+ circular tonal and primary transport controls (Pause, Skip, Stop, Restart, Direct Play).
+    </p>
+    <div class="flex flex-wrap items-end gap-6">
+      <div class="flex flex-col items-center gap-2">
+        <span class="text-label-sm text-dark-on-surface-variant">Tonal 48px</span>
+        <!-- COMPONENT: button-icon -->
+        <button
+          data-component-id="button-icon"
+          data-component-type="button"
+          data-component-variant="icon"
+          type="button"
+          aria-label="Skip to next interval"
+          class="inline-flex items-center justify-center w-touch-target h-touch-target rounded-full bg-dark-surface-container-high text-dark-on-surface transition-colors duration-state-change ease-state-change hover:bg-dark-surface-container-highest active:scale-95 focus-visible:outline focus-visible:outline-2 focus-visible:outline-dark-primary focus-visible:outline-offset-2"
+        >
+          <span class="material-symbols-outlined text-[24px]" aria-hidden="true">skip_next</span>
+        </button>
+      </div>
+
+      <div class="flex flex-col items-center gap-2">
+        <span class="text-label-sm text-dark-on-surface-variant">Primary Transport 72px</span>
+        <!-- COMPONENT: button-icon-transport -->
+        <button
+          data-component-id="button-icon-transport"
+          data-component-type="button"
+          data-component-variant="icon"
+          type="button"
+          aria-label="Pause timer"
+          class="inline-flex items-center justify-center w-[72px] h-[72px] rounded-full bg-dark-primary-container text-dark-on-primary-container transition-transform duration-state-change ease-state-change hover:brightness-110 active:scale-95 focus-visible:outline focus-visible:outline-2 focus-visible:outline-dark-primary focus-visible:outline-offset-2"
+        >
+          <span class="material-symbols-outlined text-[32px]" aria-hidden="true">pause</span>
+        </button>
+      </div>
+    </div>
+  </section>
+
+  <section class="mb-12">
+    <h2 class="font-headline text-headline-sm text-dark-on-surface mb-2">with-icon</h2>
+    <p class="text-body-md text-dark-on-surface-variant mb-6">
+      Extended FAB and action buttons with leading icon and live monospace duration readout (e.g., "Start • 05:05").
+    </p>
+    <div class="flex flex-wrap items-end gap-6">
+      <div class="flex flex-col items-start gap-2">
+        <span class="text-label-sm text-dark-on-surface-variant">Extended FAB</span>
+        <!-- COMPONENT: button-with-icon -->
+        <button
+          data-component-id="button-with-icon"
+          data-component-type="button"
+          data-component-variant="with-icon"
+          type="button"
+          class="inline-flex items-center justify-center gap-2.5 min-h-[56px] px-6 py-3.5 rounded-full bg-dark-primary-container text-dark-on-primary-container font-label text-label-lg transition-transform duration-state-change ease-state-change hover:brightness-110 active:scale-95 focus-visible:outline focus-visible:outline-2 focus-visible:outline-dark-primary focus-visible:outline-offset-2"
+        >
+          <span class="material-symbols-outlined text-[22px]" aria-hidden="true">play_arrow</span>
+          <span data-design-text-token="label-lg">Start • <span class="font-mono">05:05</span></span>
+        </button>
+      </div>
+    </div>
+  </section>
+
+</body>
+</html>

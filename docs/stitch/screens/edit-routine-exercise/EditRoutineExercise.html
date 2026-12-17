@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Edit Exercise — Interval Timer</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config" src="../../tailwind.config.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Red+Hat+Mono:wght@600;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Alata&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=block" rel="stylesheet">
+  <style>.material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; } [hidden] { display: none !important; }</style>
+</head>
+<body class="bg-dark-background text-dark-on-background font-body antialiased">
+  <div class="min-h-screen w-full max-w-[390px] mx-auto bg-dark-background text-dark-on-background flex flex-col pb-gutter-xl">
+
+    <!-- 1. Top App Bar -->
+    <header class="px-gutter-sm pt-gutter-md pb-gutter-sm flex items-center justify-between gap-gutter-sm">
+      <div class="flex items-center gap-gutter-xs">
+        <button type="button" aria-label="Back to Edit Routine" class="inline-flex items-center justify-center w-touch-target h-touch-target rounded-full text-dark-on-surface hover:bg-dark-surface-container-high">
+          <span class="material-symbols-outlined text-[24px]" aria-hidden="true">arrow_back</span>
+        </button>
+        <div class="flex flex-col">
+          <h1 data-design-text-token="title-lg" class="font-title text-title-lg text-dark-on-surface">Edit Exercise</h1>
+          <span data-design-text-token="label-sm" class="font-label text-label-sm text-dark-on-surface-variant">Full Body B</span>
+        </div>
+      </div>
+      <div class="flex items-center gap-gutter-xs">
+        <span id="ex-total" data-design-text-token="mono-sm" class="px-3 py-1 rounded-full bg-dark-surface-container-high font-mono text-mono-sm text-dark-primary tabular-nums">06:00</span>
+        <button type="button" aria-label="Save Exercise" class="inline-flex items-center justify-center w-touch-target h-touch-target rounded-full bg-dark-primary-container text-dark-on-primary-container hover:brightness-110">
+          <span class="material-symbols-outlined text-[22px]" aria-hidden="true">check</span>
+        </button>
+      </div>
+    </header>
+
+    <main class="flex-1 px-page-margin flex flex-col gap-gutter-lg pt-gutter-sm">
+      <!-- Exercise Name Input -->
+      <label class="flex flex-col gap-1.5">
+        <span data-design-text-token="label-md" class="font-label text-label-md text-dark-on-surface-variant">Exercise Name</span>
+        <input
+          type="text"
+          value="Romanian Deadlift"
+          class="w-full rounded-DEFAULT border border-dark-outline bg-dark-surface-container-low px-gutter-lg py-3 font-body text-body-lg text-dark-on-surface focus:border-dark-primary focus:ring-1 focus:ring-dark-primary"
+        />
+      </label>
+
+      <!-- Exercise Interval Builder Card (Sets at Top) -->
+      <!-- COMPONENT: card-elevated -->
+      <article
+        data-component-id="card-elevated"
+        data-component-type="card"
+        data-component-variant="elevated"
+        class="rounded-xl bg-dark-surface-container p-gutter-lg flex flex-col gap-gutter-md"
+      >
+        <!-- Top Row: Sets -->
+        <div class="flex items-center justify-between gap-gutter-sm py-gutter-xs border-b border-dark-surface-container-high pb-gutter-md">
+          <div class="flex flex-col">
+            <span data-design-text-token="title-md" class="font-title text-title-md text-dark-on-surface">Sets</span>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-dark-on-surface-variant">Work + Rest cycles</span>
+          </div>
+          <div role="group" aria-label="Sets" class="flex items-center gap-gutter-sm">
+            <button type="button" data-stepper="sets" data-delta="-1" aria-label="Decrease sets" class="inline-flex items-center justify-center w-touch-target h-touch-target rounded-full bg-dark-surface-container-high text-dark-on-surface hover:bg-dark-surface-container-highest active:scale-95 transition-transform duration-state-change">
+              <span class="material-symbols-outlined text-[20px]" aria-hidden="true">remove</span>
+            </button>
+            <span id="ex-sets" data-design-text-token="mono-lg" class="w-10 text-center font-mono text-mono-lg text-dark-on-surface tabular-nums">3</span>
+            <button type="button" data-stepper="sets" data-delta="1" aria-label="Increase sets" class="inline-flex items-center justify-center w-touch-target h-touch-target rounded-full bg-dark-surface-container-high text-dark-on-surface hover:bg-dark-surface-container-highest active:scale-95 transition-transform duration-state-change">
+              <span class="material-symbols-outlined text-[20px]" aria-hidden="true">add</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Optional Row: Preparation (Collapsed) -->
+        <button
+          type="button"
+          class="w-full min-h-touch-target rounded-lg border border-dashed border-dark-outline-variant bg-dark-surface-container-low px-gutter-md py-gutter-sm flex items-center justify-center gap-gutter-sm text-dark-preparation hover:bg-dark-surface-container-high transition-colors duration-state-change"
+        >
+          <span class="material-symbols-outlined text-[18px]" aria-hidden="true">add</span>
+          <span data-design-text-token="label-md" class="font-label text-label-md">Add Preparation (Optional)</span>
+        </button>
+
+        <!-- Required Row: Time per Set (Work) -->
+        <div class="flex items-center justify-between gap-gutter-sm py-gutter-xs">
+          <div class="flex items-center gap-gutter-sm">
+            <span class="w-2.5 h-2.5 rounded-full bg-dark-work shrink-0" aria-hidden="true"></span>
+            <div class="flex flex-col">
+              <span data-design-text-token="title-md" class="font-title text-title-md text-dark-on-surface">Time per Set</span>
+              <span data-design-text-token="label-sm" class="font-label text-label-sm text-dark-work">Work</span>
+            </div>
+          </div>
+          <div role="group" aria-label="Work duration" class="flex items-center gap-gutter-sm">
+            <button type="button" data-stepper="work" data-delta="-5" aria-label="Decrease work time" class="inline-flex items-center justify-center w-touch-target h-touch-target rounded-full bg-dark-surface-container-high text-dark-on-surface hover:bg-dark-surface-container-highest active:scale-95 transition-transform duration-state-change">
+              <span class="material-symbols-outlined text-[20px]" aria-hidden="true">remove</span>
+            </button>
+            <button type="button" id="ex-work" class="min-w-[76px] px-gutter-md py-2 rounded-full bg-dark-surface-container-high font-mono text-mono-md text-dark-on-surface text-center tabular-nums">
+              <span data-design-text-token="mono-md">01:00</span>
+            </button>
+            <button type="button" data-stepper="work" data-delta="5" aria-label="Increase work time" class="inline-flex items-center justify-center w-touch-target h-touch-target rounded-full bg-dark-surface-container-high text-dark-on-surface hover:bg-dark-surface-container-highest active:scale-95 transition-transform duration-state-change">
+              <span class="material-symbols-outlined text-[20px]" aria-hidden="true">add</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Required Row: Rest -->
+        <div class="flex items-center justify-between gap-gutter-sm py-gutter-xs">
+          <div class="flex items-center gap-gutter-sm">
+            <span class="w-2.5 h-2.5 rounded-full bg-dark-rest shrink-0" aria-hidden="true"></span>
+            <div class="flex flex-col">
+              <span data-design-text-token="title-md" class="font-title text-title-md text-dark-on-surface">Rest</span>
+              <span data-design-text-token="label-sm" class="font-label text-label-sm text-dark-rest">Recovery</span>
+            </div>
+          </div>
+          <div role="group" aria-label="Rest duration" class="flex items-center gap-gutter-sm">
+            <button type="button" data-stepper="rest" data-delta="-5" aria-label="Decrease rest time" class="inline-flex items-center justify-center w-touch-target h-touch-target rounded-full bg-dark-surface-container-high text-dark-on-surface hover:bg-dark-surface-container-highest active:scale-95 transition-transform duration-state-change">
+              <span class="material-symbols-outlined text-[20px]" aria-hidden="true">remove</span>
+            </button>
+            <button type="button" id="ex-rest" class="min-w-[76px] px-gutter-md py-2 rounded-full bg-dark-surface-container-high font-mono text-mono-md text-dark-on-surface text-center tabular-nums">
+              <span data-design-text-token="mono-md">01:00</span>
+            </button>
+            <button type="button" data-stepper="rest" data-delta="5" aria-label="Increase rest time" class="inline-flex items-center justify-center w-touch-target h-touch-target rounded-full bg-dark-surface-container-high text-dark-on-surface hover:bg-dark-surface-container-highest active:scale-95 transition-transform duration-state-change">
+              <span class="material-symbols-outlined text-[20px]" aria-hidden="true">add</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Optional Row: Cool Down (Active) -->
+        <div class="rounded-lg bg-dark-surface-container-low px-gutter-md py-gutter-sm flex items-center justify-between gap-gutter-sm">
+          <div class="flex items-center gap-gutter-sm min-w-0">
+            <span class="w-2.5 h-2.5 rounded-full bg-dark-cool-down shrink-0" aria-hidden="true"></span>
+            <div class="flex flex-col">
+              <span data-design-text-token="title-md" class="font-title text-title-md text-dark-on-surface">Cool Down</span>
+              <span data-design-text-token="label-sm" class="font-label text-label-sm text-dark-on-surface-variant">Once at end</span>
+            </div>
+          </div>
+          <div class="flex items-center gap-gutter-xs shrink-0">
+            <button type="button" id="ex-cool" class="px-gutter-md py-1.5 rounded-full bg-dark-surface-container-high font-mono text-mono-md text-dark-cool-down tabular-nums">
+              <span data-design-text-token="mono-md">01:00</span>
+            </button>
+            <button type="button" aria-label="Remove cool down" class="inline-flex items-center justify-center w-touch-target h-touch-target rounded-full text-dark-on-surface-variant hover:bg-dark-surface-container-high">
+              <span class="material-symbols-outlined text-[20px]" aria-hidden="true">close</span>
+            </button>
+          </div>
+        </div>
+      </article>
+    </main>
+
+  </div>
+
+  <script>
+    (function () {
+      const state = { sets: 3, work: 60, rest: 60, cool: 60 };
+      const fmt = (s) => `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`;
+      const render = () => {
+        document.getElementById('ex-sets').textContent = state.sets;
+        document.getElementById('ex-work').querySelector('span').textContent = fmt(state.work);
+        document.getElementById('ex-rest').querySelector('span').textContent = fmt(state.rest);
+        const total = state.sets * state.work + Math.max(0, state.sets - 1) * state.rest + state.cool;
+        document.getElementById('ex-total').textContent = fmt(total);
+      };
+      document.querySelectorAll('[data-stepper]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const k = btn.dataset.stepper;
+          const d = Number(btn.dataset.delta);
+          if (k === 'sets') state.sets = Math.max(1, Math.min(99, state.sets + d));
+          if (k === 'work') state.work = Math.max(5, Math.min(3600, state.work + d));
+          if (k === 'rest') state.rest = Math.max(0, Math.min(3600, state.rest + d));
+          render();
+        });
+      });
+      render();
+    })();
+  </script>
+</body>
+</html>

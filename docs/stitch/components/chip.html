@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Chip — Interval Timer — OLED Material 3</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config" src="../tailwind.config.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Red+Hat+Mono:wght@600;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Alata&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=block" rel="stylesheet">
+  <style>.material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }</style>
+</head>
+<body class="bg-dark-background text-dark-on-background font-body p-8 max-w-5xl mx-auto">
+
+  <header class="mb-12">
+    <h1 class="font-headline text-headline-md text-dark-on-surface mb-2">Chip</h1>
+    <p class="text-body-md text-dark-on-surface-variant">
+      Full-pill Material 3 FilterChips for the Quick Access strip and semantic phase indicator badges.
+    </p>
+  </header>
+
+  <section class="mb-12">
+    <h2 class="font-headline text-headline-sm text-dark-on-surface mb-2">filter &amp; action</h2>
+    <p class="text-body-md text-dark-on-surface-variant mb-6">
+      Quick-Access preset and routine chips. Unselected chips use a subtle outline; selected chips use Primary Container fill.
+    </p>
+    <div class="flex flex-wrap items-end gap-4">
+      <div class="flex flex-col items-start gap-2">
+        <span class="text-label-sm text-dark-on-surface-variant">Unselected</span>
+        <!-- COMPONENT: chip-action -->
+        <button
+          data-component-id="chip-action"
+          data-component-type="chip"
+          data-component-variant="filter"
+          aria-pressed="false"
+          type="button"
+          class="inline-flex items-center gap-1.5 min-h-[36px] px-4 py-1.5 rounded-full border border-dark-outline-variant bg-dark-surface-container-low text-dark-on-surface font-label text-label-md transition-colors duration-state-change ease-state-change hover:bg-dark-surface-container-high focus-visible:outline focus-visible:outline-2 focus-visible:outline-dark-primary"
+        >
+          <span data-design-text-token="label-md">Default 3x1:00</span>
+        </button>
+      </div>
+
+      <div class="flex flex-col items-start gap-2">
+        <span class="text-label-sm text-dark-on-surface-variant">Selected Routine</span>
+        <!-- COMPONENT: chip-input -->
+        <span
+          data-component-id="chip-input"
+          data-component-type="chip"
+          data-component-variant="input"
+          class="inline-flex items-center gap-1.5 min-h-[36px] pl-3 pr-2 py-1.5 rounded-full bg-dark-primary-container text-dark-on-primary-container font-label text-label-md"
+        >
+          <span class="material-symbols-outlined text-[16px]" aria-hidden="true">check</span>
+          <span data-design-text-token="label-md">Full Body A</span>
+          <button type="button" aria-label="Deselect Full Body A" class="inline-flex items-center justify-center w-6 h-6 rounded-full hover:bg-dark-surface-container/20">
+            <span class="material-symbols-outlined text-[16px]" aria-hidden="true">close</span>
+          </button>
+        </span>
+      </div>
+    </div>
+  </section>
+
+  <section class="mb-12">
+    <h2 class="font-headline text-headline-sm text-dark-on-surface mb-2">semantic phase badges</h2>
+    <p class="text-body-md text-dark-on-surface-variant mb-6">
+      High-contrast OLED phase pills for Preparation, Work, Rest, Cool Down, and Standalone Time Blocks.
+    </p>
+    <div class="flex flex-wrap items-center gap-3">
+      <!-- COMPONENT: chip-with-icon -->
+      <button
+        data-component-id="chip-with-icon"
+        data-component-type="chip"
+        data-component-variant="with-icon"
+        type="button"
+        class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-dark-work-container text-dark-on-work-container font-label text-label-md uppercase tracking-wider"
+      >
+        <span class="w-2 h-2 rounded-full bg-dark-work" aria-hidden="true"></span>
+        <span data-design-text-token="label-md">WORK</span>
+      </button>
+
+      <!-- COMPONENT: chip-phase-prep -->
+      <span
+        data-component-id="chip-phase-prep"
+        data-component-type="chip"
+        data-component-variant="assist"
+        class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-dark-preparation-container text-dark-on-preparation-container font-label text-label-md uppercase tracking-wider"
+      >
+        <span class="w-2 h-2 rounded-full bg-dark-preparation" aria-hidden="true"></span>
+        <span data-design-text-token="label-md">PREPARATION</span>
+      </span>
+
+      <!-- COMPONENT: chip-phase-rest -->
+      <span
+        data-component-id="chip-phase-rest"
+        data-component-type="chip"
+        data-component-variant="assist"
+        class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-dark-rest-container text-dark-on-rest-container font-label text-label-md uppercase tracking-wider"
+      >
+        <span class="w-2 h-2 rounded-full bg-dark-rest" aria-hidden="true"></span>
+        <span data-design-text-token="label-md">REST</span>
+      </span>
+
+      <!-- COMPONENT: chip-phase-cooldown -->
+      <span
+        data-component-id="chip-phase-cooldown"
+        data-component-type="chip"
+        data-component-variant="assist"
+        class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-dark-cool-down-container text-dark-on-cool-down-container font-label text-label-md uppercase tracking-wider"
+      >
+        <span class="w-2 h-2 rounded-full bg-dark-cool-down" aria-hidden="true"></span>
+        <span data-design-text-token="label-md">COOL DOWN</span>
+      </span>
+    </div>
+  </section>
+
+</body>
+</html>

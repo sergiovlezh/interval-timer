@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Active Running Timer — Interval Timer</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config" src="../../tailwind.config.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Red+Hat+Mono:wght@600;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Alata&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=block" rel="stylesheet">
+  <style>.material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; } [hidden] { display: none !important; }</style>
+</head>
+<body class="bg-dark-background text-dark-on-background font-body antialiased">
+  <div class="min-h-screen w-full max-w-[390px] mx-auto bg-dark-background text-dark-on-background flex flex-col justify-between px-page-margin py-gutter-lg">
+
+    <!-- 1. Minimal Top Bar (NO volume slider) -->
+    <header class="flex items-center justify-between gap-gutter-sm">
+      <button id="btn-exit-timer" type="button" aria-label="Exit active timer" class="inline-flex items-center justify-center w-touch-target h-touch-target rounded-full text-dark-on-surface hover:bg-dark-surface-container-high">
+        <span class="material-symbols-outlined text-[24px]" aria-hidden="true">close</span>
+      </button>
+      <span data-design-text-token="label-md" class="font-label text-label-md text-dark-on-surface-variant text-center">Full Body B • Round 1 of 1</span>
+      <button type="button" aria-label="Open routine exercise queue" class="inline-flex items-center gap-1.5 min-h-[40px] px-3 rounded-full bg-dark-surface-container-high text-dark-on-surface hover:bg-dark-surface-container-highest">
+        <span class="material-symbols-outlined text-[18px]" aria-hidden="true">queue_music</span>
+        <span data-design-text-token="mono-sm" class="font-mono text-mono-sm tabular-nums">2/6</span>
+      </button>
+    </header>
+
+    <!-- 2. Phase & Current Exercise Header -->
+    <main class="flex-1 flex flex-col items-center justify-center gap-gutter-xl py-gutter-md">
+      <section class="flex flex-col items-center gap-gutter-xs text-center">
+        <!-- COMPONENT: chip-with-icon -->
+        <span
+          data-component-id="chip-with-icon"
+          data-component-type="chip"
+          data-component-variant="with-icon"
+          class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-dark-work-container text-dark-on-work-container font-label text-label-md uppercase tracking-wider"
+        >
+          <span class="w-2 h-2 rounded-full bg-dark-work" aria-hidden="true"></span>
+          <span data-design-text-token="label-md">WORK</span>
+        </span>
+        <h1 data-design-text-token="headline-md" class="font-headline text-headline-md text-dark-on-surface mt-1">Push-ups</h1>
+        <p data-design-text-token="label-lg" class="font-label text-label-lg text-dark-on-surface-variant">Set 2 of 3</p>
+      </section>
+
+      <!-- 3. Interactive Circular Countdown Ring -->
+      <button
+        id="ring-tap-zone"
+        type="button"
+        aria-label="Tap center to pause or resume timer"
+        class="relative w-[264px] h-[264px] rounded-full flex items-center justify-center focus-visible:outline focus-visible:outline-2 focus-visible:outline-dark-primary active:scale-[0.99] transition-transform duration-state-change"
+      >
+        <svg viewBox="0 0 240 240" class="w-full h-full -rotate-90" aria-hidden="true">
+          <circle cx="120" cy="120" r="106" fill="none" stroke="#1A1C1E" stroke-width="14" />
+          <circle
+            cx="120"
+            cy="120"
+            r="106"
+            fill="none"
+            stroke="#00E5C3"
+            stroke-width="14"
+            stroke-linecap="round"
+            stroke-dasharray="666"
+            stroke-dashoffset="199"
+            style="transform-box: fill-box; transform-origin: center;"
+          />
+        </svg>
+        <div class="absolute inset-0 flex flex-col items-center justify-center gap-1">
+          <span id="ring-countdown" data-design-text-token="display-lg-mobile" class="font-display text-display-lg-mobile text-dark-on-surface tabular-nums">00:42</span>
+          <span data-design-text-token="mono-md" class="font-mono text-mono-md text-dark-on-surface-variant tabular-nums">21:18</span>
+        </div>
+      </button>
+
+      <!-- 4. Subtle "Up Next" Pill -->
+      <div class="px-gutter-lg py-gutter-sm rounded-full bg-dark-surface-container-low">
+        <span data-design-text-token="label-md" class="font-label text-label-md text-dark-on-surface-variant">Next: Rest • <span class="font-mono text-dark-rest tabular-nums">01:00</span></span>
+      </div>
+    </main>
+
+    <!-- 5. Bottom Customizable Transport Controls Row -->
+    <footer class="pb-gutter-sm flex items-center justify-center gap-gutter-sm">
+      <button type="button" aria-label="Stop timer" class="inline-flex items-center justify-center w-touch-target h-touch-target rounded-full bg-dark-surface-container-high text-dark-on-surface hover:bg-dark-surface-container-highest active:scale-95 transition-transform duration-state-change">
+        <span class="material-symbols-outlined text-[22px]" style="font-variation-settings: 'FILL' 1;" aria-hidden="true">stop</span>
+      </button>
+      <button type="button" aria-label="Previous interval" class="inline-flex items-center justify-center w-touch-target h-touch-target rounded-full bg-dark-surface-container-high text-dark-on-surface hover:bg-dark-surface-container-highest active:scale-95 transition-transform duration-state-change">
+        <span class="material-symbols-outlined text-[24px]" aria-hidden="true">skip_previous</span>
+      </button>
+      <!-- COMPONENT: button-icon-transport -->
+      <button
+        id="btn-play-pause"
+        data-component-id="button-icon-transport"
+        data-component-type="button"
+        data-component-variant="icon"
+        type="button"
+        aria-label="Pause timer"
+        class="inline-flex items-center justify-center w-[72px] h-[72px] rounded-full bg-dark-primary-container text-dark-on-primary-container hover:brightness-110 active:scale-95 transition-transform duration-state-change"
+      >
+        <span id="icon-play-pause" class="material-symbols-outlined text-[34px]" style="font-variation-settings: 'FILL' 1;" aria-hidden="true">pause</span>
+      </button>
+      <button type="button" aria-label="Next interval" class="inline-flex items-center justify-center w-touch-target h-touch-target rounded-full bg-dark-surface-container-high text-dark-on-surface hover:bg-dark-surface-container-highest active:scale-95 transition-transform duration-state-change">
+        <span class="material-symbols-outlined text-[24px]" aria-hidden="true">skip_next</span>
+      </button>
+      <button type="button" aria-label="Restart interval" class="inline-flex items-center justify-center w-touch-target h-touch-target rounded-full bg-dark-surface-container-high text-dark-on-surface hover:bg-dark-surface-container-highest active:scale-95 transition-transform duration-state-change">
+        <span class="material-symbols-outlined text-[22px]" aria-hidden="true">replay</span>
+      </button>
+    </footer>
+
+  </div>
+
+  <!-- Exit Active Timer Confirmation Modal -->
+  <div id="modal-exit" hidden role="dialog" aria-modal="true" aria-labelledby="modal-exit-title" class="fixed inset-0 bg-dark-background/80 flex items-center justify-center p-gutter-xl z-40">
+    <div class="w-full max-w-[342px] rounded-2xl bg-dark-surface-container-high p-gutter-xl flex flex-col gap-gutter-lg border border-dark-outline-variant">
+      <div class="flex flex-col gap-2">
+        <h2 id="modal-exit-title" data-design-text-token="title-lg" class="font-title text-title-lg text-dark-on-surface">Exit Active Timer?</h2>
+        <p data-design-text-token="body-md" class="font-body text-body-md text-dark-on-surface-variant">Your current workout progress will be lost if you exit now.</p>
+      </div>
+      <div class="flex items-center justify-end gap-gutter-sm">
+        <button type="button" id="modal-exit-cancel" class="min-h-touch-target px-gutter-lg rounded-full text-dark-primary font-label text-label-lg hover:bg-dark-surface-container">
+          <span data-design-text-token="label-lg">Keep Going</span>
+        </button>
+        <button type="button" id="modal-exit-confirm" class="min-h-touch-target px-gutter-xl rounded-full bg-dark-error text-dark-on-error font-label text-label-lg hover:brightness-110">
+          <span data-design-text-token="label-lg">Exit</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      let paused = false;
+      const icon = document.getElementById('icon-play-pause');
+      const toggle = () => {
+        paused = !paused;
+        icon.textContent = paused ? 'play_arrow' : 'pause';
+      };
+      document.getElementById('ring-tap-zone').addEventListener('click', toggle);
+      document.getElementById('btn-play-pause').addEventListener('click', toggle);
+
+      const modalExit = document.getElementById('modal-exit');
+      document.getElementById('btn-exit-timer').addEventListener('click', () => { modalExit.hidden = false; });
+      document.getElementById('modal-exit-cancel').addEventListener('click', () => { modalExit.hidden = true; });
+      document.getElementById('modal-exit-confirm').addEventListener('click', () => { modalExit.hidden = true; });
+    })();
+  </script>
+</body>
+</html>

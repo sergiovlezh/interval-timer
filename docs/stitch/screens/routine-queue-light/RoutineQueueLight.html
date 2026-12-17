@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Routine Queue — Interval Timer</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config" src="../../tailwind.config.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Red+Hat+Mono:wght@600;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Alata&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=block" rel="stylesheet">
+  <style>.material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; } [hidden] { display: none !important; }</style>
+</head>
+<body class="bg-light-background text-light-on-background font-body antialiased">
+  <div class="min-h-screen w-full max-w-[390px] mx-auto bg-light-background text-light-on-background relative overflow-hidden flex flex-col justify-between px-page-margin py-gutter-lg">
+
+    <!-- Dimmed Background Active Timer -->
+    <div aria-hidden="true" class="opacity-35 flex-1 flex flex-col justify-between pointer-events-none select-none">
+      <div class="flex items-center justify-between">
+        <span class="w-touch-target h-touch-target inline-flex items-center justify-center"><span class="material-symbols-outlined text-[26px]">expand_more</span></span>
+        <span class="font-label text-label-md text-light-on-surface-variant">Full Body B • Round 1 of 1</span>
+        <span class="w-12"></span>
+      </div>
+
+      <div class="flex flex-col items-center justify-center gap-gutter-lg">
+        <span class="px-3.5 py-1.5 rounded-full bg-light-work-container text-light-on-work-container font-label text-label-md">WORK</span>
+        <span class="font-headline text-headline-md text-light-on-surface">Push-ups</span>
+        <div class="relative w-[220px] h-[220px] rounded-full flex items-center justify-center">
+          <svg viewBox="0 0 240 240" class="w-full h-full -rotate-90">
+            <circle cx="120" cy="120" r="106" fill="none" stroke="#E8E8EA" stroke-width="14" />
+            <circle cx="120" cy="120" r="106" fill="none" stroke="#006B5A" stroke-width="14" stroke-linecap="round" stroke-dasharray="666" stroke-dashoffset="199" />
+          </svg>
+          <span class="absolute font-display text-display-lg-mobile text-light-on-surface tabular-nums">00:42</span>
+        </div>
+      </div>
+
+      <div class="flex items-center justify-center gap-gutter-md pb-gutter-sm">
+        <span class="w-touch-target h-touch-target rounded-full bg-light-surface-container-high inline-flex items-center justify-center"><span class="material-symbols-outlined">skip_previous</span></span>
+        <span class="w-[64px] h-[64px] rounded-full bg-light-primary-container text-light-on-primary-container inline-flex items-center justify-center"><span class="material-symbols-outlined text-[28px]">pause</span></span>
+        <span class="w-touch-target h-touch-target rounded-full bg-light-surface-container-high inline-flex items-center justify-center"><span class="material-symbols-outlined">skip_next</span></span>
+      </div>
+    </div>
+
+    <!-- Right-Side Modal Side Sheet (78% width, 28px left rounded corners) -->
+    <aside
+      role="dialog"
+      aria-label="Full Body B — Queue"
+      class="absolute top-0 right-0 bottom-0 w-[78%] bg-light-surface-container-high rounded-l-2xl p-gutter-lg flex flex-col gap-gutter-md z-30 border-l border-light-outline-variant"
+    >
+      <header class="flex items-start justify-between gap-gutter-sm">
+        <div class="flex flex-col gap-1">
+          <h1 data-design-text-token="title-lg" class="font-title text-title-lg text-light-on-surface">Full Body B — Queue</h1>
+          <span data-design-text-token="label-sm" class="self-start px-2.5 py-0.5 rounded-full bg-light-surface-container font-label text-label-sm text-light-primary">Round 1/1</span>
+        </div>
+        <button type="button" aria-label="Close queue" class="inline-flex items-center justify-center w-touch-target h-touch-target rounded-full text-light-on-surface-variant hover:bg-light-surface-container">
+          <span class="material-symbols-outlined text-[22px]" aria-hidden="true">close</span>
+        </button>
+      </header>
+
+      <!-- Vertical Timeline List -->
+      <ol class="flex-1 overflow-y-auto flex flex-col gap-gutter-sm pr-1">
+        <!-- 1. Completed -->
+        <li class="rounded-lg bg-light-surface-container p-gutter-md flex items-center justify-between gap-gutter-sm">
+          <div class="flex items-center gap-gutter-sm min-w-0">
+            <span class="material-symbols-outlined text-[18px] text-light-primary shrink-0" aria-hidden="true">check_circle</span>
+            <div class="flex flex-col min-w-0">
+              <span data-design-text-token="title-md" class="font-title text-title-md text-light-on-surface-variant truncate">1. General Warm-up</span>
+              <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-light-on-surface-variant tabular-nums">03:00</span>
+            </div>
+          </div>
+        </li>
+
+        <!-- 2. Completed -->
+        <li class="rounded-lg bg-light-surface-container p-gutter-md flex items-center justify-between gap-gutter-sm">
+          <div class="flex items-center gap-gutter-sm min-w-0">
+            <span class="material-symbols-outlined text-[18px] text-light-primary shrink-0" aria-hidden="true">check_circle</span>
+            <div class="flex flex-col min-w-0">
+              <span data-design-text-token="title-md" class="font-title text-title-md text-light-on-surface-variant truncate">2. Romanian Deadlift</span>
+              <span data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface-variant tabular-nums">3 Sets • 01:00 / 01:00</span>
+            </div>
+          </div>
+        </li>
+
+        <!-- 3. Active Now (Mint-Teal Primary Container) -->
+        <li class="rounded-xl bg-light-primary-container text-light-on-primary-container p-gutter-md flex items-center justify-between gap-gutter-sm">
+          <div class="flex flex-col gap-0.5 min-w-0">
+            <div class="flex items-center gap-1.5">
+              <span class="w-2 h-2 rounded-full bg-light-on-primary-container shrink-0" aria-hidden="true"></span>
+              <span data-design-text-token="label-sm" class="font-label text-label-sm uppercase tracking-wider">Active Now</span>
+            </div>
+            <span data-design-text-token="title-md" class="font-title text-title-md truncate">3. Push-ups</span>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm tabular-nums">Set 2 of 3</span>
+          </div>
+          <span class="material-symbols-outlined text-[22px] shrink-0" style="font-variation-settings: 'FILL' 1;" aria-hidden="true">play_arrow</span>
+        </li>
+
+        <!-- 4. Upcoming Standalone Block -->
+        <li class="rounded-lg bg-light-surface-container-low p-gutter-md flex items-center justify-between gap-gutter-sm">
+          <div class="flex flex-col min-w-0">
+            <span data-design-text-token="title-md" class="font-title text-title-md text-light-on-surface truncate">4. Hydration &amp; Setup</span>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-light-time-block tabular-nums">Standalone Block • 01:30</span>
+          </div>
+        </li>
+
+        <!-- 5. Upcoming Exercise -->
+        <li class="rounded-lg bg-light-surface-container-low p-gutter-md flex items-center justify-between gap-gutter-sm">
+          <div class="flex flex-col min-w-0">
+            <span data-design-text-token="title-md" class="font-title text-title-md text-light-on-surface truncate">5. Military Press</span>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface-variant tabular-nums">3 Sets • 01:00 / 01:00</span>
+          </div>
+        </li>
+
+        <!-- 6. Upcoming Exercise -->
+        <li class="rounded-lg bg-light-surface-container-low p-gutter-md flex items-center justify-between gap-gutter-sm">
+          <div class="flex flex-col min-w-0">
+            <span data-design-text-token="title-md" class="font-title text-title-md text-light-on-surface truncate">6. Plank</span>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface-variant tabular-nums">3 Sets • 00:45 / 00:30</span>
+          </div>
+        </li>
+      </ol>
+    </aside>
+
+  </div>
+</body>
+</html>

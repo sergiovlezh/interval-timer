@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Typography — Interval Timer — OLED Material 3</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config" src="../tailwind.config.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Red+Hat+Mono:wght@600;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Alata&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=block" rel="stylesheet">
+  <style>.material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }</style>
+</head>
+<body class="bg-dark-background text-dark-on-background font-body p-8 max-w-5xl mx-auto">
+
+  <header class="mb-12">
+    <h1 class="font-headline text-headline-md text-dark-on-surface mb-2">Typography</h1>
+    <p class="text-body-md text-dark-on-surface-variant">
+      Geometric headlines (Alata), crisp UI labels (Instrument Sans), and tabular monospace numerals (Red Hat Mono) for zero-jitter countdowns.
+    </p>
+  </header>
+
+  <section class="mb-12">
+    <h2 class="font-headline text-headline-sm text-dark-on-surface mb-2">display</h2>
+    <p class="text-body-md text-dark-on-surface-variant mb-6">
+      Used for the active circular countdown ring ("00:42") with tabular numerals so digits never shift horizontally.
+    </p>
+    <div class="flex flex-wrap items-center gap-6">
+      <!-- COMPONENT: typography-display -->
+      <h1
+        data-component-id="typography-display"
+        data-component-type="typography"
+        data-component-variant="display"
+        data-design-text-token="display-lg"
+        class="font-display text-display-lg text-dark-on-surface [font-variant-numeric:tabular-nums]"
+      >00:42</h1>
+    </div>
+  </section>
+
+  <section class="mb-12">
+    <h2 class="font-headline text-headline-sm text-dark-on-surface mb-2">headline &amp; title</h2>
+    <p class="text-body-md text-dark-on-surface-variant mb-6">
+      Top app bar titles ("Interval Timer"), active exercise names ("Push-ups"), and card headers.
+    </p>
+    <div class="flex flex-col gap-4">
+      <!-- COMPONENT: typography-headline -->
+      <h2
+        data-component-id="typography-headline"
+        data-component-type="typography"
+        data-component-variant="headline"
+        data-design-text-token="headline-md"
+        class="font-headline text-headline-md text-dark-on-surface"
+      >Push-ups</h2>
+      <!-- COMPONENT: typography-title -->
+      <h3
+        data-component-id="typography-title"
+        data-component-type="typography"
+        data-component-variant="title"
+        data-design-text-token="title-lg"
+        class="font-title text-title-lg text-dark-on-surface"
+      >Full Body A</h3>
+    </div>
+  </section>
+
+  <section class="mb-12">
+    <h2 class="font-headline text-headline-sm text-dark-on-surface mb-2">body</h2>
+    <p class="text-body-md text-dark-on-surface-variant mb-6">
+      Settings descriptions, FAQ summaries, and secondary metadata rows.
+    </p>
+    <div class="flex flex-wrap items-center gap-4">
+      <!-- COMPONENT: typography-body -->
+      <p
+        data-component-id="typography-body"
+        data-component-type="typography"
+        data-component-variant="body"
+        data-design-text-token="body-md"
+        class="font-body text-body-md text-dark-on-surface-variant"
+      >Player controls, OLED &amp; color themes, audio, workout rules.</p>
+    </div>
+  </section>
+
+  <section class="mb-12">
+    <h2 class="font-headline text-headline-sm text-dark-on-surface mb-2">label &amp; mono</h2>
+    <p class="text-body-md text-dark-on-surface-variant mb-6">
+      Section labels, filter chip text, and tabular MM:SS duration pills.
+    </p>
+    <div class="flex flex-wrap items-center gap-6">
+      <!-- COMPONENT: typography-label -->
+      <span
+        data-component-id="typography-label"
+        data-component-type="typography"
+        data-component-variant="label"
+        data-design-text-token="label-md"
+        class="font-label text-label-md text-dark-on-surface-variant uppercase tracking-wider"
+      >Quick Access</span>
+
+      <!-- COMPONENT: typography-mono -->
+      <span
+        data-component-id="typography-mono"
+        data-component-type="typography"
+        data-component-variant="mono"
+        data-design-text-token="mono-md"
+        class="font-mono text-mono-md text-dark-primary [font-variant-numeric:tabular-nums]"
+      >28:15</span>
+    </div>
+  </section>
+
+</body>
+</html>

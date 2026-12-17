@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Add Time Block — Interval Timer</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config" src="../../tailwind.config.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Red+Hat+Mono:wght@600;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Alata&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=block" rel="stylesheet">
+  <style>.material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; } [hidden] { display: none !important; }</style>
+</head>
+<body class="bg-light-background text-light-on-background font-body antialiased">
+  <div class="min-h-screen w-full max-w-[390px] mx-auto bg-light-background text-light-on-background flex flex-col pb-gutter-xl">
+
+    <!-- 1. Top App Bar -->
+    <header class="px-gutter-sm pt-gutter-md pb-gutter-sm flex items-center justify-between gap-gutter-sm">
+      <div class="flex items-center gap-gutter-xs">
+        <button type="button" aria-label="Back to Edit Routine" class="inline-flex items-center justify-center w-touch-target h-touch-target rounded-full text-light-on-surface hover:bg-light-surface-container-high">
+          <span class="material-symbols-outlined text-[24px]" aria-hidden="true">arrow_back</span>
+        </button>
+        <div class="flex flex-col">
+          <h1 data-design-text-token="title-lg" class="font-title text-title-lg text-light-on-surface">Add Time Block</h1>
+          <span data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface-variant">Standalone transition or rest</span>
+        </div>
+      </div>
+      <button type="button" aria-label="Save Time Block" class="inline-flex items-center justify-center w-touch-target h-touch-target rounded-full bg-light-primary-container text-light-on-primary-container hover:brightness-110">
+        <span class="material-symbols-outlined text-[22px]" aria-hidden="true">check</span>
+      </button>
+    </header>
+
+    <main class="flex-1 px-page-margin flex flex-col gap-gutter-lg pt-gutter-sm">
+      <!-- 2. Quick Presets -->
+      <section class="flex flex-col gap-gutter-sm">
+        <h2 data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface-variant">Quick Presets</h2>
+        <div class="grid grid-cols-2 gap-gutter-sm">
+          <button
+            type="button"
+            data-tb-preset
+            data-name="General Warm-up"
+            data-icon="timer"
+            data-duration="180"
+            class="rounded-xl bg-light-surface-container p-gutter-md flex flex-col items-start gap-gutter-sm text-left hover:bg-light-surface-container-high transition-colors duration-state-change"
+          >
+            <span class="inline-flex items-center justify-center w-10 h-10 rounded-lg bg-light-time-block-container text-light-time-block">
+              <span class="material-symbols-outlined text-[22px]" aria-hidden="true">timer</span>
+            </span>
+            <div class="flex flex-col">
+              <span data-design-text-token="title-md" class="font-title text-title-md text-light-on-surface">Warm-up</span>
+              <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-light-time-block tabular-nums">03:00</span>
+            </div>
+          </button>
+
+          <button
+            type="button"
+            data-tb-preset
+            data-name="Hydration & Setup"
+            data-icon="water_drop"
+            data-duration="90"
+            class="rounded-xl bg-light-surface-container p-gutter-md flex flex-col items-start gap-gutter-sm text-left border border-light-primary/40 hover:bg-light-surface-container-high transition-colors duration-state-change"
+          >
+            <span class="inline-flex items-center justify-center w-10 h-10 rounded-lg bg-light-primary-container text-light-on-primary-container">
+              <span class="material-symbols-outlined text-[22px]" aria-hidden="true">water_drop</span>
+            </span>
+            <div class="flex flex-col">
+              <span data-design-text-token="title-md" class="font-title text-title-md text-light-on-surface">Hydration</span>
+              <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-light-primary tabular-nums">01:30</span>
+            </div>
+          </button>
+
+          <button
+            type="button"
+            data-tb-preset
+            data-name="Mobility & Stretch"
+            data-icon="self_improvement"
+            data-duration="120"
+            class="rounded-xl bg-light-surface-container p-gutter-md flex flex-col items-start gap-gutter-sm text-left hover:bg-light-surface-container-high transition-colors duration-state-change"
+          >
+            <span class="inline-flex items-center justify-center w-10 h-10 rounded-lg bg-light-time-block-container text-light-time-block">
+              <span class="material-symbols-outlined text-[22px]" aria-hidden="true">self_improvement</span>
+            </span>
+            <div class="flex flex-col">
+              <span data-design-text-token="title-md" class="font-title text-title-md text-light-on-surface">Mobility</span>
+              <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-light-time-block tabular-nums">02:00</span>
+            </div>
+          </button>
+
+          <button
+            type="button"
+            data-tb-preset
+            data-name="Equipment Setup"
+            data-icon="fitness_center"
+            data-duration="60"
+            class="rounded-xl bg-light-surface-container p-gutter-md flex flex-col items-start gap-gutter-sm text-left hover:bg-light-surface-container-high transition-colors duration-state-change"
+          >
+            <span class="inline-flex items-center justify-center w-10 h-10 rounded-lg bg-light-time-block-container text-light-time-block">
+              <span class="material-symbols-outlined text-[22px]" aria-hidden="true">fitness_center</span>
+            </span>
+            <div class="flex flex-col">
+              <span data-design-text-token="title-md" class="font-title text-title-md text-light-on-surface">Transition</span>
+              <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-light-time-block tabular-nums">01:00</span>
+            </div>
+          </button>
+        </div>
+      </section>
+
+      <!-- 3. Block Name & Icon -->
+      <section class="rounded-xl bg-light-surface-container p-gutter-lg flex flex-col gap-gutter-md">
+        <label class="flex flex-col gap-1.5">
+          <span data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface-variant">Block Name</span>
+          <input
+            id="tb-name"
+            type="text"
+            value="Hydration & Setup"
+            class="w-full rounded-DEFAULT border border-light-outline bg-light-surface-container-low px-gutter-lg py-3 font-body text-body-lg text-light-on-surface focus:border-light-primary focus:ring-1 focus:ring-light-primary"
+          />
+        </label>
+
+        <div class="flex flex-col gap-gutter-sm">
+          <span data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface-variant">Icon</span>
+          <div class="flex items-center justify-between gap-gutter-xs">
+            <button type="button" data-tb-icon="timer" aria-label="Timer icon" class="w-11 h-11 rounded-full bg-light-surface-container-high text-light-on-surface inline-flex items-center justify-center">
+              <span class="material-symbols-outlined text-[20px]" aria-hidden="true">timer</span>
+            </button>
+            <button type="button" data-tb-icon="water_drop" aria-label="Water drop icon (Selected)" class="w-11 h-11 rounded-full bg-light-primary-container text-light-on-primary-container inline-flex items-center justify-center">
+              <span class="material-symbols-outlined text-[20px]" aria-hidden="true">water_drop</span>
+            </button>
+            <button type="button" data-tb-icon="self_improvement" aria-label="Mobility icon" class="w-11 h-11 rounded-full bg-light-surface-container-high text-light-on-surface inline-flex items-center justify-center">
+              <span class="material-symbols-outlined text-[20px]" aria-hidden="true">self_improvement</span>
+            </button>
+            <button type="button" data-tb-icon="fitness_center" aria-label="Equipment icon" class="w-11 h-11 rounded-full bg-light-surface-container-high text-light-on-surface inline-flex items-center justify-center">
+              <span class="material-symbols-outlined text-[20px]" aria-hidden="true">fitness_center</span>
+            </button>
+            <button type="button" data-tb-icon="bolt" aria-label="Energy icon" class="w-11 h-11 rounded-full bg-light-surface-container-high text-light-on-surface inline-flex items-center justify-center">
+              <span class="material-symbols-outlined text-[20px]" aria-hidden="true">bolt</span>
+            </button>
+            <button type="button" data-tb-icon="pause_circle" aria-label="Pause icon" class="w-11 h-11 rounded-full bg-light-surface-container-high text-light-on-surface inline-flex items-center justify-center">
+              <span class="material-symbols-outlined text-[20px]" aria-hidden="true">pause_circle</span>
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- 4. Duration Stepper -->
+      <section class="rounded-xl bg-light-surface-container p-gutter-lg flex items-center justify-between gap-gutter-sm">
+        <div class="flex flex-col">
+          <span data-design-text-token="title-md" class="font-title text-title-md text-light-on-surface">Duration</span>
+          <span data-design-text-token="label-sm" class="font-label text-label-sm text-light-time-block">Single block</span>
+        </div>
+        <div role="group" aria-label="Block duration" class="flex items-center gap-gutter-sm">
+          <button type="button" id="tb-dec" aria-label="Decrease duration" class="inline-flex items-center justify-center w-touch-target h-touch-target rounded-full bg-light-surface-container-high text-light-on-surface hover:bg-light-surface-container-highest active:scale-95">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">remove</span>
+          </button>
+          <span id="tb-dur" data-design-text-token="mono-lg" class="min-w-[76px] text-center font-mono text-mono-lg text-light-on-surface tabular-nums">01:30</span>
+          <button type="button" id="tb-inc" aria-label="Increase duration" class="inline-flex items-center justify-center w-touch-target h-touch-target rounded-full bg-light-surface-container-high text-light-on-surface hover:bg-light-surface-container-highest active:scale-95">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">add</span>
+          </button>
+        </div>
+      </section>
+    </main>
+
+  </div>
+
+  <script>
+    (function () {
+      let duration = 90;
+      const fmt = (s) => `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`;
+      const durEl = document.getElementById('tb-dur');
+      const nameEl = document.getElementById('tb-name');
+      const setIcon = (iconName) => {
+        document.querySelectorAll('[data-tb-icon]').forEach((b) => {
+          const active = b.dataset.tbIcon === iconName;
+          b.classList.toggle('bg-light-primary-container', active);
+          b.classList.toggle('text-light-on-primary-container', active);
+          b.classList.toggle('bg-light-surface-container-high', !active);
+          b.classList.toggle('text-light-on-surface', !active);
+        });
+      };
+      document.querySelectorAll('[data-tb-preset]').forEach((p) => {
+        p.addEventListener('click', () => {
+          document.querySelectorAll('[data-tb-preset]').forEach((x) => x.classList.remove('border', 'border-light-primary/40'));
+          p.classList.add('border', 'border-light-primary/40');
+          nameEl.value = p.dataset.name;
+          duration = Number(p.dataset.duration);
+          durEl.textContent = fmt(duration);
+          setIcon(p.dataset.icon);
+        });
+      });
+      document.querySelectorAll('[data-tb-icon]').forEach((b) => {
+        b.addEventListener('click', () => setIcon(b.dataset.tbIcon));
+      });
+      document.getElementById('tb-dec').addEventListener('click', () => {
+        duration = Math.max(15, duration - 15);
+        durEl.textContent = fmt(duration);
+      });
+      document.getElementById('tb-inc').addEventListener('click', () => {
+        duration = Math.min(3600, duration + 15);
+        durEl.textContent = fmt(duration);
+      });
+    })();
+  </script>
+</body>
+</html>

@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Timers (Light Mode) — Interval Timer</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config" src="../../tailwind.config.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Red+Hat+Mono:wght@600;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Alata&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=block" rel="stylesheet">
+  <style>.material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; } [hidden] { display: none !important; }</style>
+</head>
+<body class="bg-light-background text-light-on-background font-body antialiased">
+  <div class="min-h-screen w-full max-w-[390px] mx-auto bg-light-background text-light-on-background flex flex-col relative pb-28">
+
+    <!-- 1. Top App Bar -->
+    <header class="px-page-margin pt-gutter-lg pb-gutter-sm flex items-center justify-between gap-gutter-sm">
+      <h1 data-design-text-token="headline-sm" class="font-headline text-headline-sm text-light-on-surface">Interval Timer</h1>
+      <div class="flex items-center gap-gutter-xs">
+        <button
+          type="button"
+          aria-label="Save timer"
+          class="inline-flex items-center justify-center w-touch-target h-touch-target rounded-full bg-light-surface-container-high text-light-on-surface transition-colors duration-state-change ease-state-change hover:bg-light-surface-container-highest active:scale-95"
+        >
+          <span class="material-symbols-outlined text-[22px]" aria-hidden="true">bookmark_add</span>
+        </button>
+      </div>
+    </header>
+
+    <main class="flex-1 px-page-margin flex flex-col gap-gutter-lg">
+      <!-- 2. Saved Timers Accordion Section -->
+      <section aria-label="Saved Timers" class="flex flex-col gap-gutter-sm">
+        <button type="button" aria-expanded="false" class="flex items-center justify-between w-full py-1 text-left">
+          <span data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface-variant">Saved Timers</span>
+          <span class="material-symbols-outlined text-[20px] text-light-on-surface-variant" aria-hidden="true">expand_more</span>
+        </button>
+
+        <div class="flex items-center gap-gutter-sm overflow-x-auto pb-gutter-xs">
+          <button
+            type="button"
+            aria-pressed="false"
+            class="shrink-0 inline-flex items-center gap-1.5 min-h-[36px] px-gutter-lg py-1.5 rounded-full border border-light-outline-variant bg-light-surface-container-low text-light-on-surface font-label text-label-md hover:bg-light-surface-container-high"
+          >
+            <span data-design-text-token="label-md">Plank Hold</span>
+          </button>
+          <button
+            type="button"
+            aria-pressed="true"
+            class="shrink-0 inline-flex items-center gap-1.5 min-h-[36px] px-gutter-lg py-1.5 rounded-full bg-light-primary-container text-light-on-primary-container font-label text-label-md"
+          >
+            <span data-design-text-token="label-md">Tabata 8x0:20</span>
+          </button>
+          <button
+            type="button"
+            aria-pressed="false"
+            class="shrink-0 inline-flex items-center gap-1.5 min-h-[36px] px-gutter-lg py-1.5 rounded-full border border-light-outline-variant bg-light-surface-container-low text-light-on-surface font-label text-label-md hover:bg-light-surface-container-high"
+          >
+            <span data-design-text-token="label-md">HIIT 4x0:45</span>
+          </button>
+        </div>
+      </section>
+
+      <!-- 3. Timer Section Header & Quick Builder Card -->
+      <section aria-label="Timer Builder" class="flex flex-col gap-gutter-sm">
+        <div class="flex items-center justify-between">
+          <h2 data-design-text-token="title-md" class="font-title text-title-md text-light-on-surface">Timer</h2>
+          <button
+            type="button"
+            class="inline-flex items-center justify-center min-h-[36px] px-gutter-md rounded-full text-light-primary font-label text-label-lg hover:bg-light-surface-container-high"
+          >
+            <span data-design-text-token="label-lg">Clear</span>
+          </button>
+        </div>
+
+        <article class="rounded-xl bg-light-surface-container p-gutter-lg flex flex-col gap-gutter-md">
+          <!-- Sets -->
+          <div class="flex items-center justify-between gap-gutter-sm py-gutter-xs border-b border-light-outline-variant pb-gutter-md">
+            <div class="flex flex-col">
+              <span data-design-text-token="title-md" class="font-title text-title-md text-light-on-surface">Sets</span>
+              <span data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface-variant">Work + Rest cycles</span>
+            </div>
+            <div role="group" aria-label="Sets" class="flex items-center gap-gutter-sm">
+              <button type="button" aria-label="Decrease sets" class="inline-flex items-center justify-center w-touch-target h-touch-target rounded-full bg-light-surface-container-high text-light-on-surface hover:bg-light-surface-container-highest">
+                <span class="material-symbols-outlined text-[20px]" aria-hidden="true">remove</span>
+              </button>
+              <span data-design-text-token="mono-lg" class="w-10 text-center font-mono text-mono-lg text-light-on-surface tabular-nums">8</span>
+              <button type="button" aria-label="Increase sets" class="inline-flex items-center justify-center w-touch-target h-touch-target rounded-full bg-light-surface-container-high text-light-on-surface hover:bg-light-surface-container-highest">
+                <span class="material-symbols-outlined text-[20px]" aria-hidden="true">add</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Preparation -->
+          <div class="rounded-lg bg-light-surface-container-low px-gutter-md py-gutter-sm flex items-center justify-between gap-gutter-sm">
+            <div class="flex items-center gap-gutter-sm min-w-0">
+              <span class="w-2.5 h-2.5 rounded-full bg-light-preparation shrink-0" aria-hidden="true"></span>
+              <div class="flex flex-col">
+                <span data-design-text-token="title-md" class="font-title text-title-md text-light-on-surface">Preparation</span>
+                <span data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface-variant">Optional • Once at start</span>
+              </div>
+            </div>
+            <div class="flex items-center gap-gutter-xs shrink-0">
+              <button type="button" class="px-gutter-md py-1.5 rounded-full bg-light-surface-container-high font-mono text-mono-md text-light-preparation tabular-nums">
+                <span data-design-text-token="mono-md">00:10</span>
+              </button>
+              <button type="button" aria-label="Disable preparation" class="inline-flex items-center justify-center w-touch-target h-touch-target rounded-full text-light-on-surface-variant hover:bg-light-surface-container-high">
+                <span class="material-symbols-outlined text-[20px]" aria-hidden="true">close</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Work -->
+          <div class="flex items-center justify-between gap-gutter-sm py-gutter-xs">
+            <div class="flex items-center gap-gutter-sm">
+              <span class="w-2.5 h-2.5 rounded-full bg-light-work shrink-0" aria-hidden="true"></span>
+              <div class="flex flex-col">
+                <span data-design-text-token="title-md" class="font-title text-title-md text-light-on-surface">Time per Set</span>
+                <span data-design-text-token="label-sm" class="font-label text-label-sm text-light-work">Work</span>
+              </div>
+            </div>
+            <div role="group" aria-label="Work duration" class="flex items-center gap-gutter-sm">
+              <button type="button" aria-label="Decrease work time" class="inline-flex items-center justify-center w-touch-target h-touch-target rounded-full bg-light-surface-container-high text-light-on-surface hover:bg-light-surface-container-highest">
+                <span class="material-symbols-outlined text-[20px]" aria-hidden="true">remove</span>
+              </button>
+              <button type="button" class="min-w-[76px] px-gutter-md py-2 rounded-full bg-light-surface-container-high font-mono text-mono-md text-light-on-surface text-center tabular-nums">
+                <span data-design-text-token="mono-md">00:20</span>
+              </button>
+              <button type="button" aria-label="Increase work time" class="inline-flex items-center justify-center w-touch-target h-touch-target rounded-full bg-light-surface-container-high text-light-on-surface hover:bg-light-surface-container-highest">
+                <span class="material-symbols-outlined text-[20px]" aria-hidden="true">add</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Rest -->
+          <div class="flex items-center justify-between gap-gutter-sm py-gutter-xs">
+            <div class="flex items-center gap-gutter-sm">
+              <span class="w-2.5 h-2.5 rounded-full bg-light-rest shrink-0" aria-hidden="true"></span>
+              <div class="flex flex-col">
+                <span data-design-text-token="title-md" class="font-title text-title-md text-light-on-surface">Rest</span>
+                <span data-design-text-token="label-sm" class="font-label text-label-sm text-light-rest">Recovery</span>
+              </div>
+            </div>
+            <div role="group" aria-label="Rest duration" class="flex items-center gap-gutter-sm">
+              <button type="button" aria-label="Decrease rest time" class="inline-flex items-center justify-center w-touch-target h-touch-target rounded-full bg-light-surface-container-high text-light-on-surface hover:bg-light-surface-container-highest">
+                <span class="material-symbols-outlined text-[20px]" aria-hidden="true">remove</span>
+              </button>
+              <button type="button" class="min-w-[76px] px-gutter-md py-2 rounded-full bg-light-surface-container-high font-mono text-mono-md text-light-on-surface text-center tabular-nums">
+                <span data-design-text-token="mono-md">00:10</span>
+              </button>
+              <button type="button" aria-label="Increase rest time" class="inline-flex items-center justify-center w-touch-target h-touch-target rounded-full bg-light-surface-container-high text-light-on-surface hover:bg-light-surface-container-highest">
+                <span class="material-symbols-outlined text-[20px]" aria-hidden="true">add</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Cool Down -->
+          <button
+            type="button"
+            class="w-full min-h-touch-target rounded-lg border border-dashed border-light-outline-variant bg-light-surface-container-low px-gutter-md py-gutter-sm flex items-center justify-center gap-gutter-sm text-light-cool-down hover:bg-light-surface-container-high"
+          >
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">add</span>
+            <span data-design-text-token="label-md" class="font-label text-label-md">Add Cool Down (Optional • Once at end)</span>
+          </button>
+        </article>
+      </section>
+    </main>
+
+    <!-- 4. Floating Primary Action -->
+    <div class="fixed bottom-24 left-1/2 -translate-x-1/2 w-full max-w-[390px] px-page-margin flex justify-end pointer-events-none z-20">
+      <button
+        type="button"
+        class="pointer-events-auto inline-flex items-center justify-center gap-2 min-h-[56px] px-gutter-xl py-3.5 rounded-full bg-light-primary-container text-light-on-primary-container font-label text-label-lg hover:brightness-105 active:scale-95 transition-transform duration-state-change"
+      >
+        <span class="material-symbols-outlined text-[22px]" style="font-variation-settings: 'FILL' 1;" aria-hidden="true">play_arrow</span>
+        <span data-design-text-token="label-lg">Start • <span class="font-mono tabular-nums">04:00</span></span>
+      </button>
+    </div>
+
+    <!-- 5. Bottom Navigation Bar -->
+    <nav aria-label="Primary navigation" class="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-[390px] bg-light-surface-container-low border-t border-light-outline-variant px-gutter-lg py-gutter-sm grid grid-cols-3 items-center z-30">
+      <a href="#timers" aria-current="page" class="flex flex-col items-center gap-1 py-1">
+        <span class="inline-flex items-center justify-center w-16 h-8 rounded-full bg-light-primary-container text-light-on-primary-container">
+          <span class="material-symbols-outlined text-[22px]" style="font-variation-settings: 'FILL' 1;" aria-hidden="true">timer</span>
+        </span>
+        <span data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface">Timers</span>
+      </a>
+      <a href="#routines" class="flex flex-col items-center gap-1 py-1">
+        <span class="inline-flex items-center justify-center w-16 h-8 rounded-full text-light-on-surface-variant">
+          <span class="material-symbols-outlined text-[22px]" aria-hidden="true">layers</span>
+        </span>
+        <span data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface-variant">Routines</span>
+      </a>
+      <a href="#menu" class="flex flex-col items-center gap-1 py-1">
+        <span class="inline-flex items-center justify-center w-16 h-8 rounded-full text-light-on-surface-variant">
+          <span class="material-symbols-outlined text-[22px]" aria-hidden="true">menu</span>
+        </span>
+        <span data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface-variant">Menu</span>
+      </a>
+    </nav>
+
+  </div>
+</body>
+</html>

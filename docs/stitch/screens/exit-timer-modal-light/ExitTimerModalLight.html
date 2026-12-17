@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Exit Active Timer Modal — Interval Timer</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config" src="../../tailwind.config.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Red+Hat+Mono:wght@600;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Alata&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=block" rel="stylesheet">
+  <style>.material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; } [hidden] { display: none !important; }</style>
+</head>
+<body class="bg-light-background text-light-on-background font-body antialiased">
+  <div class="min-h-screen w-full max-w-[390px] mx-auto bg-light-background text-light-on-background flex flex-col relative overflow-hidden">
+
+    <!-- Dimmed Background Active Running Timer -->
+    <div aria-hidden="true" class="opacity-30 pointer-events-none select-none flex-1 flex flex-col justify-between px-page-margin py-gutter-lg">
+      <div class="flex items-center justify-between gap-gutter-sm">
+        <span class="w-touch-target h-touch-target rounded-full inline-flex items-center justify-center">
+          <span class="material-symbols-outlined text-[24px]">close</span>
+        </span>
+        <span class="font-label text-label-md text-light-on-surface-variant">Full Body B • Round 1 of 1</span>
+        <span class="inline-flex items-center gap-1.5 min-h-[40px] px-3 rounded-full bg-light-surface-container-high">
+          <span class="material-symbols-outlined text-[18px]">queue_music</span>
+          <span class="font-mono text-mono-sm tabular-nums">2/6</span>
+        </span>
+      </div>
+
+      <div class="flex-1 flex flex-col items-center justify-center gap-gutter-xl">
+        <div class="flex flex-col items-center gap-gutter-xs text-center">
+          <span class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-light-work-container text-light-on-work-container font-label text-label-md uppercase tracking-wider">
+            <span class="w-2 h-2 rounded-full bg-light-work"></span>
+            <span>WORK</span>
+          </span>
+          <span class="font-headline text-headline-md text-light-on-surface mt-1">Push-ups</span>
+          <span class="font-label text-label-lg text-light-on-surface-variant">Set 2 of 3</span>
+        </div>
+
+        <div class="relative w-[264px] h-[264px] rounded-full flex items-center justify-center">
+          <svg viewBox="0 0 240 240" class="w-full h-full -rotate-90">
+            <circle cx="120" cy="120" r="106" fill="none" stroke="#E8E8EA" stroke-width="14" />
+            <circle cx="120" cy="120" r="106" fill="none" stroke="#006B5A" stroke-width="14" stroke-linecap="round" stroke-dasharray="666" stroke-dashoffset="199" />
+          </svg>
+          <div class="absolute inset-0 flex flex-col items-center justify-center gap-1">
+            <span class="font-display text-display-lg-mobile text-light-on-surface tabular-nums">00:42</span>
+            <span class="font-mono text-mono-md text-light-on-surface-variant tabular-nums">21:18</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="pb-gutter-sm flex items-center justify-center gap-gutter-sm">
+        <span class="w-touch-target h-touch-target rounded-full bg-light-surface-container-high"></span>
+        <span class="w-touch-target h-touch-target rounded-full bg-light-surface-container-high"></span>
+        <span class="w-[72px] h-[72px] rounded-full bg-light-primary-container"></span>
+        <span class="w-touch-target h-touch-target rounded-full bg-light-surface-container-high"></span>
+        <span class="w-touch-target h-touch-target rounded-full bg-light-surface-container-high"></span>
+      </div>
+    </div>
+
+    <!-- Centered Exit Confirmation Modal -->
+    <div role="dialog" aria-modal="true" aria-labelledby="exit-dialog-title" class="absolute inset-0 bg-light-background/75 flex items-center justify-center p-gutter-xl z-40">
+      <div class="w-full rounded-2xl bg-light-surface-container-high p-gutter-xl flex flex-col gap-gutter-lg border border-light-outline-variant">
+        <div class="flex flex-col gap-2">
+          <h1 id="exit-dialog-title" data-design-text-token="title-lg" class="font-title text-title-lg text-light-on-surface">Exit Active Timer?</h1>
+          <p data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface-variant text-pretty">Your current workout progress will be lost if you exit now.</p>
+        </div>
+
+        <div class="flex items-center justify-end gap-gutter-sm">
+          <!-- COMPONENT: button-tertiary -->
+          <button
+            type="button"
+            class="min-h-touch-target px-gutter-lg rounded-full text-light-primary font-label text-label-lg hover:bg-light-surface-container"
+          >
+            <span data-design-text-token="label-lg">Keep Going</span>
+          </button>
+          <button
+            type="button"
+            class="min-h-touch-target px-gutter-xl rounded-full bg-light-error text-light-on-error font-label text-label-lg hover:brightness-110"
+          >
+            <span data-design-text-token="label-lg">Exit</span>
+          </button>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</body>
+</html>

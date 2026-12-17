@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Stepper — Interval Timer — OLED Material 3</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config" src="../tailwind.config.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Red+Hat+Mono:wght@600;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Alata&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=block" rel="stylesheet">
+  <style>.material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }</style>
+</head>
+<body class="bg-dark-background text-dark-on-background font-body p-8 max-w-5xl mx-auto">
+
+  <header class="mb-12">
+    <h1 class="font-headline text-headline-md text-dark-on-surface mb-2">Stepper</h1>
+    <p class="text-body-md text-dark-on-surface-variant">
+      Ergonomic 48px circular tonal "-" and "+" stepper controls flanking bold tabular monospace values for Sets, Rounds, Work, and Rest durations.
+    </p>
+  </header>
+
+  <section class="mb-12">
+    <h2 class="font-headline text-headline-sm text-dark-on-surface mb-2">standard</h2>
+    <p class="text-body-md text-dark-on-surface-variant mb-6">
+      Used in the Single-Timer Quick Builder Card and Group Rounds row.
+    </p>
+    <div class="flex flex-wrap items-center gap-6">
+      <!-- COMPONENT: stepper-standard -->
+      <div
+        role="group"
+        aria-labelledby="stp-standard-01-label"
+        data-component-id="stepper-standard"
+        data-component-type="stepper"
+        data-component-variant="standard"
+        class="inline-flex items-center gap-3 rounded-xl bg-dark-surface-container px-4 py-3"
+      >
+        <span id="stp-standard-01-label" data-design-text-token="title-md" class="font-title text-title-md text-dark-on-surface mr-4">Sets</span>
+        <button
+          type="button"
+          aria-label="Decrease sets"
+          disabled
+          class="inline-flex items-center justify-center w-touch-target h-touch-target rounded-full bg-dark-surface-container-high text-dark-outline opacity-40 cursor-not-allowed"
+        >
+          <span class="material-symbols-outlined text-[20px]" aria-hidden="true">remove</span>
+        </button>
+        <input
+          type="number"
+          inputmode="numeric"
+          min="1"
+          max="99"
+          step="1"
+          value="3"
+          aria-label="Sets"
+          class="w-16 text-center bg-dark-surface-container-high text-dark-on-surface font-mono text-mono-lg rounded-full border-0 py-1.5 focus:ring-2 focus:ring-dark-primary [font-variant-numeric:tabular-nums]"
+        />
+        <button
+          type="button"
+          aria-label="Increase sets"
+          class="inline-flex items-center justify-center w-touch-target h-touch-target rounded-full bg-dark-surface-container-high text-dark-on-surface transition-colors duration-state-change ease-state-change hover:bg-dark-surface-container-highest active:scale-95 focus-visible:outline focus-visible:outline-2 focus-visible:outline-dark-primary"
+        >
+          <span class="material-symbols-outlined text-[20px]" aria-hidden="true">add</span>
+        </button>
+      </div>
+    </div>
+  </section>
+
+  <section class="mb-12">
+    <h2 class="font-headline text-headline-sm text-dark-on-surface mb-2">invalid</h2>
+    <p class="text-body-md text-dark-on-surface-variant mb-6">
+      Validation state when a directly typed value exceeds allowed bounds.
+    </p>
+    <div class="flex flex-wrap items-center gap-6">
+      <!-- COMPONENT: stepper-invalid -->
+      <div
+        role="group"
+        aria-labelledby="stp-invalid-01-label"
+        data-component-id="stepper-invalid"
+        data-component-type="stepper"
+        data-component-variant="invalid"
+        class="inline-flex flex-wrap items-center gap-3 rounded-xl bg-dark-surface-container px-4 py-3 border border-dark-error"
+      >
+        <span id="stp-invalid-01-label" data-design-text-token="title-md" class="font-title text-title-md text-dark-on-surface mr-4">Sets</span>
+        <button
+          type="button"
+          aria-label="Decrease sets"
+          class="inline-flex items-center justify-center w-touch-target h-touch-target rounded-full bg-dark-surface-container-high text-dark-on-surface"
+        >
+          <span class="material-symbols-outlined text-[20px]" aria-hidden="true">remove</span>
+        </button>
+        <input
+          type="number"
+          inputmode="numeric"
+          min="1"
+          max="99"
+          step="1"
+          value="120"
+          aria-label="Sets"
+          aria-invalid="true"
+          aria-describedby="stp-invalid-01-error"
+          class="w-16 text-center bg-dark-error-container text-dark-on-error-container font-mono text-mono-lg rounded-full border-0 py-1.5 [font-variant-numeric:tabular-nums]"
+        />
+        <button
+          type="button"
+          aria-label="Increase sets"
+          disabled
+          class="inline-flex items-center justify-center w-touch-target h-touch-target rounded-full bg-dark-surface-container-high text-dark-outline opacity-40 cursor-not-allowed"
+        >
+          <span class="material-symbols-outlined text-[20px]" aria-hidden="true">add</span>
+        </button>
+        <span id="stp-invalid-01-error" role="alert" data-design-text-token="body-md" class="w-full font-body text-body-md text-dark-error mt-1">
+          Enter a value between 1 and 99
+        </span>
+      </div>
+    </div>
+  </section>
+
+</body>
+</html>
