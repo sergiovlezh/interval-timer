@@ -122,11 +122,67 @@
     <string name="notification_channel_description">Shows live countdown and controls while an interval timer is active.</string>
     <string name="notification_total_remaining">Total %1$s</string>
 
-    <!-- Groups & Menu Hub -->
-    <string name="groups_shell_title">Saved Routines</string>
-    <string name="groups_shell_subtitle">Build multi-exercise routines with standalone time blocks — coming in Milestone 4.</string>
-    <string name="saved_groups_count">Saved groups: %1$d</string>
+    <!-- Groups Library & Edit Group -->
+    <string name="groups_search_cd">Search groups</string>
+    <string name="groups_search_placeholder">Search groups or exercises…</string>
+    <string name="groups_empty_title">No Saved Groups Yet</string>
+    <string name="groups_empty_subtitle">Combine multiple exercises and standalone time blocks into reusable workout routines.</string>
+    <string name="groups_no_matches">No groups match \"%1$s\".</string>
+    <string name="groups_card_meta_exercises">Rounds: %1$d • %2$d Exercises</string>
+    <string name="groups_card_meta_mixed">Rounds: %1$d • %2$d Exercises • %3$d Blocks</string>
+    <string name="groups_play_cd">Play %1$s</string>
+    <string name="groups_more_cd">More options</string>
+    <string name="groups_pin">Pin to Quick Access</string>
+    <string name="groups_unpin">Unpin from Quick Access</string>
+    <string name="groups_copy_suffix">Copy</string>
+    <string name="groups_edit_cta">Edit Group</string>
+    <string name="groups_delete_title">Delete Group?</string>
+    <string name="groups_delete_message">\"%1$s\" will be permanently removed.</string>
 
+    <string name="edit_group_title">Edit Group</string>
+    <string name="new_group_title">New Group</string>
+    <string name="group_name_label">Group Name</string>
+    <string name="group_name_placeholder">e.g. Full Body A</string>
+    <string name="rounds_title">Rounds</string>
+    <string name="rounds_subtitle">Full sequence repetitions</string>
+    <string name="sequence_header">Sequence (%1$d items)</string>
+    <string name="sequence_hint">Tap to edit • Use arrows to reorder</string>
+    <string name="sequence_empty_hint">Add at least one Exercise or Time Block below to save this group.</string>
+    <string name="move_up_cd">Move up</string>
+    <string name="move_down_cd">Move down</string>
+    <string name="remove_item_cd">Remove %1$s</string>
+    <string name="add_exercise_cta">Add Exercise</string>
+    <string name="add_time_block_cta">Time Block</string>
+    <string name="chip_sets_count">Sets: %1$d</string>
+    <string name="chip_work_duration">Work: %1$s</string>
+    <string name="chip_rest_duration">Rest: %1$s</string>
+    <string name="chip_prep_duration">Prep: %1$s</string>
+    <string name="chip_cooldown_duration">Cool: %1$s</string>
+
+    <!-- Edit Exercise & Add Time Block Modals -->
+    <string name="add_exercise_title">Add Exercise</string>
+    <string name="edit_exercise_title">Edit Exercise</string>
+    <string name="exercise_name_label">Exercise Name</string>
+    <string name="exercise_name_placeholder">e.g. Barbell Squat</string>
+    <string name="import_saved_timer">Import from Saved Timers</string>
+    <string name="add_time_block_title">Add Time Block</string>
+    <string name="edit_time_block_title">Edit Time Block</string>
+    <string name="time_block_subtitle">Standalone transition or rest</string>
+    <string name="quick_presets">Quick Presets</string>
+    <string name="preset_warmup_title">Warm-up</string>
+    <string name="preset_warmup_name">General Warm-up</string>
+    <string name="preset_hydration_title">Hydration</string>
+    <string name="preset_hydration_name">Hydration &amp; Setup</string>
+    <string name="preset_mobility_title">Mobility</string>
+    <string name="preset_mobility_name">Mobility &amp; Stretch</string>
+    <string name="preset_transition_title">Transition</string>
+    <string name="preset_transition_name">Equipment Setup</string>
+    <string name="block_name_label">Block Name</string>
+    <string name="block_name_placeholder">e.g. Hydration &amp; Setup</string>
+    <string name="duration_label">Duration</string>
+    <string name="single_block_subtitle">Single block</string>
+
+    <!-- Menu Hub, Settings, FAQ & About -->
     <string name="menu_version_badge">v1.0.0 • Android</string>
     <string name="menu_settings_title">Settings</string>
     <string name="menu_settings_subtitle">Player controls, OLED &amp; color themes, audio, workout rules</string>
@@ -136,5 +192,61 @@
     <string name="menu_about_subtitle">App credits, open-source licenses, and GitHub repository</string>
     <string name="menu_support_title">Buy Me a Coffee</string>
     <string name="menu_support_subtitle">Enjoying your workouts? Support independent development.</string>
-    <string name="menu_support_action">Support</string>
+    <string name="menu_support_action">Support ↗</string>
+
+    <string name="settings_section_controls">Active Player Controls</string>
+    <string name="settings_center_tap_title">Center Ring Tap Action</string>
+    <string name="settings_tap_pause">Pause</string>
+    <string name="settings_tap_next">Next</string>
+    <string name="settings_tap_restart">Restart</string>
+    <string name="settings_tap_none">None</string>
+    <string name="settings_visible_buttons">Visible Transport Buttons</string>
+    <string name="settings_show_prev_next">Show Previous &amp; Next buttons</string>
+    <string name="settings_show_stop">Show Stop button</string>
+    <string name="settings_show_restart">Show Restart button</string>
+
+    <string name="settings_section_appearance">Appearance &amp; Color Palettes</string>
+    <string name="settings_base_theme">Base Theme</string>
+    <string name="settings_theme_oled">OLED</string>
+    <string name="settings_theme_dark">Dark</string>
+    <string name="settings_theme_light">Light</string>
+    <string name="settings_theme_system">System</string>
+    <string name="settings_accent_palette">Accent Color Palette</string>
+    <string name="palette_mint_teal">Mint Teal</string>
+    <string name="palette_dynamic">Dynamic (Material You)</string>
+    <string name="palette_coral">Electric Coral</string>
+    <string name="palette_cobalt">Cobalt Blue</string>
+    <string name="palette_amber">Amber Gold</string>
+    <string name="palette_mono">Monochrome White</string>
+
+    <string name="settings_section_sound">Sound &amp; Haptics</string>
+    <string name="settings_countdown_beeps">3-2-1 Countdown Beeps</string>
+    <string name="settings_vibration">Vibration on Phase Change</string>
+    <string name="settings_sound_style">Alert Sound Style</string>
+    <string name="sound_crisp_bell">Crisp Bell</string>
+    <string name="sound_soft_chime">Soft Chime</string>
+    <string name="sound_digital_beep">Digital Beep</string>
+    <string name="sound_silent">Silent</string>
+
+    <string name="settings_section_behavior">Workout Behavior</string>
+    <string name="settings_keep_screen_on">Keep Screen On During Active Timer</string>
+    <string name="settings_skip_final_rest">Skip Final Rest on Last Set</string>
+
+    <string name="faq_q1">What is the difference between a Timer and a Group?</string>
+    <string name="faq_a1">A Timer runs a single exercise with an optional Preparation, repeated Work + Rest sets, and an optional Cool Down. A Group chains multiple Exercises and Standalone Time Blocks in sequence across 1 or more Rounds.</string>
+    <string name="faq_q2">What are Standalone Time Blocks?</string>
+    <string name="faq_a2">Time Blocks are single-duration segments (like warm-up, hydration, equipment setup, or mobility) that you can place before, between, or after exercises inside a Group.</string>
+    <string name="faq_q3">How does \"Skip Final Rest on Last Set\" work?</string>
+    <string name="faq_a3">When enabled, the last set of each exercise skips its trailing Rest interval so you move immediately to Cool Down or the next exercise in a Group.</string>
+    <string name="faq_q4">Does the timer stay accurate when my screen locks?</string>
+    <string name="faq_a4">Yes. A monotonic system clock tracks exact phase end timestamps and runs inside a foreground service, so countdowns and alerts stay drift-free in the background.</string>
+    <string name="faq_q5">Where is my data stored?</string>
+    <string name="faq_a5">100% locally on your device using Room and DataStore — zero accounts, zero tracking, and no internet connection required.</string>
+
+    <string name="about_tagline">Minimalist, zero-backend interval timer and workout routine builder.</string>
+    <string name="about_privacy_title">Local-First &amp; Offline</string>
+    <string name="about_privacy_body">All presets, routines, and preferences live privately on your device.</string>
+    <string name="about_tech_title">Built With</string>
+    <string name="about_tech_body">Kotlin, Jetpack Compose Material 3, Navigation 3, Room, DataStore, and synthesized PCM audio cues.</string>
+    <string name="about_open_github">Open GitHub Repository ↗</string>
 </resources>

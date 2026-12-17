@@ -122,11 +122,67 @@
     <string name="notification_channel_description">Muestra el conteo regresivo y controles mientras hay un entrenamiento activo.</string>
     <string name="notification_total_remaining">Total %1$s</string>
 
-    <!-- Grupos y Menú -->
-    <string name="groups_shell_title">Rutinas guardadas</string>
-    <string name="groups_shell_subtitle">Crea rutinas con ejercicios y bloques de tiempo independientes — disponible en el Hito 4.</string>
-    <string name="saved_groups_count">Grupos guardados: %1$d</string>
+    <!-- Biblioteca de Grupos y Editar Grupo -->
+    <string name="groups_search_cd">Buscar grupos</string>
+    <string name="groups_search_placeholder">Buscar grupos o ejercicios…</string>
+    <string name="groups_empty_title">Aún no hay grupos guardados</string>
+    <string name="groups_empty_subtitle">Combina varios ejercicios y bloques de tiempo independientes en rutinas reutilizables.</string>
+    <string name="groups_no_matches">Ningún grupo coincide con \"%1$s\".</string>
+    <string name="groups_card_meta_exercises">Rondas: %1$d • %2$d Ejercicios</string>
+    <string name="groups_card_meta_mixed">Rondas: %1$d • %2$d Ejercicios • %3$d Bloques</string>
+    <string name="groups_play_cd">Iniciar %1$s</string>
+    <string name="groups_more_cd">Más opciones</string>
+    <string name="groups_pin">Fijar en Acceso rápido</string>
+    <string name="groups_unpin">Quitar de Acceso rápido</string>
+    <string name="groups_copy_suffix">Copia</string>
+    <string name="groups_edit_cta">Editar grupo</string>
+    <string name="groups_delete_title">¿Eliminar grupo?</string>
+    <string name="groups_delete_message">\"%1$s\" se eliminará de forma permanente.</string>
 
+    <string name="edit_group_title">Editar grupo</string>
+    <string name="new_group_title">Nuevo grupo</string>
+    <string name="group_name_label">Nombre del grupo</string>
+    <string name="group_name_placeholder">ej. Full Body A</string>
+    <string name="rounds_title">Rondas</string>
+    <string name="rounds_subtitle">Repeticiones de toda la secuencia</string>
+    <string name="sequence_header">Secuencia (%1$d elementos)</string>
+    <string name="sequence_hint">Toca para editar • Usa flechas para ordenar</string>
+    <string name="sequence_empty_hint">Añade al menos un Ejercicio o Bloque de tiempo abajo para guardar el grupo.</string>
+    <string name="move_up_cd">Subir</string>
+    <string name="move_down_cd">Bajar</string>
+    <string name="remove_item_cd">Quitar %1$s</string>
+    <string name="add_exercise_cta">Añadir ejercicio</string>
+    <string name="add_time_block_cta">Bloque de tiempo</string>
+    <string name="chip_sets_count">Series: %1$d</string>
+    <string name="chip_work_duration">Trabajo: %1$s</string>
+    <string name="chip_rest_duration">Descanso: %1$s</string>
+    <string name="chip_prep_duration">Prep: %1$s</string>
+    <string name="chip_cooldown_duration">Enfr: %1$s</string>
+
+    <!-- Modales de Editar Ejercicio y Bloque de Tiempo -->
+    <string name="add_exercise_title">Añadir ejercicio</string>
+    <string name="edit_exercise_title">Editar ejercicio</string>
+    <string name="exercise_name_label">Nombre del ejercicio</string>
+    <string name="exercise_name_placeholder">ej. Sentadilla con barra</string>
+    <string name="import_saved_timer">Importar de temporizadores guardados</string>
+    <string name="add_time_block_title">Añadir bloque de tiempo</string>
+    <string name="edit_time_block_title">Editar bloque de tiempo</string>
+    <string name="time_block_subtitle">Transición o descanso independiente</string>
+    <string name="quick_presets">Preajustes rápidos</string>
+    <string name="preset_warmup_title">Calentamiento</string>
+    <string name="preset_warmup_name">Calentamiento general</string>
+    <string name="preset_hydration_title">Hidratación</string>
+    <string name="preset_hydration_name">Hidratación y equipo</string>
+    <string name="preset_mobility_title">Movilidad</string>
+    <string name="preset_mobility_name">Movilidad y estiramiento</string>
+    <string name="preset_transition_title">Transición</string>
+    <string name="preset_transition_name">Preparar equipo</string>
+    <string name="block_name_label">Nombre del bloque</string>
+    <string name="block_name_placeholder">ej. Hidratación y equipo</string>
+    <string name="duration_label">Duración</string>
+    <string name="single_block_subtitle">Bloque único</string>
+
+    <!-- Menú, Ajustes, Preguntas frecuentes y Acerca de -->
     <string name="menu_version_badge">v1.0.0 • Android</string>
     <string name="menu_settings_title">Ajustes</string>
     <string name="menu_settings_subtitle">Controles del reproductor, temas OLED y paletas, audio y reglas</string>
@@ -136,5 +192,61 @@
     <string name="menu_about_subtitle">Créditos, licencias open-source y repositorio en GitHub</string>
     <string name="menu_support_title">Invítame un café</string>
     <string name="menu_support_subtitle">¿Disfrutas tus entrenamientos? Apoya el desarrollo independiente.</string>
-    <string name="menu_support_action">Apoyar</string>
+    <string name="menu_support_action">Apoyar ↗</string>
+
+    <string name="settings_section_controls">Controles del reproductor</string>
+    <string name="settings_center_tap_title">Acción al tocar el centro</string>
+    <string name="settings_tap_pause">Pausar</string>
+    <string name="settings_tap_next">Siguiente</string>
+    <string name="settings_tap_restart">Reiniciar</string>
+    <string name="settings_tap_none">Nada</string>
+    <string name="settings_visible_buttons">Botones visibles de transporte</string>
+    <string name="settings_show_prev_next">Mostrar botones Anterior y Siguiente</string>
+    <string name="settings_show_stop">Mostrar botón Detener</string>
+    <string name="settings_show_restart">Mostrar botón Reiniciar</string>
+
+    <string name="settings_section_appearance">Apariencia y paletas de color</string>
+    <string name="settings_base_theme">Tema base</string>
+    <string name="settings_theme_oled">OLED</string>
+    <string name="settings_theme_dark">Oscuro</string>
+    <string name="settings_theme_light">Claro</string>
+    <string name="settings_theme_system">Sistema</string>
+    <string name="settings_accent_palette">Paleta de color de acento</string>
+    <string name="palette_mint_teal">Verde Menta</string>
+    <string name="palette_dynamic">Dinámico (Material You)</string>
+    <string name="palette_coral">Coral Eléctrico</string>
+    <string name="palette_cobalt">Azul Cobalto</string>
+    <string name="palette_amber">Ámbar Dorado</string>
+    <string name="palette_mono">Blanco Monocromo</string>
+
+    <string name="settings_section_sound">Sonido y vibración</string>
+    <string name="settings_countdown_beeps">Pitidos de cuenta regresiva 3-2-1</string>
+    <string name="settings_vibration">Vibración al cambiar de fase</string>
+    <string name="settings_sound_style">Estilo de sonido de alerta</string>
+    <string name="sound_crisp_bell">Campana nítida</string>
+    <string name="sound_soft_chime">Tono suave</string>
+    <string name="sound_digital_beep">Pitido digital</string>
+    <string name="sound_silent">Silencio</string>
+
+    <string name="settings_section_behavior">Comportamiento del entrenamiento</string>
+    <string name="settings_keep_screen_on">Mantener pantalla encendida al entrenar</string>
+    <string name="settings_skip_final_rest">Omitir descanso final de la última serie</string>
+
+    <string name="faq_q1">¿Qué diferencia hay entre un Temporizador y un Grupo?</string>
+    <string name="faq_a1">Un Temporizador ejecuta un solo ejercicio con Preparación opcional, series repetidas de Trabajo + Descanso y Enfriamiento opcional. Un Grupo encadena varios Ejercicios y Bloques de tiempo en secuencia durante 1 o más Rondas.</string>
+    <string name="faq_q2">¿Qué son los Bloques de tiempo independientes?</string>
+    <string name="faq_a2">Son segmentos de duración única (como calentamiento, hidratación, preparar equipo o movilidad) que puedes colocar antes, entre o después de los ejercicios dentro de un Grupo.</string>
+    <string name="faq_q3">¿Cómo funciona \"Omitir descanso final de la última serie\"?</string>
+    <string name="faq_a3">Al activarlo, la última serie de cada ejercicio omite su descanso posterior para pasar directo al Enfriamiento o al siguiente ejercicio del Grupo.</string>
+    <string name="faq_q4">¿El temporizador sigue siendo preciso si bloqueo la pantalla?</string>
+    <string name="faq_a4">Sí. Usa un reloj monotónico del sistema con marcas de tiempo exactas y corre dentro de un servicio en primer plano, por lo que no tiene desviación ni en segundo plano.</string>
+    <string name="faq_q5">¿Dónde se guardan mis datos?</string>
+    <string name="faq_a5">100% local en tu teléfono usando Room y DataStore: sin cuentas, sin rastreo y sin necesidad de internet.</string>
+
+    <string name="about_tagline">Temporizador de intervalos minimalista y constructor de rutinas sin servidor.</string>
+    <string name="about_privacy_title">Local-First y sin conexión</string>
+    <string name="about_privacy_body">Todos tus preajustes, rutinas y preferencias permanecen privados en tu dispositivo.</string>
+    <string name="about_tech_title">Tecnología</string>
+    <string name="about_tech_body">Kotlin, Jetpack Compose Material 3, Navigation 3, Room, DataStore y alertas de audio PCM sintetizadas.</string>
+    <string name="about_open_github">Abrir repositorio en GitHub ↗</string>
 </resources>

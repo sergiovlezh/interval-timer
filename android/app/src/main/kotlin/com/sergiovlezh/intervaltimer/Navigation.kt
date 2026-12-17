@@ -30,8 +30,13 @@ import androidx.navigation3.ui.NavDisplay
 import com.sergiovlezh.intervaltimer.domain.model.TimerSettings
 import com.sergiovlezh.intervaltimer.ui.active.ActiveTimerScreen
 import com.sergiovlezh.intervaltimer.ui.active.MiniPlayerBar
+import com.sergiovlezh.intervaltimer.ui.groups.EditGroupScreen
+import com.sergiovlezh.intervaltimer.ui.groups.EditGroupViewModel
 import com.sergiovlezh.intervaltimer.ui.groups.GroupsScreen
+import com.sergiovlezh.intervaltimer.ui.menu.AboutScreen
+import com.sergiovlezh.intervaltimer.ui.menu.FaqScreen
 import com.sergiovlezh.intervaltimer.ui.menu.MenuScreen
+import com.sergiovlezh.intervaltimer.ui.settings.SettingsScreen
 import com.sergiovlezh.intervaltimer.ui.timers.TimersScreen
 import com.sergiovlezh.intervaltimer.ui.timers.TimersViewModel
 
@@ -63,6 +68,12 @@ fun AppNavigation(
   fun navigateToActiveTimer() {
     if (backStack.lastOrNull() != ActiveTimerRoute) {
       backStack.add(ActiveTimerRoute)
+    }
+  }
+
+  fun pushRoute(route: AppRoute) {
+    if (backStack.lastOrNull() != route) {
+      backStack.add(route)
     }
   }
 
@@ -140,20 +151,74 @@ fun AppNavigation(
               viewModel = timersViewModel,
               sessionController = container.timerSessionController,
               onNavigateToActiveTimer = ::navigateToActiveTimer,
-              onEditGroup = { groupId ->
-                if (backStack.lastOrNull() != GroupsTab) {
-                  backStack.clear()
-                  backStack.add(TimersTab)
-                  backStack.add(GroupsTab)
+              onEditGroup = { groupId -> pushRoute(EditGroupRoute(groupId)) },
+            )
+          }
+          entry<GroupsTab> {
+            GroupsScreen(
+              groups = groups,
+              skipFinalRestOnLastSet = settings.skipFinalRestOnLastSet,
+              workoutRepository = container.workoutRepository,
+              sessionController = container.timerSessionController,
+              onNavigateToActiveTimer = ::navigateToActiveTimer,
+              onCreateGroup = { pushRoute(EditGroupRoute(null)) },
+              onEditGroup = { groupId -> pushRoute(EditGroupRoute(groupId)) },
+            )
+          }
+          entry<EditGroupRoute> { route ->
+            val editGroupViewModel: EditGroupViewModel = viewModel(
+              key = "edit_group_${route.groupId ?: "new"}",
+              factory = EditGroupViewModel.factory(
+                workoutRepository = container.workoutRepository,
+                settingsDataStore = container.settingsDataStore,
+              ),
+            )
+            EditGroupScreen(
+              groupId = route.groupId,
+              viewModel = editGroupViewModel,
+              onBack = {
+                if (backStack.size > 1) {
+                  backStack.removeLastOrNull()
                 }
               },
             )
           }
-          entry<GroupsTab> {
-            GroupsScreen(groups = groups)
-          }
           entry<MenuTab> {
-            MenuScreen()
+            MenuScreen(
+              onSettingsClick = { pushRoute(SettingsRoute) },
+              onFaqClick = { pushRoute(FaqRoute) },
+              onAboutClick = { pushRoute(AboutRoute) },
+            )
+          }
+          entry<SettingsRoute> {
+            SettingsScreen(
+              settings = settings,
+              settingsDataStore = container.settingsDataStore,
+              feedbackManager = container.timerFeedbackManager,
+              onBack = {
+                if (backStack.size > 1) {
+                  backStack.removeLastOrNull()
+                }
+              },
+            )
+          }
+          entry<FaqRoute> {
+            FaqScreen(
+              onBack = {
+                if (backStack.size > 1) {
+                  backStack.removeLastOrNull()
+                }
+              },
+            )
+          }
+          entry<AboutRoute> {
+            AboutScreen(
+              onBack = {
+                if (backStack.size > 1) {
+                  backStack.removeLastOrNull()
+                }
+              },
+            )
           }
           entry<ActiveTimerRoute> {
             ActiveTimerScreen(
