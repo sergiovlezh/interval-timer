@@ -24,13 +24,105 @@
     <string name="action_duplicate">Duplicar</string>
     <string name="action_back">Volver</string>
     <string name="action_new_group">Nuevo grupo</string>
+    <string name="action_pause">Pausar</string>
+    <string name="action_resume">Reanudar</string>
+    <string name="action_stop">Detener</string>
+    <string name="action_done">Listo</string>
+    <string name="action_ok">Aceptar</string>
 
-    <!-- Pantallas principales y menú -->
+    <!-- Constructor rápido de Timers -->
     <string name="quick_access">Acceso rápido</string>
-    <string name="timers_shell_title">Constructor rápido</string>
-    <string name="timers_shell_subtitle">Configura series, trabajo, descanso, preparación y enfriamiento — disponible en el Hito 3.</string>
-    <string name="saved_timers_count">Temporizadores guardados: %1$d</string>
+    <string name="timer_section_title">Temporizador</string>
+    <string name="quick_timer_default_name">Temporizador rápido</string>
+    <string name="sets_title">Series</string>
+    <string name="sets_subtitle">Ciclos de Trabajo + Descanso</string>
+    <string name="preparation_title">Preparación</string>
+    <string name="preparation_subtitle">Opcional • Una vez al inicio</string>
+    <string name="work_title">Tiempo por serie</string>
+    <string name="work_subtitle">Trabajo</string>
+    <string name="rest_title">Descanso</string>
+    <string name="rest_subtitle">Recuperación</string>
+    <string name="cool_down_title">Enfriamiento</string>
+    <string name="cool_down_subtitle">Opcional • Una vez al final</string>
+    <string name="add_cool_down_cta">Añadir enfriamiento (Opcional • Al final)</string>
+    <string name="add_preparation_cta">Añadir preparación (Opcional • Al inicio)</string>
+    <string name="start_with_duration">Iniciar • %1$s</string>
+    <string name="save_timer_cd">Guardar temporizador</string>
+    <string name="delete_timer_cd">Eliminar temporizador seleccionado</string>
+    <string name="deselect_item_cd">Deseleccionar %1$s</string>
 
+    <!-- Vista previa de grupo seleccionado en Temporizadores -->
+    <string name="round_singular">%1$d Ronda</string>
+    <string name="round_plural">%1$d Rondas</string>
+    <string name="group_summary_counts_exercises">%1$d Ejercicios</string>
+    <string name="group_summary_counts_mixed">%1$d Ejercicios + %2$d Bloques</string>
+    <string name="group_summary_total">Total: %1$s</string>
+    <string name="group_more_items">+ %1$d elementos más…</string>
+    <string name="group_item_sets_summary">%1$d Series • %2$s / %3$s</string>
+
+    <!-- Modal Guardar Temporizador y Teclado de Duración -->
+    <string name="save_timer_title">Guardar temporizador</string>
+    <string name="save_timer_summary">%1$d Series • %2$s Trabajo / %3$s Descanso</string>
+    <string name="timer_name_label">Nombre del temporizador</string>
+    <string name="timer_name_placeholder">ej. Swings con pesa rusa</string>
+    <string name="pin_to_quick_access">Fijar en Acceso rápido</string>
+    <string name="duration_keypad_title">Definir duración</string>
+    <string name="duration_keypad_hint">Ingresa MM:SS</string>
+    <string name="duration_keypad_backspace_cd">Borrar</string>
+
+    <!-- Modal de conflicto de sesión activa -->
+    <string name="replace_timer_title">¿Reemplazar temporizador activo?</string>
+    <string name="replace_timer_message">\"%1$s\" está activo ahora mismo. Si inicias uno nuevo se detendrá.</string>
+    <string name="replace_timer_confirm">Reemplazar e iniciar</string>
+
+    <!-- Reproductor Activo, Mini-Reproductor, Cola y Modales -->
+    <string name="status_paused">EN PAUSA</string>
+    <string name="mini_player_phase_set">%1$s • Serie %2$d/%3$d</string>
+    <string name="mini_player_expand_cd">Expandir temporizador</string>
+    <string name="active_round_subtitle">%1$s • Ronda %2$d de %3$d</string>
+    <string name="active_set_subtitle">Serie %1$d de %2$d</string>
+    <string name="active_standalone_block">Bloque independiente</string>
+    <string name="active_tap_hint_pause">Toca el centro para Pausar / Reanudar</string>
+    <string name="active_tap_hint_next">Toca el centro para Siguiente intervalo</string>
+    <string name="active_tap_hint_restart">Toca el centro para Reiniciar intervalo</string>
+    <string name="active_up_next">Siguiente: %1$s • %2$s</string>
+    <string name="active_final_interval">Último intervalo</string>
+    <string name="active_minimize_cd">Minimizar temporizador</string>
+    <string name="active_prev_cd">Intervalo anterior</string>
+    <string name="active_next_cd">Siguiente intervalo</string>
+    <string name="active_restart_cd">Reiniciar intervalo</string>
+    <string name="active_queue_cd">Abrir cola de rutina</string>
+
+    <string name="queue_title_suffix">%1$s — Cola</string>
+    <string name="queue_round_badge">Ronda %1$d/%2$d</string>
+    <string name="queue_active_now">En curso</string>
+    <string name="queue_standalone_block">Bloque independiente • %1$s</string>
+    <string name="queue_close_cd">Cerrar cola</string>
+
+    <string name="exit_timer_title">¿Salir del temporizador?</string>
+    <string name="exit_timer_message">Se perderá el progreso de tu entrenamiento actual si sales ahora.</string>
+    <string name="exit_timer_keep_going">Seguir</string>
+    <string name="exit_timer_confirm">Salir</string>
+
+    <!-- Entrenamiento completado -->
+    <string name="workout_complete_title">Entrenamiento completado</string>
+    <string name="workout_complete_subtitle_group">%1$s • %2$s</string>
+    <string name="workout_complete_total_time">Tiempo total</string>
+    <string name="workout_complete_items">Elementos</string>
+    <string name="workout_complete_sets">Series</string>
+    <string name="workout_complete_work_time">Tiempo de trabajo</string>
+    <string name="workout_complete_rest_time">Descanso y recuperación</string>
+    <string name="workout_complete_prep_time">Preparación</string>
+    <string name="workout_complete_cooldown_time">Enfriamiento</string>
+    <string name="workout_complete_blocks_time">Bloques de tiempo</string>
+    <string name="workout_repeat">Repetir entrenamiento</string>
+
+    <!-- Notificación en primer plano -->
+    <string name="notification_channel_name">Temporizador de intervalos activo</string>
+    <string name="notification_channel_description">Muestra el conteo regresivo y controles mientras hay un entrenamiento activo.</string>
+    <string name="notification_total_remaining">Total %1$s</string>
+
+    <!-- Grupos y Menú -->
     <string name="groups_shell_title">Rutinas guardadas</string>
     <string name="groups_shell_subtitle">Crea rutinas con ejercicios y bloques de tiempo independientes — disponible en el Hito 4.</string>
     <string name="saved_groups_count">Grupos guardados: %1$d</string>

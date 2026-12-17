@@ -24,13 +24,105 @@
     <string name="action_duplicate">Duplicate</string>
     <string name="action_back">Back</string>
     <string name="action_new_group">New Group</string>
+    <string name="action_pause">Pause</string>
+    <string name="action_resume">Resume</string>
+    <string name="action_stop">Stop</string>
+    <string name="action_done">Done</string>
+    <string name="action_ok">OK</string>
 
-    <!-- Top-Level Screens & Hub -->
+    <!-- Timers Quick Builder -->
     <string name="quick_access">Quick Access</string>
-    <string name="timers_shell_title">Quick Timer Builder</string>
-    <string name="timers_shell_subtitle">Configure sets, work, rest, preparation, and cool down — coming in Milestone 3.</string>
-    <string name="saved_timers_count">Saved timers: %1$d</string>
+    <string name="timer_section_title">Timer</string>
+    <string name="quick_timer_default_name">Quick Timer</string>
+    <string name="sets_title">Sets</string>
+    <string name="sets_subtitle">Work + Rest cycles</string>
+    <string name="preparation_title">Preparation</string>
+    <string name="preparation_subtitle">Optional • Once at start</string>
+    <string name="work_title">Time per Set</string>
+    <string name="work_subtitle">Work</string>
+    <string name="rest_title">Rest</string>
+    <string name="rest_subtitle">Recovery</string>
+    <string name="cool_down_title">Cool Down</string>
+    <string name="cool_down_subtitle">Optional • Once at end</string>
+    <string name="add_cool_down_cta">Add Cool Down (Optional • Once at end)</string>
+    <string name="add_preparation_cta">Add Preparation (Optional • Once at start)</string>
+    <string name="start_with_duration">Start • %1$s</string>
+    <string name="save_timer_cd">Save timer</string>
+    <string name="delete_timer_cd">Delete selected timer</string>
+    <string name="deselect_item_cd">Deselect %1$s</string>
 
+    <!-- Selected Group Preview on Timers Tab -->
+    <string name="round_singular">%1$d Round</string>
+    <string name="round_plural">%1$d Rounds</string>
+    <string name="group_summary_counts_exercises">%1$d Exercises</string>
+    <string name="group_summary_counts_mixed">%1$d Exercises + %2$d Blocks</string>
+    <string name="group_summary_total">Total: %1$s</string>
+    <string name="group_more_items">+ %1$d more items…</string>
+    <string name="group_item_sets_summary">%1$d Sets • %2$s / %3$s</string>
+
+    <!-- Save Timer Modal & Duration Keypad -->
+    <string name="save_timer_title">Save Timer</string>
+    <string name="save_timer_summary">%1$d Sets • %2$s Work / %3$s Rest</string>
+    <string name="timer_name_label">Timer Name</string>
+    <string name="timer_name_placeholder">e.g. Kettlebell Swings</string>
+    <string name="pin_to_quick_access">Pin to Quick Access</string>
+    <string name="duration_keypad_title">Set Duration</string>
+    <string name="duration_keypad_hint">Enter MM:SS</string>
+    <string name="duration_keypad_backspace_cd">Backspace</string>
+
+    <!-- Active Session Conflict Modal -->
+    <string name="replace_timer_title">Replace Active Timer?</string>
+    <string name="replace_timer_message">\"%1$s\" is currently active. Starting a new timer will stop it.</string>
+    <string name="replace_timer_confirm">Replace &amp; Start</string>
+
+    <!-- Active Running Timer, Mini-Player, Queue & Modals -->
+    <string name="status_paused">PAUSED</string>
+    <string name="mini_player_phase_set">%1$s • Set %2$d/%3$d</string>
+    <string name="mini_player_expand_cd">Expand active timer</string>
+    <string name="active_round_subtitle">%1$s • Round %2$d of %3$d</string>
+    <string name="active_set_subtitle">Set %1$d of %2$d</string>
+    <string name="active_standalone_block">Standalone Time Block</string>
+    <string name="active_tap_hint_pause">Tap center to Pause / Resume</string>
+    <string name="active_tap_hint_next">Tap center for Next Interval</string>
+    <string name="active_tap_hint_restart">Tap center to Restart Interval</string>
+    <string name="active_up_next">Next: %1$s • %2$s</string>
+    <string name="active_final_interval">Final Interval</string>
+    <string name="active_minimize_cd">Minimize timer</string>
+    <string name="active_prev_cd">Previous interval</string>
+    <string name="active_next_cd">Next interval</string>
+    <string name="active_restart_cd">Restart interval</string>
+    <string name="active_queue_cd">Open routine queue</string>
+
+    <string name="queue_title_suffix">%1$s — Queue</string>
+    <string name="queue_round_badge">Round %1$d/%2$d</string>
+    <string name="queue_active_now">Active Now</string>
+    <string name="queue_standalone_block">Standalone Block • %1$s</string>
+    <string name="queue_close_cd">Close queue</string>
+
+    <string name="exit_timer_title">Exit Active Timer?</string>
+    <string name="exit_timer_message">Your current workout progress will be lost if you exit now.</string>
+    <string name="exit_timer_keep_going">Keep Going</string>
+    <string name="exit_timer_confirm">Exit</string>
+
+    <!-- Workout Complete -->
+    <string name="workout_complete_title">Workout Complete</string>
+    <string name="workout_complete_subtitle_group">%1$s • %2$s</string>
+    <string name="workout_complete_total_time">Total Time</string>
+    <string name="workout_complete_items">Items</string>
+    <string name="workout_complete_sets">Sets</string>
+    <string name="workout_complete_work_time">Work Time</string>
+    <string name="workout_complete_rest_time">Rest &amp; Recovery</string>
+    <string name="workout_complete_prep_time">Preparation</string>
+    <string name="workout_complete_cooldown_time">Cool Down</string>
+    <string name="workout_complete_blocks_time">Time Blocks</string>
+    <string name="workout_repeat">Repeat Workout</string>
+
+    <!-- Foreground Notification -->
+    <string name="notification_channel_name">Active Interval Timer</string>
+    <string name="notification_channel_description">Shows live countdown and controls while an interval timer is active.</string>
+    <string name="notification_total_remaining">Total %1$s</string>
+
+    <!-- Groups & Menu Hub -->
     <string name="groups_shell_title">Saved Routines</string>
     <string name="groups_shell_subtitle">Build multi-exercise routines with standalone time blocks — coming in Milestone 4.</string>
     <string name="saved_groups_count">Saved groups: %1$d</string>

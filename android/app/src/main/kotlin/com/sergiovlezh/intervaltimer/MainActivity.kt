@@ -1,5 +1,6 @@
 package com.sergiovlezh.intervaltimer
 
+import android.content.Intent
 import android.graphics.Color
 import android.os.Bundle
 import androidx.activity.ComponentActivity
@@ -8,15 +9,22 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.setValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.sergiovlezh.intervaltimer.domain.model.TimerSettings
+import com.sergiovlezh.intervaltimer.service.TimerForegroundService
 import com.sergiovlezh.intervaltimer.ui.theme.IntervalTimerTheme
 import com.sergiovlezh.intervaltimer.ui.theme.resolveDarkTheme
 
 class MainActivity : ComponentActivity() {
+
+  private var openActiveTimerSignal by mutableIntStateOf(0)
+
   override fun onCreate(savedInstanceState: Bundle?) {
     super.onCreate(savedInstanceState)
     val container = (application as IntervalTimerApplication).container
+    handleLaunchIntent(intent)
 
     setContent {
       val settings by container.settingsDataStore.settings
@@ -36,8 +44,23 @@ class MainActivity : ComponentActivity() {
         baseTheme = settings.baseTheme,
         accentPalette = settings.accentPalette,
       ) {
-        AppNavigation(container = container)
+        AppNavigation(
+          container = container,
+          openActiveTimerSignal = openActiveTimerSignal,
+        )
       }
+    }
+  }
+
+  override fun onNewIntent(intent: Intent) {
+    super.onNewIntent(intent)
+    setIntent(intent)
+    handleLaunchIntent(intent)
+  }
+
+  private fun handleLaunchIntent(intent: Intent?) {
+    if (intent?.getBooleanExtra(TimerForegroundService.EXTRA_OPEN_ACTIVE_TIMER, false) == true) {
+      openActiveTimerSignal += 1
     }
   }
 }

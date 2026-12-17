@@ -2,6 +2,7 @@ package com.sergiovlezh.intervaltimer
 
 import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
@@ -16,17 +17,23 @@ import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation3.runtime.entryProvider
 import androidx.navigation3.runtime.rememberNavBackStack
 import androidx.navigation3.ui.NavDisplay
+import com.sergiovlezh.intervaltimer.domain.model.TimerSettings
+import com.sergiovlezh.intervaltimer.ui.active.ActiveTimerScreen
+import com.sergiovlezh.intervaltimer.ui.active.MiniPlayerBar
 import com.sergiovlezh.intervaltimer.ui.groups.GroupsScreen
 import com.sergiovlezh.intervaltimer.ui.menu.MenuScreen
 import com.sergiovlezh.intervaltimer.ui.timers.TimersScreen
+import com.sergiovlezh.intervaltimer.ui.timers.TimersViewModel
 
 private data class TopLevelDestination(
   val route: AppRoute,
@@ -41,12 +48,29 @@ private val topLevelDestinations = listOf(
 )
 
 @Composable
-fun AppNavigation(container: AppContainer) {
+fun AppNavigation(
+  container: AppContainer,
+  openActiveTimerSignal: Int = 0,
+) {
   val backStack = rememberNavBackStack(TimersTab)
-  val savedTimers by container.workoutRepository.savedTimers
-    .collectAsStateWithLifecycle(initialValue = emptyList())
   val groups by container.workoutRepository.groups
     .collectAsStateWithLifecycle(initialValue = emptyList())
+  val settings by container.settingsDataStore.settings
+    .collectAsStateWithLifecycle(initialValue = TimerSettings())
+  val timerState by container.timerSessionController.state
+    .collectAsStateWithLifecycle()
+
+  fun navigateToActiveTimer() {
+    if (backStack.lastOrNull() != ActiveTimerRoute) {
+      backStack.add(ActiveTimerRoute)
+    }
+  }
+
+  LaunchedEffect(openActiveTimerSignal) {
+    if (openActiveTimerSignal > 0 && container.timerSessionController.state.value.isActive) {
+      navigateToActiveTimer()
+    }
+  }
 
   val currentRoute = backStack.lastOrNull()
   val showBottomBar = topLevelDestinations.any { it.route == currentRoute }
@@ -55,33 +79,42 @@ fun AppNavigation(container: AppContainer) {
     containerColor = MaterialTheme.colorScheme.background,
     bottomBar = {
       if (showBottomBar) {
-        NavigationBar(
-          containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
-        ) {
-          topLevelDestinations.forEach { destination ->
-            val selected = currentRoute == destination.route
-            val label = stringResource(destination.labelRes)
-            NavigationBarItem(
-              selected = selected,
-              onClick = {
-                if (currentRoute != destination.route) {
-                  backStack.clear()
-                  backStack.add(TimersTab)
-                  if (destination.route != TimersTab) {
-                    backStack.add(destination.route)
-                  }
-                }
-              },
-              icon = { Icon(destination.icon, contentDescription = label) },
-              label = { Text(label) },
-              colors = NavigationBarItemDefaults.colors(
-                selectedIconColor = MaterialTheme.colorScheme.onPrimaryContainer,
-                selectedTextColor = MaterialTheme.colorScheme.onSurface,
-                indicatorColor = MaterialTheme.colorScheme.primaryContainer,
-                unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant,
-              ),
+        Column {
+          if (timerState.isActive) {
+            MiniPlayerBar(
+              state = timerState,
+              onTogglePauseResume = container.timerSessionController::togglePauseResume,
+              onExpand = ::navigateToActiveTimer,
             )
+          }
+          NavigationBar(
+            containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+          ) {
+            topLevelDestinations.forEach { destination ->
+              val selected = currentRoute == destination.route
+              val label = stringResource(destination.labelRes)
+              NavigationBarItem(
+                selected = selected,
+                onClick = {
+                  if (currentRoute != destination.route) {
+                    backStack.clear()
+                    backStack.add(TimersTab)
+                    if (destination.route != TimersTab) {
+                      backStack.add(destination.route)
+                    }
+                  }
+                },
+                icon = { Icon(destination.icon, contentDescription = label) },
+                label = { Text(label) },
+                colors = NavigationBarItemDefaults.colors(
+                  selectedIconColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                  selectedTextColor = MaterialTheme.colorScheme.onSurface,
+                  indicatorColor = MaterialTheme.colorScheme.primaryContainer,
+                  unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                  unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                ),
+              )
+            }
           }
         }
       }
@@ -97,9 +130,23 @@ fun AppNavigation(container: AppContainer) {
         onBack = { backStack.removeLastOrNull() },
         entryProvider = entryProvider {
           entry<TimersTab> {
+            val timersViewModel: TimersViewModel = viewModel(
+              factory = TimersViewModel.factory(
+                workoutRepository = container.workoutRepository,
+                settingsDataStore = container.settingsDataStore,
+              )
+            )
             TimersScreen(
-              savedTimers = savedTimers,
-              groups = groups,
+              viewModel = timersViewModel,
+              sessionController = container.timerSessionController,
+              onNavigateToActiveTimer = ::navigateToActiveTimer,
+              onEditGroup = { groupId ->
+                if (backStack.lastOrNull() != GroupsTab) {
+                  backStack.clear()
+                  backStack.add(TimersTab)
+                  backStack.add(GroupsTab)
+                }
+              },
             )
           }
           entry<GroupsTab> {
@@ -107,6 +154,23 @@ fun AppNavigation(container: AppContainer) {
           }
           entry<MenuTab> {
             MenuScreen()
+          }
+          entry<ActiveTimerRoute> {
+            ActiveTimerScreen(
+              sessionController = container.timerSessionController,
+              settings = settings,
+              groups = groups,
+              onMinimize = {
+                if (backStack.size > 1) {
+                  backStack.removeLastOrNull()
+                }
+              },
+              onExitedOrDone = {
+                while (backStack.lastOrNull() == ActiveTimerRoute && backStack.size > 1) {
+                  backStack.removeLastOrNull()
+                }
+              },
+            )
           }
         },
       )

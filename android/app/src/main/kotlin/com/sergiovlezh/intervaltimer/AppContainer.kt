@@ -9,8 +9,10 @@ import com.sergiovlezh.intervaltimer.data.repository.RoomWorkoutRepository
 import com.sergiovlezh.intervaltimer.data.repository.WorkoutRepository
 import com.sergiovlezh.intervaltimer.domain.engine.ActiveTimerEngine
 import com.sergiovlezh.intervaltimer.domain.engine.SystemMonotonicClock
+import com.sergiovlezh.intervaltimer.service.TimerFeedbackManager
+import com.sergiovlezh.intervaltimer.service.TimerSessionController
 
-/** Manual DI container holding application-scoped storage and timer engine instances. */
+/** Manual DI container holding application-scoped storage, timer engine, and session controller. */
 class AppContainer(context: Context) {
   private val appContext = context.applicationContext
 
@@ -28,4 +30,13 @@ class AppContainer(context: Context) {
   )
 
   val timerEngine: ActiveTimerEngine = ActiveTimerEngine(SystemMonotonicClock)
+
+  val timerFeedbackManager: TimerFeedbackManager = TimerFeedbackManager(appContext)
+
+  val timerSessionController: TimerSessionController = TimerSessionController(
+    context = appContext,
+    engine = timerEngine,
+    settingsDataStore = settingsDataStore,
+    feedbackManager = timerFeedbackManager,
+  )
 }
