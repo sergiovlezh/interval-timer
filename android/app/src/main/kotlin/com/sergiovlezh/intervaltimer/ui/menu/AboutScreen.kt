@@ -40,6 +40,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import com.sergiovlezh.intervaltimer.BuildConfig
 import com.sergiovlezh.intervaltimer.R
 import com.sergiovlezh.intervaltimer.ui.theme.IntervalTimerTheme
 
@@ -116,7 +117,7 @@ fun AboutScreen(
               style = MaterialTheme.typography.titleLarge,
             )
             Text(
-              text = stringResource(R.string.menu_version_badge),
+              text = stringResource(R.string.menu_version_badge, BuildConfig.VERSION_NAME),
               style = MaterialTheme.typography.labelMedium,
               color = MaterialTheme.colorScheme.primary,
             )

@@ -167,7 +167,7 @@
     <string name="single_block_subtitle">Single block</string>
 
     <!-- Menu Hub, Settings, FAQ & About -->
-    <string name="menu_version_badge">v1.0.0 • Android</string>
+    <string name="menu_version_badge">v%1$s • Android</string>
     <string name="menu_settings_title">Settings</string>
     <string name="menu_settings_subtitle">Player controls, OLED &amp; color themes, audio, workout rules</string>
     <string name="menu_faq_title">FAQ &amp; How It Works</string>
