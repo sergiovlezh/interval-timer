@@ -54,14 +54,15 @@
     <string name="timer_updated_snackbar">\"%1$s\" actualizado</string>
     <string name="deselect_item_cd">Deseleccionar %1$s</string>
 
-    <!-- Modal Guardar Temporizador y Teclado de Duración -->
+    <!-- Modal Guardar Temporizador y Selector de Duración -->
     <string name="save_timer_title">Guardar temporizador</string>
     <string name="save_timer_summary">%1$d Series • %2$s Trabajo / %3$s Descanso</string>
     <string name="timer_name_label">Nombre del temporizador</string>
     <string name="timer_name_placeholder">ej. Swings con pesa rusa</string>
-    <string name="duration_keypad_title">Definir duración</string>
-    <string name="duration_keypad_hint">Ingresa MM:SS</string>
-    <string name="duration_keypad_backspace_cd">Borrar</string>
+    <string name="duration_picker_minutes">Minutos</string>
+    <string name="duration_picker_seconds">Segundos</string>
+    <string name="duration_picker_hint">Desliza o toca para escribir</string>
+    <string name="duration_picker_min_error">Mínimo %1$s</string>
 
     <!-- Reproductor Activo, Cola y Modales -->
     <string name="status_paused">EN PAUSA</string>

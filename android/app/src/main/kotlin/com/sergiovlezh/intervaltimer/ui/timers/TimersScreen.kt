@@ -84,7 +84,7 @@ import com.sergiovlezh.intervaltimer.domain.engine.formatDurationSeconds
 import com.sergiovlezh.intervaltimer.domain.model.ExerciseTimer
 import com.sergiovlezh.intervaltimer.domain.model.ExpandedWorkout
 import com.sergiovlezh.intervaltimer.service.TimerSessionController
-import com.sergiovlezh.intervaltimer.ui.components.DurationKeypadDialog
+import com.sergiovlezh.intervaltimer.ui.components.DurationPickerDialog
 import com.sergiovlezh.intervaltimer.ui.theme.IntervalTimerTheme
 import com.sergiovlezh.intervaltimer.ui.theme.IntervalTimerThemeTokens
 
@@ -192,7 +192,7 @@ fun TimersScreen(
       DurationField.REST -> Triple(R.string.rest_title, uiState.restSeconds, 0)
       DurationField.COOL_DOWN -> Triple(R.string.cool_down_title, uiState.coolDownSeconds, 0)
     }
-    DurationKeypadDialog(
+    DurationPickerDialog(
       title = stringResource(titleRes),
       initialSeconds = initialSec,
       minSeconds = minSec,

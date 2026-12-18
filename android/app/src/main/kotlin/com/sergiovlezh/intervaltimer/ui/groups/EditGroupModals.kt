@@ -55,11 +55,12 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.sergiovlezh.intervaltimer.R
+import com.sergiovlezh.intervaltimer.domain.engine.MAX_DURATION_SECONDS
 import com.sergiovlezh.intervaltimer.domain.engine.WorkoutExpander
 import com.sergiovlezh.intervaltimer.domain.engine.formatDurationSeconds
 import com.sergiovlezh.intervaltimer.domain.model.ExerciseTimer
 import com.sergiovlezh.intervaltimer.domain.model.TimeBlock
-import com.sergiovlezh.intervaltimer.ui.components.DurationKeypadDialog
+import com.sergiovlezh.intervaltimer.ui.components.DurationPickerDialog
 import com.sergiovlezh.intervaltimer.ui.theme.IntervalTimerThemeTokens
 
 private enum class ExerciseDurationField {
@@ -253,7 +254,7 @@ fun EditExerciseDialog(
           title = stringResource(R.string.work_subtitle),
           durationSeconds = workSeconds,
           onDecrease = { workSeconds = (workSeconds - 5).coerceAtLeast(1) },
-          onIncrease = { workSeconds = (workSeconds + 5).coerceAtMost(5999) },
+          onIncrease = { workSeconds = (workSeconds + 5).coerceAtMost(MAX_DURATION_SECONDS) },
           onDurationClick = { editingField = ExerciseDurationField.WORK },
         )
 
@@ -263,7 +264,7 @@ fun EditExerciseDialog(
           title = stringResource(R.string.rest_title),
           durationSeconds = restSeconds,
           onDecrease = { restSeconds = (restSeconds - 5).coerceAtLeast(0) },
-          onIncrease = { restSeconds = (restSeconds + 5).coerceAtMost(5999) },
+          onIncrease = { restSeconds = (restSeconds + 5).coerceAtMost(MAX_DURATION_SECONDS) },
           onDurationClick = { editingField = ExerciseDurationField.REST },
         )
 
@@ -332,7 +333,7 @@ fun EditExerciseDialog(
       ExerciseDurationField.REST -> Triple(R.string.rest_title, restSeconds, 0)
       ExerciseDurationField.COOL_DOWN -> Triple(R.string.cool_down_title, coolDownSeconds, 0)
     }
-    DurationKeypadDialog(
+    DurationPickerDialog(
       title = stringResource(titleRes),
       initialSeconds = initialSec,
       minSeconds = minSec,
@@ -553,7 +554,7 @@ fun AddTimeBlockDialog(
             SmallCircleStepper(
               icon = Icons.Rounded.Add,
               contentDescription = stringResource(R.string.duration_label),
-              onClick = { durationSeconds = (durationSeconds + 15).coerceAtMost(5999) },
+              onClick = { durationSeconds = (durationSeconds + 15).coerceAtMost(MAX_DURATION_SECONDS) },
             )
           }
         }
@@ -592,7 +593,7 @@ fun AddTimeBlockDialog(
   }
 
   if (showKeypad) {
-    DurationKeypadDialog(
+    DurationPickerDialog(
       title = stringResource(R.string.duration_label),
       initialSeconds = durationSeconds,
       minSeconds = 1,
