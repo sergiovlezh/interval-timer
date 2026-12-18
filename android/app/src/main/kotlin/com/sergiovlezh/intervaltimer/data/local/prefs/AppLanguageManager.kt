@@ -1,9 +1,7 @@
 package com.sergiovlezh.intervaltimer.data.local.prefs
 
-import android.app.Activity
 import android.app.LocaleManager
 import android.content.Context
-import android.content.ContextWrapper
 import android.content.SharedPreferences
 import android.content.res.Configuration
 import android.os.Build
@@ -12,6 +10,9 @@ import com.sergiovlezh.intervaltimer.R
 import com.sergiovlezh.intervaltimer.domain.model.AppLanguageOption
 import com.sergiovlezh.intervaltimer.domain.model.AppLanguageResolver
 import java.util.Locale
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import org.xmlpull.v1.XmlPullParser
 
 /**
@@ -23,6 +24,9 @@ object AppLanguageManager {
   private const val KEY_LANGUAGE_TAG = "language_tag"
   private const val ANDROID_NAMESPACE = "http://schemas.android.com/apk/res/android"
   private val DEFAULT_TAGS = listOf("en", "es")
+
+  private val _languageChangeVersion = MutableStateFlow(0)
+  val languageChangeVersion: StateFlow<Int> = _languageChangeVersion.asStateFlow()
 
   /** Parses supported BCP-47 tags from `R.xml.locales_config`. */
   fun getSupportedLanguageTags(context: Context): List<String> {
@@ -84,8 +88,8 @@ object AppLanguageManager {
           putString(KEY_LANGUAGE_TAG, targetTag)
         }
       }.apply()
-      context.findActivity()?.recreate()
     }
+    _languageChangeVersion.value += 1
   }
 
   /** Wraps [base] with the stored locale configuration on API < 33; returns [base] on API 33+. */
@@ -109,10 +113,4 @@ object AppLanguageManager {
 
   private fun prefs(context: Context): SharedPreferences =
     context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
-
-  private tailrec fun Context.findActivity(): Activity? = when (this) {
-    is Activity -> this
-    is ContextWrapper -> baseContext.findActivity()
-    else -> null
-  }
 }

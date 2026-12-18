@@ -65,6 +65,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.sergiovlezh.intervaltimer.R
 import com.sergiovlezh.intervaltimer.data.local.prefs.AppLanguageManager
 import com.sergiovlezh.intervaltimer.data.local.prefs.SettingsDataStore
@@ -92,8 +93,9 @@ fun SettingsScreen(
   val scope = rememberCoroutineScope()
   val context = LocalContext.current
   val configuration = LocalConfiguration.current
+  val languageVersion by AppLanguageManager.languageChangeVersion.collectAsStateWithLifecycle()
   val languageOptions = remember(context) { AppLanguageManager.getAvailableOptions(context) }
-  val selectedLanguageTag = remember(context, configuration) {
+  val selectedLanguageTag = remember(context, configuration, languageVersion) {
     AppLanguageManager.getSelectedLanguageTag(context)
   }
 
