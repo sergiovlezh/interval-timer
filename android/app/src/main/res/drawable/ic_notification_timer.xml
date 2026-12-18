@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <!-- Stopwatch ring -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:fillType="evenOdd"
+        android:pathData="M12,5.00 A8.50,8.50 0 1,0 12,22.00 A8.50,8.50 0 1,0 12,5.00 Z M12,6.50 A7.00,7.00 0 1,1 12,20.50 A7.00,7.00 0 1,1 12,6.50 Z" />
+    <!-- Top crown cap -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M10.15,2.00 H13.85 A0.45,0.45 0 0,1 14.30,2.45 V3.55 A0.45,0.45 0 0,1 13.85,4.00 H10.15 A0.45,0.45 0 0,1 9.70,3.55 V2.45 A0.45,0.45 0 0,1 10.15,2.00 Z" />
+    <!-- Top crown stem -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M10.80,3.80 H13.20 V5.50 H10.80 Z" />
+    <!-- Side pusher button -->
+    <group
+        android:pivotX="12"
+        android:pivotY="13.5"
+        android:rotation="45">
+        <path
+            android:fillColor="#FFFFFF"
+            android:pathData="M11.10,3.10 H12.90 A0.45,0.45 0 0,1 13.35,3.55 V5.60 H10.65 V3.55 A0.45,0.45 0 0,1 11.10,3.10 Z" />
+    </group>
+    <!-- Play triangle -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M9.65,11.14 A0.80,0.80 0 0,1 10.85,10.44 L14.95,12.81 A0.80,0.80 0 0,1 14.95,14.19 L10.85,16.56 A0.80,0.80 0 0,1 9.65,15.86 Z" />
+</vector>
