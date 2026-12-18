@@ -1,27 +1,68 @@
-# Interval Timer
+<div align="center">
+  <img src="android/app/src/main/res/mipmap-xxxhdpi/ic_launcher.png" alt="Interval Timer app icon" width="96" height="96" />
+  <h1>Interval Timer</h1>
+  <p>Minimalist, high-contrast interval timer and workout routine builder powered by a single cross-platform specification — zero backend, zero accounts, 100% local-first.</p>
+</div>
 
-Minimalist interval timer and workout routine builder designed around a shared cross-platform specification — zero backend, 100% local-first.
+---
+
+## Overview
+
+**Interval Timer** is designed for gym floors, outdoor sprints, and focused home workouts where instant legibility and reliable timing matter most. Built around a shared domain specification ([`spec/rules.md`](spec/rules.md)), JSON Schema ([`spec/routine.schema.json`](spec/routine.schema.json)), and cross-platform test vectors ([`spec/test-vectors.json`](spec/test-vectors.json)), it delivers consistent interval expansion, monotonic drift-free timing, and offline-first persistence across platforms.
+
+## Features
+
+- **Quick Builder & 5-Part Exercise Timers:** Configure optional Preparation, Sets, Work, Rest, and optional Cool Down durations via ergonomic `+/-` steppers or an `MM:SS` keypad dialog, with optional skip-final-rest behavior on the last set.
+- **Groups & Multi-Round Routines:** Build named sequences combining Exercise Timers and Standalone Time Blocks (e.g., warm-up, hydration, setup, or mobility), repeat them across multiple rounds, pin favorite routines to quick-access chips, and inspect or jump steps in the live **Routine Queue** drawer.
+- **Drift-Free Background Timing:** Uses timestamp-driven monotonic clocks (`SystemClock.elapsedRealtime()` on Android) paired with a Foreground Service notification (`Pause`/`Resume` and `Stop` actions) so active sessions stay accurate with the screen locked or in the background.
+- **OLED Material Design 3 UI:**
+  - **Base Themes:** OLED Black (`#000000`), Dark Gray, Light, and System-matched themes.
+  - **Accent Palettes:** Mint Teal (`#00D2B8`), Dynamic Color (Material You), Electric Coral, Cobalt Blue, Amber Gold, and Monochrome White, paired with distinct semantic phase colors for Preparation, Work, Rest, Cool Down, and Time Blocks.
+  - **Customizable Player & Feedback:** Configurable center-tap action (`Pause/Resume`, `Next Interval`, `Restart Interval`, or `None`), toggleable transport controls, keep-screen-on, countdown beeps, haptic vibration, and alert sound profiles (`Crisp Bell`, `Soft Chime`, `Digital Beep`, `Silent`).
+- **Local-First & Bilingual:** Offline Room + DataStore Preferences storage on Android with full **English** and **Spanish** (`en` / `es`) localization.
+
+## Platforms
+
+| Platform | Tech Stack | Status | Notes |
+| --- | --- | --- | --- |
+| **Android** (`android/`) | Kotlin, Jetpack Compose, Material 3, Room, DataStore | Active (`v1.0.0`) | `minSdk 26`, adaptive + monochrome launcher icons |
+| **Web** (`web/`) | Static PWA (React + TypeScript) | Planned | See [`web/README.md`](web/README.md) |
+| **iOS** (`ios/`) | Native Swift + SwiftUI | Planned | Follows shared [`spec/`](spec/rules.md) |
 
 ## Repository Structure
 
 ```text
 interval-timer/
-├── spec/                     # Single source of truth across platforms
-│   ├── rules.md              # Interval expansion, state machine & clock rules
-│   ├── routine.schema.json   # Shared JSON Schema for timers & groups
-│   └── test-vectors.json     # Cross-platform test cases
+├── spec/                          # Single source of truth across platforms
+│   ├── rules.md                   # Interval expansion, state machine & clock rules
+│   ├── routine.schema.json        # Shared JSON Schema for timers & groups
+│   └── test-vectors.json          # Cross-platform test cases
 ├── docs/
-│   └── google-stitch-prompts.md  # Material Design 3 / OLED UI prompts
-├── android/                  # Native Android app (Kotlin + Jetpack Compose M3)
-├── web/                      # Static frontend PWA (planned: React + TypeScript)
-└── ios/                      # Native iOS app (planned: Swift + SwiftUI)
+│   ├── google-stitch-prompts.md   # Material Design 3 / OLED UI prompts
+│   └── stitch/                    # Design system (DESIGN.md), components & screen references
+├── android/                       # Native Android app (Kotlin + Jetpack Compose M3)
+├── web/                           # Static frontend PWA (planned: React + TypeScript)
+└── ios/                           # Native iOS app (planned: Swift + SwiftUI)
 ```
+
+## Getting Started (Android)
+
+### Prerequisites
+- **Android Studio** (or Android SDK with `compileSdk 37` / Build Tools + **JDK 17**)
+
+### Build & Test
+1. Open the `android/` folder directly in **Android Studio**, or build from the command line:
+   ```bash
+   cd android
+   ./gradlew :app:assembleDebug
+   ```
+2. Run the unit tests:
+   ```bash
+   cd android
+   ./gradlew :app:testDebugUnitTest
+   ```
 
 ## Versioning Convention
 
 - **`MAJOR.MINOR.x`** tracks shared product capabilities defined in `spec/` (kept aligned across platforms on feature releases).
 - **`x.x.PATCH`** tracks platform-specific fixes independently (`android-v1.0.1`, `web-v1.0.0`, `ios-v1.0.0`).
-
-## Getting Started (Android)
-
-Open the `android/` folder directly in **Android Studio** (local or via Remote Development / SSH into WSL2).
