@@ -174,9 +174,6 @@
     <string name="menu_faq_subtitle">Learn about interval sets, routines, and standalone time blocks</string>
     <string name="menu_about_title">About &amp; Source Code</string>
     <string name="menu_about_subtitle">App credits, open-source licenses, and GitHub repository</string>
-    <string name="menu_support_title">Buy Me a Coffee</string>
-    <string name="menu_support_subtitle">Enjoying your workouts? Support independent development.</string>
-    <string name="menu_support_action">Support ↗</string>
 
     <string name="settings_section_controls">Active Player Controls</string>
     <string name="settings_center_tap_title">Center Ring Tap Action</string>

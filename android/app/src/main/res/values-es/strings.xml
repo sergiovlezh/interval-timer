@@ -174,9 +174,6 @@
     <string name="menu_faq_subtitle">Cómo funcionan las series, rutinas y bloques de tiempo</string>
     <string name="menu_about_title">Acerca de y código fuente</string>
     <string name="menu_about_subtitle">Créditos, licencias open-source y repositorio en GitHub</string>
-    <string name="menu_support_title">Invítame un café</string>
-    <string name="menu_support_subtitle">¿Disfrutas tus entrenamientos? Apoya el desarrollo independiente.</string>
-    <string name="menu_support_action">Apoyar ↗</string>
 
     <string name="settings_section_controls">Controles del reproductor</string>
     <string name="settings_center_tap_title">Acción al tocar el centro</string>
