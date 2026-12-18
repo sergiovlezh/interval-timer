@@ -8,6 +8,7 @@ import android.app.Service
 import android.content.Context
 import android.content.Intent
 import android.content.pm.ServiceInfo
+import android.content.res.Configuration
 import android.os.Build
 import android.os.IBinder
 import androidx.core.app.NotificationCompat
@@ -16,6 +17,7 @@ import androidx.core.content.ContextCompat
 import com.sergiovlezh.intervaltimer.IntervalTimerApplication
 import com.sergiovlezh.intervaltimer.MainActivity
 import com.sergiovlezh.intervaltimer.R
+import com.sergiovlezh.intervaltimer.data.local.prefs.AppLanguageManager
 import com.sergiovlezh.intervaltimer.domain.engine.ActiveTimerState
 import com.sergiovlezh.intervaltimer.domain.engine.TimerStatus
 import com.sergiovlezh.intervaltimer.domain.engine.formatDurationSeconds
@@ -60,9 +62,22 @@ class TimerForegroundService : Service() {
       return START_NOT_STICKY
     }
 
+    createNotificationChannel()
     startInForeground(buildNotification(current))
     observeState()
     return START_STICKY
+  }
+
+  override fun onConfigurationChanged(newConfig: Configuration) {
+    super.onConfigurationChanged(newConfig)
+    createNotificationChannel()
+    val current = controller.state.value
+    if (current.isActive) {
+      getSystemService(NotificationManager::class.java)?.notify(
+        NOTIFICATION_ID,
+        buildNotification(current),
+      )
+    }
   }
 
   override fun onDestroy() {
@@ -109,22 +124,25 @@ class TimerForegroundService : Service() {
     stopSelf()
   }
 
+  private fun localizedContext(): Context = AppLanguageManager.wrapContext(this)
+
   private fun buildNotification(state: ActiveTimerState): Notification {
+    val ctx = localizedContext()
     val step = state.currentStep
     val phaseLabel = when (step?.phase) {
-      IntervalPhase.PREP -> getString(R.string.phase_preparation)
-      IntervalPhase.WORK -> getString(R.string.phase_work)
-      IntervalPhase.REST -> getString(R.string.phase_rest)
-      IntervalPhase.COOL_DOWN -> getString(R.string.phase_cool_down)
-      IntervalPhase.BLOCK -> getString(R.string.phase_time_block)
-      null -> getString(R.string.app_name)
+      IntervalPhase.PREP -> ctx.getString(R.string.phase_preparation)
+      IntervalPhase.WORK -> ctx.getString(R.string.phase_work)
+      IntervalPhase.REST -> ctx.getString(R.string.phase_rest)
+      IntervalPhase.COOL_DOWN -> ctx.getString(R.string.phase_cool_down)
+      IntervalPhase.BLOCK -> ctx.getString(R.string.phase_time_block)
+      null -> ctx.getString(R.string.app_name)
     }
     val exerciseTitle = step?.label?.takeIf { it.isNotBlank() }
       ?: state.workout?.title?.takeIf { it.isNotBlank() }
-      ?: getString(R.string.app_name)
+      ?: ctx.getString(R.string.app_name)
 
     val titlePrefix = if (state.status == TimerStatus.PAUSED) {
-      "${getString(R.string.status_paused)} • $phaseLabel"
+      "${ctx.getString(R.string.status_paused)} • $phaseLabel"
     } else {
       phaseLabel
     }
@@ -132,7 +150,7 @@ class TimerForegroundService : Service() {
 
     val stepRemaining = formatDurationSeconds(state.displayStepSeconds)
     val totalRemaining = formatDurationSeconds(state.displayTotalRemainingSeconds)
-    val contentText = "$stepRemaining • ${getString(R.string.notification_total_remaining, totalRemaining)}"
+    val contentText = "$stepRemaining • ${ctx.getString(R.string.notification_total_remaining, totalRemaining)}"
 
     val openAppIntent = PendingIntent.getActivity(
       this,
@@ -145,9 +163,9 @@ class TimerForegroundService : Service() {
     )
 
     val toggleActionLabel = if (state.status == TimerStatus.PAUSED) {
-      getString(R.string.action_resume)
+      ctx.getString(R.string.action_resume)
     } else {
-      getString(R.string.action_pause)
+      ctx.getString(R.string.action_pause)
     }
     val toggleIntent = PendingIntent.getService(
       this,
@@ -173,17 +191,18 @@ class TimerForegroundService : Service() {
       .setSilent(true)
       .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
       .addAction(0, toggleActionLabel, toggleIntent)
-      .addAction(0, getString(R.string.action_stop), stopIntent)
+      .addAction(0, ctx.getString(R.string.action_stop), stopIntent)
       .build()
   }
 
   private fun createNotificationChannel() {
+    val ctx = localizedContext()
     val channel = NotificationChannel(
       CHANNEL_ID,
-      getString(R.string.notification_channel_name),
+      ctx.getString(R.string.notification_channel_name),
       NotificationManager.IMPORTANCE_LOW,
     ).apply {
-      description = getString(R.string.notification_channel_description)
+      description = ctx.getString(R.string.notification_channel_description)
       setShowBadge(false)
       setSound(null, null)
     }

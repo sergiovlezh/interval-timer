@@ -1,5 +1,6 @@
 package com.sergiovlezh.intervaltimer
 
+import android.content.Context
 import android.content.Intent
 import android.graphics.Color
 import android.os.Bundle
@@ -12,6 +13,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.sergiovlezh.intervaltimer.data.local.prefs.AppLanguageManager
 import com.sergiovlezh.intervaltimer.domain.model.TimerSettings
 import com.sergiovlezh.intervaltimer.service.TimerForegroundService
 import com.sergiovlezh.intervaltimer.ui.theme.IntervalTimerTheme
@@ -20,6 +22,10 @@ import com.sergiovlezh.intervaltimer.ui.theme.resolveDarkTheme
 class MainActivity : ComponentActivity() {
 
   private var openActiveTimerSignal by mutableIntStateOf(0)
+
+  override fun attachBaseContext(newBase: Context) {
+    super.attachBaseContext(AppLanguageManager.wrapContext(newBase))
+  }
 
   override fun onCreate(savedInstanceState: Bundle?) {
     super.onCreate(savedInstanceState)
