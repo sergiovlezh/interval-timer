@@ -169,7 +169,7 @@
     <!-- Menú, Ajustes, Preguntas frecuentes y Acerca de -->
     <string name="menu_version_badge">v%1$s • Android</string>
     <string name="menu_settings_title">Ajustes</string>
-    <string name="menu_settings_subtitle">Controles del reproductor, temas OLED y paletas, audio y reglas</string>
+    <string name="menu_settings_subtitle">Controles del reproductor, tema, audio, reglas e idioma</string>
     <string name="menu_faq_title">Preguntas frecuentes</string>
     <string name="menu_faq_subtitle">Cómo funcionan las series, rutinas y bloques de tiempo</string>
     <string name="menu_about_title">Acerca de y código fuente</string>
@@ -213,6 +213,11 @@
     <string name="settings_section_behavior">Comportamiento del entrenamiento</string>
     <string name="settings_keep_screen_on">Mantener pantalla encendida al entrenar</string>
     <string name="settings_skip_final_rest">Omitir descanso final de la última serie</string>
+
+    <string name="settings_section_general">General</string>
+    <string name="settings_language_title">Idioma</string>
+    <string name="settings_language_dialog_title">Idioma de la app</string>
+    <string name="settings_language_system">Predeterminado del sistema</string>
 
     <string name="faq_q1">¿Qué diferencia hay entre un Temporizador y una Rutina?</string>
     <string name="faq_a1">Un Temporizador ejecuta un solo ejercicio con Preparación opcional, series repetidas de Trabajo + Descanso y Enfriamiento opcional. Una Rutina encadena varios Ejercicios y Bloques de tiempo en secuencia durante 1 o más Rondas.</string>
