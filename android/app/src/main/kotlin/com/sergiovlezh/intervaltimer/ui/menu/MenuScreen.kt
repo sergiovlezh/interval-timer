@@ -14,7 +14,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.HelpOutline
 import androidx.compose.material.icons.rounded.ChevronRight
-import androidx.compose.material.icons.rounded.Code
 import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material.icons.rounded.Timer
 import androidx.compose.material3.Card
@@ -68,6 +67,7 @@ fun MenuScreen(
       verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
       Card(
+        onClick = onAboutClick,
         modifier = Modifier.fillMaxWidth(),
         shape = MaterialTheme.shapes.large,
         colors = CardDefaults.cardColors(
@@ -75,7 +75,9 @@ fun MenuScreen(
         ),
       ) {
         Row(
-          modifier = Modifier.padding(16.dp),
+          modifier = Modifier
+            .fillMaxWidth()
+            .padding(16.dp),
           horizontalArrangement = Arrangement.spacedBy(16.dp),
           verticalAlignment = Alignment.CenterVertically,
         ) {
@@ -89,7 +91,10 @@ fun MenuScreen(
               Icon(Icons.Rounded.Timer, contentDescription = null)
             }
           }
-          Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+          Column(
+            modifier = Modifier.weight(1f),
+            verticalArrangement = Arrangement.spacedBy(2.dp),
+          ) {
             Text(
               text = stringResource(R.string.app_name),
               style = MaterialTheme.typography.titleLarge,
@@ -100,6 +105,11 @@ fun MenuScreen(
               color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
           }
+          Icon(
+            imageVector = Icons.Rounded.ChevronRight,
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+          )
         }
       }
 
@@ -119,15 +129,6 @@ fun MenuScreen(
         title = stringResource(R.string.menu_faq_title),
         subtitle = stringResource(R.string.menu_faq_subtitle),
         onClick = onFaqClick,
-      )
-
-      MenuHubCard(
-        icon = Icons.Rounded.Code,
-        iconContainer = MaterialTheme.colorScheme.surfaceContainerHigh,
-        iconTint = MaterialTheme.colorScheme.onSurface,
-        title = stringResource(R.string.menu_about_title),
-        subtitle = stringResource(R.string.menu_about_subtitle),
-        onClick = onAboutClick,
       )
     }
   }

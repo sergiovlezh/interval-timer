@@ -173,7 +173,6 @@
     <string name="menu_faq_title">FAQ &amp; How It Works</string>
     <string name="menu_faq_subtitle">Learn about interval sets, routines, and standalone time blocks</string>
     <string name="menu_about_title">About &amp; Source Code</string>
-    <string name="menu_about_subtitle">App credits, open-source licenses, and GitHub repository</string>
 
     <string name="settings_section_controls">Active Player Controls</string>
     <string name="settings_center_tap_title">Center Ring Tap Action</string>
