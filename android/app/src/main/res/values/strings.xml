@@ -169,14 +169,10 @@
     <!-- Menu Hub, Settings, FAQ & About -->
     <string name="menu_version_badge">v%1$s • Android</string>
     <string name="menu_settings_title">Settings</string>
-    <string name="menu_settings_subtitle">Player controls, OLED &amp; color themes, audio, workout rules</string>
+    <string name="menu_settings_subtitle">Player controls, theme, audio, workout rules, language</string>
     <string name="menu_faq_title">FAQ &amp; How It Works</string>
     <string name="menu_faq_subtitle">Learn about interval sets, routines, and standalone time blocks</string>
     <string name="menu_about_title">About &amp; Source Code</string>
-    <string name="menu_about_subtitle">App credits, open-source licenses, and GitHub repository</string>
-    <string name="menu_support_title">Buy Me a Coffee</string>
-    <string name="menu_support_subtitle">Enjoying your workouts? Support independent development.</string>
-    <string name="menu_support_action">Support ↗</string>
 
     <string name="settings_section_controls">Active Player Controls</string>
     <string name="settings_center_tap_title">Center Ring Tap Action</string>
@@ -213,6 +209,11 @@
     <string name="settings_section_behavior">Workout Behavior</string>
     <string name="settings_keep_screen_on">Keep Screen On During Active Timer</string>
     <string name="settings_skip_final_rest">Skip Final Rest on Last Set</string>
+
+    <string name="settings_section_general">General</string>
+    <string name="settings_language_title">Language</string>
+    <string name="settings_language_dialog_title">App Language</string>
+    <string name="settings_language_system">System default</string>
 
     <string name="faq_q1">What is the difference between a Timer and a Routine?</string>
     <string name="faq_a1">A Timer runs a single exercise with an optional Preparation, repeated Work + Rest sets, and an optional Cool Down. A Routine chains multiple Exercises and Standalone Time Blocks in sequence across 1 or more Rounds.</string>

@@ -16,12 +16,17 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material.icons.rounded.ChevronRight
+import androidx.compose.material.icons.rounded.Language
 import androidx.compose.material.icons.rounded.Palette
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -31,30 +36,43 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.sergiovlezh.intervaltimer.R
+import com.sergiovlezh.intervaltimer.data.local.prefs.AppLanguageManager
 import com.sergiovlezh.intervaltimer.data.local.prefs.SettingsDataStore
 import com.sergiovlezh.intervaltimer.domain.model.AccentPalette
 import com.sergiovlezh.intervaltimer.domain.model.AlertSoundStyle
+import com.sergiovlezh.intervaltimer.domain.model.AppLanguageOption
+import com.sergiovlezh.intervaltimer.domain.model.AppLanguageResolver
 import com.sergiovlezh.intervaltimer.domain.model.BaseTheme
 import com.sergiovlezh.intervaltimer.domain.model.CenterTapAction
 import com.sergiovlezh.intervaltimer.domain.model.IntervalPhase
@@ -73,9 +91,18 @@ fun SettingsScreen(
   modifier: Modifier = Modifier,
 ) {
   val scope = rememberCoroutineScope()
+  val context = LocalContext.current
+  val configuration = LocalConfiguration.current
+  val languageVersion by AppLanguageManager.languageChangeVersion.collectAsStateWithLifecycle()
+  val languageOptions = remember(context) { AppLanguageManager.getAvailableOptions(context) }
+  val selectedLanguageTag = remember(context, configuration, languageVersion) {
+    AppLanguageManager.getSelectedLanguageTag(context)
+  }
 
   SettingsContent(
     settings = settings,
+    languageOptions = languageOptions,
+    selectedLanguageTag = selectedLanguageTag,
     onBack = onBack,
     onCenterTapActionChange = { action ->
       scope.launch { settingsDataStore.setCenterTapAction(action) }
@@ -111,6 +138,9 @@ fun SettingsScreen(
     onSkipFinalRestChange = { enabled ->
       scope.launch { settingsDataStore.setSkipFinalRestOnLastSet(enabled) }
     },
+    onLanguageTagChange = { tag ->
+      AppLanguageManager.setLanguageTag(context, tag)
+    },
     modifier = modifier,
   )
 }
@@ -119,6 +149,8 @@ fun SettingsScreen(
 @Composable
 internal fun SettingsContent(
   settings: TimerSettings,
+  languageOptions: List<AppLanguageOption>,
+  selectedLanguageTag: String?,
   onBack: () -> Unit,
   onCenterTapActionChange: (CenterTapAction) -> Unit,
   onShowPrevNextChange: (Boolean) -> Unit,
@@ -131,8 +163,17 @@ internal fun SettingsContent(
   onAlertSoundStyleChange: (AlertSoundStyle) -> Unit,
   onKeepScreenOnChange: (Boolean) -> Unit,
   onSkipFinalRestChange: (Boolean) -> Unit,
+  onLanguageTagChange: (String?) -> Unit,
   modifier: Modifier = Modifier,
 ) {
+  var showLanguageDialog by remember { mutableStateOf(false) }
+  val activeLanguageLabel = if (selectedLanguageTag == null) {
+    stringResource(R.string.settings_language_system)
+  } else {
+    languageOptions.firstOrNull { it.languageTag == selectedLanguageTag }?.nativeLabel
+      ?: AppLanguageResolver.nativeDisplayName(selectedLanguageTag)
+  }
+
   Scaffold(
     modifier = modifier.fillMaxSize(),
     containerColor = MaterialTheme.colorScheme.background,
@@ -377,8 +418,117 @@ internal fun SettingsContent(
           onCheckedChange = onSkipFinalRestChange,
         )
       }
+
+      // Section 5: General
+      SettingsSectionCard(title = stringResource(R.string.settings_section_general)) {
+        Row(
+          modifier = Modifier
+            .fillMaxWidth()
+            .clickable { showLanguageDialog = true }
+            .padding(vertical = 4.dp),
+          horizontalArrangement = Arrangement.spacedBy(12.dp),
+          verticalAlignment = Alignment.CenterVertically,
+        ) {
+          Icon(
+            imageVector = Icons.Rounded.Language,
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+          )
+          Column(
+            modifier = Modifier.weight(1f),
+            verticalArrangement = Arrangement.spacedBy(2.dp),
+          ) {
+            Text(
+              text = stringResource(R.string.settings_language_title),
+              style = MaterialTheme.typography.bodyMedium,
+              color = MaterialTheme.colorScheme.onSurface,
+            )
+            Text(
+              text = activeLanguageLabel,
+              style = MaterialTheme.typography.bodySmall,
+              color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+          }
+          Icon(
+            imageVector = Icons.Rounded.ChevronRight,
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+          )
+        }
+      }
     }
   }
+
+  if (showLanguageDialog) {
+    LanguagePickerDialog(
+      options = languageOptions,
+      selectedTag = selectedLanguageTag,
+      onSelect = { tag ->
+        showLanguageDialog = false
+        onLanguageTagChange(tag)
+      },
+      onDismiss = { showLanguageDialog = false },
+    )
+  }
+}
+
+@Composable
+private fun LanguagePickerDialog(
+  options: List<AppLanguageOption>,
+  selectedTag: String?,
+  onSelect: (String?) -> Unit,
+  onDismiss: () -> Unit,
+) {
+  AlertDialog(
+    onDismissRequest = onDismiss,
+    title = {
+      Text(text = stringResource(R.string.settings_language_dialog_title))
+    },
+    text = {
+      Column(
+        modifier = Modifier
+          .fillMaxWidth()
+          .verticalScroll(rememberScrollState())
+          .selectableGroup(),
+      ) {
+        options.forEach { option ->
+          val selected = option.languageTag == selectedTag
+          val label = if (option.isSystem) {
+            stringResource(R.string.settings_language_system)
+          } else {
+            option.nativeLabel
+          }
+          Row(
+            modifier = Modifier
+              .fillMaxWidth()
+              .selectable(
+                selected = selected,
+                role = Role.RadioButton,
+                onClick = { onSelect(option.languageTag) },
+              )
+              .padding(vertical = 10.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+          ) {
+            RadioButton(
+              selected = selected,
+              onClick = null,
+            )
+            Text(
+              text = label,
+              style = MaterialTheme.typography.bodyLarge,
+              color = MaterialTheme.colorScheme.onSurface,
+            )
+          }
+        }
+      }
+    },
+    confirmButton = {
+      TextButton(onClick = onDismiss) {
+        Text(text = stringResource(R.string.action_cancel))
+      }
+    },
+  )
 }
 
 @Composable
@@ -442,6 +592,8 @@ private fun SettingsContentPreview() {
   IntervalTimerTheme {
     SettingsContent(
       settings = TimerSettings(),
+      languageOptions = AppLanguageResolver.buildOptions(listOf("en", "es")),
+      selectedLanguageTag = null,
       onBack = {},
       onCenterTapActionChange = {},
       onShowPrevNextChange = {},
@@ -454,6 +606,7 @@ private fun SettingsContentPreview() {
       onAlertSoundStyleChange = {},
       onKeepScreenOnChange = {},
       onSkipFinalRestChange = {},
+      onLanguageTagChange = {},
     )
   }
 }

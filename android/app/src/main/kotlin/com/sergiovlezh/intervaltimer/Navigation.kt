@@ -26,7 +26,6 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation3.runtime.entryProvider
 import androidx.navigation3.runtime.rememberNavBackStack
 import androidx.navigation3.ui.NavDisplay
-import com.sergiovlezh.intervaltimer.domain.model.TimerSettings
 import com.sergiovlezh.intervaltimer.ui.active.ActiveTimerScreen
 import com.sergiovlezh.intervaltimer.ui.groups.EditGroupScreen
 import com.sergiovlezh.intervaltimer.ui.groups.EditGroupViewModel
@@ -58,8 +57,7 @@ fun AppNavigation(
   val backStack = rememberNavBackStack(TimersTab)
   val groups by container.workoutRepository.groups
     .collectAsStateWithLifecycle(initialValue = emptyList())
-  val settings by container.settingsDataStore.settings
-    .collectAsStateWithLifecycle(initialValue = TimerSettings())
+  val settings by container.settingsState.collectAsStateWithLifecycle()
 
   fun navigateToActiveTimer() {
     if (backStack.lastOrNull() != ActiveTimerRoute) {

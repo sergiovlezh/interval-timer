@@ -1,7 +1,5 @@
 package com.sergiovlezh.intervaltimer.ui.menu
 
-import android.content.Intent
-import android.net.Uri
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -16,8 +14,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.HelpOutline
 import androidx.compose.material.icons.rounded.ChevronRight
-import androidx.compose.material.icons.rounded.Code
-import androidx.compose.material.icons.rounded.LocalCafe
 import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material.icons.rounded.Timer
 import androidx.compose.material3.Card
@@ -34,16 +30,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.sergiovlezh.intervaltimer.BuildConfig
 import com.sergiovlezh.intervaltimer.R
 import com.sergiovlezh.intervaltimer.ui.theme.IntervalTimerTheme
-import com.sergiovlezh.intervaltimer.ui.theme.IntervalTimerThemeTokens
-
-private const val SUPPORT_URL = "https://buymeacoffee.com"
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -53,9 +45,6 @@ fun MenuScreen(
   onAboutClick: () -> Unit = {},
   modifier: Modifier = Modifier,
 ) {
-  val phaseColors = IntervalTimerThemeTokens.phaseColors
-  val context = LocalContext.current
-
   Column(modifier = modifier.fillMaxSize()) {
     TopAppBar(
       title = {
@@ -78,6 +67,7 @@ fun MenuScreen(
       verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
       Card(
+        onClick = onAboutClick,
         modifier = Modifier.fillMaxWidth(),
         shape = MaterialTheme.shapes.large,
         colors = CardDefaults.cardColors(
@@ -85,7 +75,9 @@ fun MenuScreen(
         ),
       ) {
         Row(
-          modifier = Modifier.padding(16.dp),
+          modifier = Modifier
+            .fillMaxWidth()
+            .padding(16.dp),
           horizontalArrangement = Arrangement.spacedBy(16.dp),
           verticalAlignment = Alignment.CenterVertically,
         ) {
@@ -99,7 +91,10 @@ fun MenuScreen(
               Icon(Icons.Rounded.Timer, contentDescription = null)
             }
           }
-          Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+          Column(
+            modifier = Modifier.weight(1f),
+            verticalArrangement = Arrangement.spacedBy(2.dp),
+          ) {
             Text(
               text = stringResource(R.string.app_name),
               style = MaterialTheme.typography.titleLarge,
@@ -110,6 +105,11 @@ fun MenuScreen(
               color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
           }
+          Icon(
+            imageVector = Icons.Rounded.ChevronRight,
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+          )
         }
       }
 
@@ -130,71 +130,6 @@ fun MenuScreen(
         subtitle = stringResource(R.string.menu_faq_subtitle),
         onClick = onFaqClick,
       )
-
-      MenuHubCard(
-        icon = Icons.Rounded.Code,
-        iconContainer = MaterialTheme.colorScheme.surfaceContainerHigh,
-        iconTint = MaterialTheme.colorScheme.onSurface,
-        title = stringResource(R.string.menu_about_title),
-        subtitle = stringResource(R.string.menu_about_subtitle),
-        onClick = onAboutClick,
-      )
-
-      Card(
-        onClick = {
-          runCatching {
-            context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(SUPPORT_URL)))
-          }
-        },
-        modifier = Modifier.fillMaxWidth(),
-        shape = MaterialTheme.shapes.large,
-        colors = CardDefaults.cardColors(
-          containerColor = phaseColors.preparationContainer,
-        ),
-      ) {
-        Row(
-          modifier = Modifier.padding(16.dp),
-          horizontalArrangement = Arrangement.spacedBy(12.dp),
-          verticalAlignment = Alignment.CenterVertically,
-        ) {
-          Surface(
-            modifier = Modifier.size(44.dp),
-            shape = CircleShape,
-            color = phaseColors.preparation,
-            contentColor = phaseColors.onPreparation,
-          ) {
-            Box(contentAlignment = Alignment.Center) {
-              Icon(Icons.Rounded.LocalCafe, contentDescription = null)
-            }
-          }
-          Column(
-            modifier = Modifier.weight(1f),
-            verticalArrangement = Arrangement.spacedBy(2.dp),
-          ) {
-            Text(
-              text = stringResource(R.string.menu_support_title),
-              style = MaterialTheme.typography.titleMedium,
-              color = phaseColors.onPreparationContainer,
-            )
-            Text(
-              text = stringResource(R.string.menu_support_subtitle),
-              style = MaterialTheme.typography.bodyMedium,
-              color = phaseColors.onPreparationContainer.copy(alpha = 0.85f),
-            )
-          }
-          Surface(
-            shape = CircleShape,
-            color = phaseColors.preparation,
-          ) {
-            Text(
-              text = stringResource(R.string.menu_support_action),
-              modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
-              style = MaterialTheme.typography.labelLarge,
-              color = phaseColors.onPreparation,
-            )
-          }
-        }
-      }
     }
   }
 }
