@@ -4,6 +4,7 @@ import android.app.LocaleManager
 import android.content.Context
 import android.content.SharedPreferences
 import android.content.res.Configuration
+import android.content.res.Resources
 import android.os.Build
 import android.os.LocaleList
 import com.sergiovlezh.intervaltimer.R
@@ -27,6 +28,12 @@ object AppLanguageManager {
 
   private val _languageChangeVersion = MutableStateFlow(0)
   val languageChangeVersion: StateFlow<Int> = _languageChangeVersion.asStateFlow()
+
+  @Volatile
+  private var hasPendingSystemCommit: Boolean = false
+
+  @Volatile
+  private var pendingLanguageTag: String? = null
 
   /** Parses supported BCP-47 tags from `R.xml.locales_config`. */
   fun getSupportedLanguageTags(context: Context): List<String> {
@@ -55,6 +62,9 @@ object AppLanguageManager {
 
   /** Returns the currently active language tag, or `null` when following the system language. */
   fun getSelectedLanguageTag(context: Context): String? {
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU && hasPendingSystemCommit) {
+      return pendingLanguageTag
+    }
     val supported = getSupportedLanguageTags(context)
     val rawTag = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
       val locales = context.getSystemService(LocaleManager::class.java)?.applicationLocales
@@ -65,7 +75,7 @@ object AppLanguageManager {
     return AppLanguageResolver.matchSupportedTag(rawTag, supported)
   }
 
-  /** Applies [languageTag] (`null` = System) and updates the active UI/system locale. */
+  /** Applies [languageTag] (`null` = System) and updates the active UI locale in-place. */
   fun setLanguageTag(context: Context, languageTag: String?) {
     val targetTag = AppLanguageResolver.matchSupportedTag(
       requestedTag = languageTag,
@@ -74,12 +84,10 @@ object AppLanguageManager {
     if (getSelectedLanguageTag(context) == targetTag) return
 
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-      val localeManager = context.getSystemService(LocaleManager::class.java) ?: return
-      localeManager.applicationLocales = if (targetTag == null) {
-        LocaleList.getEmptyLocaleList()
-      } else {
-        LocaleList.forLanguageTags(targetTag)
-      }
+      // Defer LocaleManager.applicationLocales write until onStop() so Android's first-time
+      // per-app override does not force an immediate foreground Activity recreation black flash.
+      pendingLanguageTag = targetTag
+      hasPendingSystemCommit = true
     } else {
       prefs(context).edit().apply {
         if (targetTag == null) {
@@ -92,22 +100,61 @@ object AppLanguageManager {
     _languageChangeVersion.value += 1
   }
 
-  /** Wraps [base] with the stored locale configuration on API < 33; returns [base] on API 33+. */
+  /** Syncs any pending Android 13+ app-locale change to [LocaleManager] when leaving foreground. */
+  fun commitPendingSystemLocale(context: Context) {
+    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU || !hasPendingSystemCommit) return
+
+    val targetTag = pendingLanguageTag
+    hasPendingSystemCommit = false
+    pendingLanguageTag = null
+
+    val localeManager = context.getSystemService(LocaleManager::class.java) ?: return
+    val currentLocales = localeManager.applicationLocales
+    val rawCurrent = if (currentLocales.isEmpty) null else currentLocales[0]?.toLanguageTag()
+    val normalizedCurrent = AppLanguageResolver.matchSupportedTag(
+      requestedTag = rawCurrent,
+      supportedTags = getSupportedLanguageTags(context),
+    )
+    if (normalizedCurrent != targetTag) {
+      localeManager.applicationLocales = if (targetTag == null) {
+        LocaleList.getEmptyLocaleList()
+      } else {
+        LocaleList.forLanguageTags(targetTag)
+      }
+    }
+    _languageChangeVersion.value += 1
+  }
+
+  /** Wraps [base] with the active locale configuration without restarting the Activity. */
   fun wrapContext(base: Context): Context {
-    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-      return base
+    val localesToApply: LocaleList = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+      if (!hasPendingSystemCommit) {
+        return base
+      }
+      val tag = pendingLanguageTag
+      if (tag.isNullOrBlank()) {
+        Resources.getSystem().configuration.locales
+      } else {
+        LocaleList.forLanguageTags(tag)
+      }
+    } else {
+      val rawTag = prefs(base).getString(KEY_LANGUAGE_TAG, null)
+      if (rawTag.isNullOrBlank()) {
+        Resources.getSystem().configuration.locales
+      } else {
+        val locale = Locale.forLanguageTag(rawTag)
+        if (locale.language.isBlank()) {
+          return base
+        }
+        LocaleList(locale)
+      }
     }
-    val rawTag = prefs(base).getString(KEY_LANGUAGE_TAG, null)
-    if (rawTag.isNullOrBlank()) {
-      return base
-    }
-    val locale = Locale.forLanguageTag(rawTag)
-    if (locale.language.isBlank()) {
-      return base
-    }
+
     val config = Configuration(base.resources.configuration)
-    config.setLocale(locale)
-    config.setLocales(LocaleList(locale))
+    if (!localesToApply.isEmpty) {
+      config.setLocale(localesToApply[0])
+    }
+    config.setLocales(localesToApply)
     return base.createConfigurationContext(config)
   }
 
