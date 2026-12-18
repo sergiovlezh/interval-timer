@@ -9,12 +9,20 @@ import com.sergiovlezh.intervaltimer.data.repository.RoomWorkoutRepository
 import com.sergiovlezh.intervaltimer.data.repository.WorkoutRepository
 import com.sergiovlezh.intervaltimer.domain.engine.ActiveTimerEngine
 import com.sergiovlezh.intervaltimer.domain.engine.SystemMonotonicClock
+import com.sergiovlezh.intervaltimer.domain.model.TimerSettings
 import com.sergiovlezh.intervaltimer.service.TimerFeedbackManager
 import com.sergiovlezh.intervaltimer.service.TimerSessionController
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.stateIn
 
 /** Manual DI container holding application-scoped storage, timer engine, and session controller. */
 class AppContainer(context: Context) {
   private val appContext = context.applicationContext
+  private val appScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
 
   private val database: IntervalTimerDatabase = Room.databaseBuilder(
     appContext,
@@ -23,6 +31,12 @@ class AppContainer(context: Context) {
   ).addMigrations(IntervalTimerDatabase.MIGRATION_1_2).build()
 
   val settingsDataStore: SettingsDataStore = SettingsDataStore(appContext.intervalTimerDataStore)
+
+  val settingsState: StateFlow<TimerSettings> = settingsDataStore.settings.stateIn(
+    scope = appScope,
+    started = SharingStarted.Eagerly,
+    initialValue = TimerSettings(),
+  )
 
   val workoutRepository: WorkoutRepository = RoomWorkoutRepository(
     dao = database.workoutDao(),
