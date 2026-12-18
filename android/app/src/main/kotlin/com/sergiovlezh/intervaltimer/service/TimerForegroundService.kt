@@ -182,7 +182,7 @@ class TimerForegroundService : Service() {
     )
 
     return NotificationCompat.Builder(this, CHANNEL_ID)
-      .setSmallIcon(R.drawable.ic_launcher_foreground)
+      .setSmallIcon(R.drawable.ic_notification_timer)
       .setContentTitle(contentTitle)
       .setContentText(contentText)
       .setContentIntent(openAppIntent)
