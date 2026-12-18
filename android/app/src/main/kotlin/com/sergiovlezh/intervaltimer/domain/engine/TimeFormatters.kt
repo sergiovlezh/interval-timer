@@ -2,6 +2,8 @@ package com.sergiovlezh.intervaltimer.domain.engine
 
 import java.util.Locale
 
+const val MAX_DURATION_SECONDS = 3599
+
 /** Formats a non-negative second count as `MM:SS` (or `H:MM:SS` when >= 1 hour). */
 fun formatDurationSeconds(totalSeconds: Int): String {
   val clamped = totalSeconds.coerceAtLeast(0)

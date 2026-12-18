@@ -5,6 +5,7 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import com.sergiovlezh.intervaltimer.data.local.prefs.SettingsDataStore
 import com.sergiovlezh.intervaltimer.data.repository.WorkoutRepository
+import com.sergiovlezh.intervaltimer.domain.engine.MAX_DURATION_SECONDS
 import com.sergiovlezh.intervaltimer.domain.engine.WorkoutExpander
 import com.sergiovlezh.intervaltimer.domain.model.ExerciseTimer
 import com.sergiovlezh.intervaltimer.domain.model.ExpandedWorkout
@@ -123,11 +124,11 @@ class TimersViewModel(
   }
 
   fun adjustWork(deltaSeconds: Int) {
-    draft.update { it.copy(workSeconds = (it.workSeconds + deltaSeconds).coerceIn(1, 5999)) }
+    draft.update { it.copy(workSeconds = (it.workSeconds + deltaSeconds).coerceIn(1, MAX_DURATION_SECONDS)) }
   }
 
   fun adjustRest(deltaSeconds: Int) {
-    draft.update { it.copy(restSeconds = (it.restSeconds + deltaSeconds).coerceIn(0, 5999)) }
+    draft.update { it.copy(restSeconds = (it.restSeconds + deltaSeconds).coerceIn(0, MAX_DURATION_SECONDS)) }
   }
 
   fun enablePrep() {
@@ -165,10 +166,10 @@ class TimersViewModel(
   fun confirmDuration(field: DurationField, seconds: Int) {
     draft.update { current ->
       val updated = when (field) {
-        DurationField.PREP -> current.copy(prepSeconds = seconds.coerceIn(0, 5999))
-        DurationField.WORK -> current.copy(workSeconds = seconds.coerceIn(1, 5999))
-        DurationField.REST -> current.copy(restSeconds = seconds.coerceIn(0, 5999))
-        DurationField.COOL_DOWN -> current.copy(coolDownSeconds = seconds.coerceIn(0, 5999))
+        DurationField.PREP -> current.copy(prepSeconds = seconds.coerceIn(0, MAX_DURATION_SECONDS))
+        DurationField.WORK -> current.copy(workSeconds = seconds.coerceIn(1, MAX_DURATION_SECONDS))
+        DurationField.REST -> current.copy(restSeconds = seconds.coerceIn(0, MAX_DURATION_SECONDS))
+        DurationField.COOL_DOWN -> current.copy(coolDownSeconds = seconds.coerceIn(0, MAX_DURATION_SECONDS))
       }
       updated.copy(editingDurationField = null)
     }

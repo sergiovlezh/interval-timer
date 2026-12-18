@@ -54,14 +54,15 @@
     <string name="timer_updated_snackbar">Updated \"%1$s\"</string>
     <string name="deselect_item_cd">Deselect %1$s</string>
 
-    <!-- Save Timer Modal & Duration Keypad -->
+    <!-- Save Timer Modal & Duration Picker -->
     <string name="save_timer_title">Save Timer</string>
     <string name="save_timer_summary">%1$d Sets • %2$s Work / %3$s Rest</string>
     <string name="timer_name_label">Timer Name</string>
     <string name="timer_name_placeholder">e.g. Kettlebell Swings</string>
-    <string name="duration_keypad_title">Set Duration</string>
-    <string name="duration_keypad_hint">Enter MM:SS</string>
-    <string name="duration_keypad_backspace_cd">Backspace</string>
+    <string name="duration_picker_minutes">Minutes</string>
+    <string name="duration_picker_seconds">Seconds</string>
+    <string name="duration_picker_hint">Scroll or tap to type</string>
+    <string name="duration_picker_min_error">Minimum %1$s</string>
 
     <!-- Active Running Timer, Queue & Modals -->
     <string name="status_paused">PAUSED</string>
