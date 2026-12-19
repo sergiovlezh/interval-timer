@@ -78,6 +78,8 @@
 
     <string name="queue_title_suffix">%1$s — Cola</string>
     <string name="queue_round_badge">Ronda %1$d/%2$d</string>
+    <string name="queue_tap_hint">Toca una sección para saltar</string>
+    <string name="queue_round_header">Ronda %1$d</string>
     <string name="queue_active_now">En curso</string>
     <string name="queue_standalone_block">Bloque independiente • %1$s</string>
     <string name="queue_close_cd">Cerrar cola</string>

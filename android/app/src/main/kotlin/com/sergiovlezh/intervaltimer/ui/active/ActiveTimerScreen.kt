@@ -32,7 +32,8 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -180,6 +181,7 @@ fun ActiveTimerScreen(
         state = state,
         workout = workout,
         group = activeGroup,
+        onJumpToStep = sessionController::jumpToStep,
         onDismiss = { showQueueSheet = false },
       )
     }
@@ -582,17 +584,118 @@ private fun ExitTimerModal(
   }
 }
 
+internal sealed interface QueueItemMetadata {
+  data class Block(val durationSeconds: Int) : QueueItemMetadata
+  data class Exercise(
+    val sets: Int,
+    val workSeconds: Int,
+    val restSeconds: Int,
+  ) : QueueItemMetadata
+}
+
+internal data class QueueSectionItem(
+  val roundIndex: Int,
+  val itemIndex: Int,
+  val firstStepIndex: Int,
+  val name: String,
+  val metadata: QueueItemMetadata,
+)
+
+internal data class QueueRoundGroup(
+  val roundIndex: Int,
+  val items: List<QueueSectionItem>,
+)
+
+internal fun buildQueueRounds(
+  workout: ExpandedWorkout,
+  group: RoutineGroup?,
+): List<QueueRoundGroup> {
+  val groupedSteps = workout.steps.filter { it.roundIndex != null && it.itemIndex != null }
+  if (groupedSteps.isEmpty()) return emptyList()
+
+  return groupedSteps
+    .groupBy { requireNotNull(it.roundIndex) }
+    .toSortedMap()
+    .map { (roundIndex, roundSteps) ->
+      val items = roundSteps
+        .groupBy { requireNotNull(it.itemIndex) }
+        .toSortedMap()
+        .map { (itemIndex, itemSteps) ->
+          val firstStep = itemSteps.first()
+          val matchedGroupItem = group?.items
+            ?.getOrNull(itemIndex)
+            ?.takeIf { it.id == firstStep.sourceItemId }
+
+          val metadata = when (matchedGroupItem) {
+            is TimeBlock -> QueueItemMetadata.Block(durationSeconds = matchedGroupItem.durationSeconds)
+            is ExerciseTimer -> QueueItemMetadata.Exercise(
+              sets = matchedGroupItem.sets,
+              workSeconds = matchedGroupItem.workSeconds,
+              restSeconds = matchedGroupItem.restSeconds,
+            )
+            null -> if (firstStep.phase == IntervalPhase.BLOCK) {
+              QueueItemMetadata.Block(durationSeconds = firstStep.durationSeconds)
+            } else {
+              val workSteps = itemSteps.filter { it.phase == IntervalPhase.WORK }
+              QueueItemMetadata.Exercise(
+                sets = workSteps.firstOrNull()?.totalSets ?: workSteps.size,
+                workSeconds = workSteps.firstOrNull()?.durationSeconds ?: 0,
+                restSeconds = itemSteps.firstOrNull { it.phase == IntervalPhase.REST }?.durationSeconds ?: 0,
+              )
+            }
+          }
+
+          QueueSectionItem(
+            roundIndex = roundIndex,
+            itemIndex = itemIndex,
+            firstStepIndex = firstStep.index,
+            name = firstStep.label,
+            metadata = metadata,
+          )
+        }
+
+      QueueRoundGroup(roundIndex = roundIndex, items = items)
+    }
+}
+
+internal fun computeInitialQueueScrollIndex(
+  rounds: List<QueueRoundGroup>,
+  currentRound: Int,
+  currentItemIndex: Int,
+): Int {
+  val showRoundHeaders = rounds.size > 1
+  var flatIndex = 0
+  for (roundGroup in rounds) {
+    if (showRoundHeaders) {
+      flatIndex += 1
+    }
+    for (item in roundGroup.items) {
+      if (item.roundIndex == currentRound && item.itemIndex == currentItemIndex) {
+        return (flatIndex - 1).coerceAtLeast(0)
+      }
+      flatIndex += 1
+    }
+  }
+  return 0
+}
+
 @Composable
 private fun RoutineQueueOverlay(
   state: ActiveTimerState,
   workout: ExpandedWorkout,
   group: RoutineGroup?,
+  onJumpToStep: (Int) -> Unit,
   onDismiss: () -> Unit,
 ) {
   val currentStep = state.currentStep
   val currentRound = currentStep?.roundIndex ?: 1
   val currentItemIdx = currentStep?.itemIndex ?: 0
-  val mono = IntervalTimerThemeTokens.monoTypography
+  val rounds = remember(workout, group) { buildQueueRounds(workout, group) }
+  val initialScrollIndex = remember(rounds) {
+    computeInitialQueueScrollIndex(rounds, currentRound, currentItemIdx)
+  }
+  val listState = rememberLazyListState(initialFirstVisibleItemIndex = initialScrollIndex)
+  val showRoundHeaders = rounds.size > 1
 
   Box(modifier = Modifier.fillMaxSize()) {
     Box(
@@ -653,6 +756,11 @@ private fun RoutineQueueOverlay(
                   color = MaterialTheme.colorScheme.primary,
                 )
               }
+              Text(
+                text = stringResource(R.string.queue_tap_hint),
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+              )
             }
             IconButton(onClick = onDismiss) {
               Icon(
@@ -662,36 +770,68 @@ private fun RoutineQueueOverlay(
             }
           }
 
-          if (group != null) {
+          if (rounds.isNotEmpty()) {
             LazyColumn(
+              state = listState,
               modifier = Modifier.fillMaxSize(),
               verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-              itemsIndexed(group.items) { index, item ->
-                val isCompleted = index < currentItemIdx
-                val isActive = index == currentItemIdx
-                val subtitle = when (item) {
-                  is TimeBlock -> stringResource(
-                    R.string.queue_standalone_block,
-                    formatDurationSeconds(item.durationSeconds),
-                  )
-                  is ExerciseTimer -> if (isActive && currentStep?.setIndex != null && currentStep.totalSets != null) {
-                    stringResource(R.string.active_set_subtitle, currentStep.setIndex, currentStep.totalSets)
-                  } else {
-                    stringResource(
-                      R.string.group_item_sets_summary,
-                      item.sets,
-                      formatDurationSeconds(item.workSeconds),
-                      formatDurationSeconds(item.restSeconds),
+              rounds.forEachIndexed { roundPosition, roundGroup ->
+                if (showRoundHeaders) {
+                  item(key = "round_header_${roundGroup.roundIndex}") {
+                    val isCurrentRound = roundGroup.roundIndex == currentRound
+                    Text(
+                      text = stringResource(R.string.queue_round_header, roundGroup.roundIndex),
+                      style = MaterialTheme.typography.labelMedium,
+                      color = if (isCurrentRound) {
+                        MaterialTheme.colorScheme.primary
+                      } else {
+                        MaterialTheme.colorScheme.onSurfaceVariant
+                      },
+                      modifier = Modifier.padding(
+                        start = 4.dp,
+                        top = if (roundPosition > 0) 8.dp else 0.dp,
+                        bottom = 2.dp,
+                      ),
                     )
                   }
                 }
-                QueueItemCard(
-                  title = "${index + 1}. ${item.name}",
-                  subtitle = subtitle,
-                  isCompleted = isCompleted,
-                  isActive = isActive,
-                )
+                items(
+                  items = roundGroup.items,
+                  key = { section -> "r${section.roundIndex}_i${section.itemIndex}" },
+                ) { section ->
+                  val isCompleted = section.roundIndex < currentRound ||
+                    (section.roundIndex == currentRound && section.itemIndex < currentItemIdx)
+                  val isActive = section.roundIndex == currentRound && section.itemIndex == currentItemIdx
+                  val subtitle = when (val metadata = section.metadata) {
+                    is QueueItemMetadata.Block -> stringResource(
+                      R.string.queue_standalone_block,
+                      formatDurationSeconds(metadata.durationSeconds),
+                    )
+                    is QueueItemMetadata.Exercise -> if (isActive && currentStep?.setIndex != null && currentStep.totalSets != null) {
+                      stringResource(R.string.active_set_subtitle, currentStep.setIndex, currentStep.totalSets)
+                    } else {
+                      stringResource(
+                        R.string.group_item_sets_summary,
+                        metadata.sets,
+                        formatDurationSeconds(metadata.workSeconds),
+                        formatDurationSeconds(metadata.restSeconds),
+                      )
+                    }
+                  }
+                  QueueItemCard(
+                    title = "${section.itemIndex + 1}. ${section.name}",
+                    subtitle = subtitle,
+                    isCompleted = isCompleted,
+                    isActive = isActive,
+                    onClick = {
+                      if (!isActive) {
+                        onJumpToStep(section.firstStepIndex)
+                      }
+                      onDismiss()
+                    },
+                  )
+                }
               }
             }
           }
@@ -707,6 +847,7 @@ private fun QueueItemCard(
   subtitle: String,
   isCompleted: Boolean,
   isActive: Boolean,
+  onClick: () -> Unit,
 ) {
   val container = when {
     isActive -> MaterialTheme.colorScheme.primaryContainer
@@ -724,6 +865,7 @@ private fun QueueItemCard(
   }
 
   Surface(
+    onClick = onClick,
     shape = MaterialTheme.shapes.medium,
     color = container,
     modifier = Modifier.fillMaxWidth(),

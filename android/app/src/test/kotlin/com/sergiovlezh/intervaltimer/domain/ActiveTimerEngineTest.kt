@@ -9,6 +9,8 @@ import com.sergiovlezh.intervaltimer.domain.engine.WorkoutExpander
 import com.sergiovlezh.intervaltimer.domain.model.CenterTapAction
 import com.sergiovlezh.intervaltimer.domain.model.ExerciseTimer
 import com.sergiovlezh.intervaltimer.domain.model.IntervalPhase
+import com.sergiovlezh.intervaltimer.domain.model.RoutineGroup
+import com.sergiovlezh.intervaltimer.domain.model.TimeBlock
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -33,6 +35,41 @@ class ActiveTimerEngineTest {
     skipFinalRestOnLastSet = true,
   )
   // Steps: PREP(5s), WORK#1(10s), REST#1(5s), WORK#2(10s), COOL_DOWN(5s) -> total 35s
+
+  private fun sampleMultiRoundWorkout() = WorkoutExpander.expand(
+    RoutineGroup(
+      id = "g-test",
+      name = "Test Circuit",
+      rounds = 2,
+      items = listOf(
+        TimeBlock(id = "b-1", name = "Warm-up", durationSeconds = 15),
+        ExerciseTimer(
+          id = "e-1",
+          name = "Push-ups",
+          sets = 2,
+          prepSeconds = 5,
+          workSeconds = 10,
+          restSeconds = 5,
+        ),
+        ExerciseTimer(
+          id = "e-2",
+          name = "Plank",
+          sets = 1,
+          workSeconds = 20,
+          restSeconds = 10,
+        ),
+      ),
+    ),
+    skipFinalRestOnLastSet = true,
+  )
+  // Per round (65s):
+  //   0: BLOCK Warm-up (15s)
+  //   1: PREP Push-ups (5s)
+  //   2: WORK Push-ups #1 (10s)
+  //   3: REST Push-ups #1 (5s)
+  //   4: WORK Push-ups #2 (10s)
+  //   5: WORK Plank #1 (20s)  -- final rest skipped
+  // Round 2 shifts indices by +6 (6..11), total 130s
 
   @Test
   fun startInitializesTimestampsAndTotals() {
@@ -217,5 +254,105 @@ class ActiveTimerEngineTest {
     engine.stop()
     assertEquals(TimerStatus.IDLE, engine.state.value.status)
     assertNull(engine.state.value.workout)
+  }
+
+  @Test
+  fun jumpToStepForwardAndBackwardAcrossRoundsWhileRunning() {
+    val clock = FakeMonotonicClock(nowMs = 1_000L)
+    val engine = ActiveTimerEngine(clock)
+    val workout = sampleMultiRoundWorkout()
+    engine.start(workout)
+
+    // Advance into countdown window of Warm-up (15s) to ensure lastAnnouncedCountdownSecond is set
+    clock.nowMs = 14_000L // 2s left
+    val preJumpEvents = engine.tick()
+    assertEquals(listOf(TimerCueEvent.CountdownBeep(2)), preJumpEvents)
+    assertEquals(2, engine.state.value.lastAnnouncedCountdownSecond)
+
+    // Jump forward to Round 2 Push-ups PREP (step index 7, duration 5s)
+    val forwardEvents = engine.jumpToStep(7)
+    assertEquals(listOf(TimerCueEvent.PhaseChanged(workout.steps[7])), forwardEvents)
+
+    val afterForward = engine.state.value
+    assertEquals(TimerStatus.RUNNING, afterForward.status)
+    assertEquals(7, afterForward.currentStepIndex)
+    assertEquals(IntervalPhase.PREP, afterForward.currentStep?.phase)
+    assertEquals(2, afterForward.currentStep?.roundIndex)
+    assertEquals(19_000L, afterForward.phaseEndRealtimeMs)
+    assertEquals(5_000L, afterForward.remainingInStepMs)
+    // Remaining in Round 2 from step 7: 5 + 10 + 5 + 10 + 20 = 50s
+    assertEquals(50_000L, afterForward.totalRemainingMs)
+    assertNull(afterForward.lastAnnouncedCountdownSecond)
+
+    // Verify countdown beeps fire cleanly again after jump
+    clock.nowMs = 16_500L // 2.5s left -> displaySec 3
+    val beepAfterJump = engine.tick()
+    assertEquals(listOf(TimerCueEvent.CountdownBeep(3)), beepAfterJump)
+
+    // Jump backward to Round 1 Warm-up block (step index 0, duration 15s)
+    val backEvents = engine.jumpToStep(0)
+    assertEquals(listOf(TimerCueEvent.PhaseChanged(workout.steps[0])), backEvents)
+
+    val afterBack = engine.state.value
+    assertEquals(TimerStatus.RUNNING, afterBack.status)
+    assertEquals(0, afterBack.currentStepIndex)
+    assertEquals(31_500L, afterBack.phaseEndRealtimeMs)
+    assertEquals(15_000L, afterBack.remainingInStepMs)
+    assertEquals(130_000L, afterBack.totalRemainingMs)
+    assertNull(afterBack.lastAnnouncedCountdownSecond)
+  }
+
+  @Test
+  fun jumpToStepPreservesPausedStatusAndEmitsPhaseChanged() {
+    val clock = FakeMonotonicClock(nowMs = 5_000L)
+    val engine = ActiveTimerEngine(clock)
+    val workout = sampleMultiRoundWorkout()
+    engine.start(workout)
+
+    clock.nowMs = 7_500L
+    engine.pause()
+    assertEquals(TimerStatus.PAUSED, engine.state.value.status)
+
+    // Jump to Round 1 Plank (step index 5, duration 20s) while PAUSED
+    val events = engine.jumpToStep(5)
+    assertEquals(listOf(TimerCueEvent.PhaseChanged(workout.steps[5])), events)
+
+    val state = engine.state.value
+    assertEquals(TimerStatus.PAUSED, state.status)
+    assertEquals(5, state.currentStepIndex)
+    assertNull(state.phaseEndRealtimeMs)
+    assertEquals(20_000L, state.remainingInStepMs)
+    // Round 1 Plank (20s) + all of Round 2 (65s) = 85s
+    assertEquals(85_000L, state.totalRemainingMs)
+    assertNull(state.lastAnnouncedCountdownSecond)
+  }
+
+  @Test
+  fun jumpToStepIgnoresInvalidSameStepAndInactiveStates() {
+    val clock = FakeMonotonicClock(nowMs = 0L)
+    val engine = ActiveTimerEngine(clock)
+    val workout = sampleMultiRoundWorkout()
+
+    // IDLE state
+    assertTrue(engine.jumpToStep(0).isEmpty())
+    assertEquals(TimerStatus.IDLE, engine.state.value.status)
+
+    // Active state: out-of-bounds and same step are no-ops
+    engine.start(workout)
+    clock.nowMs = 2_000L
+    engine.tick()
+    val before = engine.state.value
+
+    assertTrue(engine.jumpToStep(-1).isEmpty())
+    assertTrue(engine.jumpToStep(workout.steps.size).isEmpty())
+    assertTrue(engine.jumpToStep(before.currentStepIndex).isEmpty())
+    assertEquals(before, engine.state.value)
+
+    // COMPLETED state
+    clock.nowMs = workout.totalDurationMs
+    engine.tick()
+    assertEquals(TimerStatus.COMPLETED, engine.state.value.status)
+    assertTrue(engine.jumpToStep(0).isEmpty())
+    assertEquals(TimerStatus.COMPLETED, engine.state.value.status)
   }
 }

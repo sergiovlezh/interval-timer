@@ -226,6 +226,17 @@ class ActiveTimerEngine(
     jumpToStep(current, workout, current.currentStepIndex, step)
   }
 
+  fun jumpToStep(stepIndex: Int): List<TimerCueEvent> {
+    val current = _state.value
+    if (!current.isActive) return emptyList()
+    val workout = current.workout ?: return emptyList()
+    val targetStep = workout.steps.getOrNull(stepIndex) ?: return emptyList()
+    if (stepIndex == current.currentStepIndex) return emptyList()
+
+    jumpToStep(current, workout, stepIndex, targetStep)
+    return listOf(TimerCueEvent.PhaseChanged(targetStep))
+  }
+
   fun stop() {
     _state.value = ActiveTimerState()
   }
