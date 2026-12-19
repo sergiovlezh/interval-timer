@@ -70,6 +70,7 @@
     <string name="active_set_subtitle">Set %1$d of %2$d</string>
     <string name="active_standalone_block">Standalone Time Block</string>
     <string name="active_up_next">Next: %1$s • %2$s</string>
+    <string name="active_up_next_prep_named">Preparation - %1$s</string>
     <string name="active_final_interval">Final Interval</string>
     <string name="active_prev_cd">Previous interval</string>
     <string name="active_next_cd">Next interval</string>
