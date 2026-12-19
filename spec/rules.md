@@ -61,3 +61,6 @@ Given a `Group`:
    - `showStopButton`: Boolean (default `true`).
    - `showRestartButton`: Boolean (default `true`).
    - Routine Queue drawer toggle is visible **only** when executing a `Group`.
+   - In multi-round routines (`rounds > 1`), the Routine Queue lists all rounds grouped by round header and auto-scrolls to the active item.
+   - Tapping a non-active section in the Routine Queue jumps directly to the first emitted step of that `(roundIndex, itemIndex)` (`PREP` if present, otherwise Set 1 `WORK` or `BLOCK`), preserves the current `RUNNING` / `PAUSED` status, emits a phase-change cue identical to `Next Interval`, and closes the drawer.
+   - Tapping the already active section closes the drawer without restarting or losing progress.

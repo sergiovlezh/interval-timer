@@ -107,6 +107,12 @@ class TimerSessionController(
     syncTickLoopToState()
   }
 
+  fun jumpToStep(stepIndex: Int) {
+    val events = engine.jumpToStep(stepIndex)
+    dispatchCueEvents(events)
+    syncTickLoopToState()
+  }
+
   fun handleCenterTap() {
     val action = latestSettings.centerTapAction
     val events = engine.handleCenterTap(action)
