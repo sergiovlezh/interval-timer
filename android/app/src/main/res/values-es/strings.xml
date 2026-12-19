@@ -200,12 +200,18 @@
 
     <string name="settings_section_sound">Sonido y vibración</string>
     <string name="settings_countdown_beeps">Pitidos de cuenta regresiva 3-2-1</string>
-    <string name="settings_vibration">Vibración al cambiar de fase</string>
+    <string name="settings_audio_ducking">Bajar volumen de música en alertas</string>
+    <string name="settings_vibration">Vibración en alertas</string>
+    <string name="settings_alert_volume">Volumen de alertas</string>
+    <string name="volume_mute">Sin sonido</string>
+    <string name="volume_low">Bajo</string>
+    <string name="volume_normal">Normal</string>
+    <string name="volume_loud">Fuerte</string>
+    <string name="volume_extra_loud">Extra fuerte</string>
     <string name="settings_sound_style">Estilo de sonido de alerta</string>
     <string name="sound_crisp_bell">Campana nítida</string>
     <string name="sound_soft_chime">Tono suave</string>
     <string name="sound_digital_beep">Pitido digital</string>
-    <string name="sound_silent">Silencio</string>
 
     <string name="settings_section_behavior">Comportamiento del entrenamiento</string>
     <string name="settings_keep_screen_on">Mantener pantalla encendida al entrenar</string>
