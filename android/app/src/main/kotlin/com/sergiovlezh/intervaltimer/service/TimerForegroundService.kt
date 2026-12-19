@@ -139,7 +139,7 @@ class TimerForegroundService : Service() {
     }
     val exerciseTitle = step?.label?.takeIf { it.isNotBlank() }
       ?: state.workout?.title?.takeIf { it.isNotBlank() }
-      ?: ctx.getString(R.string.app_name)
+      ?: ctx.getString(R.string.quick_timer_default_name)
 
     val titlePrefix = if (state.status == TimerStatus.PAUSED) {
       "${ctx.getString(R.string.status_paused)} • $phaseLabel"

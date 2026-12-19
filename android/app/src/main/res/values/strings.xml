@@ -70,6 +70,7 @@
     <string name="active_set_subtitle">Set %1$d of %2$d</string>
     <string name="active_standalone_block">Standalone Time Block</string>
     <string name="active_up_next">Next: %1$s • %2$s</string>
+    <string name="active_up_next_prep_named">Preparation - %1$s</string>
     <string name="active_final_interval">Final Interval</string>
     <string name="active_prev_cd">Previous interval</string>
     <string name="active_next_cd">Next interval</string>
@@ -202,12 +203,18 @@
 
     <string name="settings_section_sound">Sound &amp; Haptics</string>
     <string name="settings_countdown_beeps">3-2-1 Countdown Beeps</string>
-    <string name="settings_vibration">Vibration on Phase Change</string>
+    <string name="settings_audio_ducking">Lower Music During Alerts</string>
+    <string name="settings_vibration">Haptic Vibration</string>
+    <string name="settings_alert_volume">Alert Volume</string>
+    <string name="volume_mute">Muted</string>
+    <string name="volume_low">Low</string>
+    <string name="volume_normal">Normal</string>
+    <string name="volume_loud">Loud</string>
+    <string name="volume_extra_loud">Extra Loud</string>
     <string name="settings_sound_style">Alert Sound Style</string>
     <string name="sound_crisp_bell">Crisp Bell</string>
     <string name="sound_soft_chime">Soft Chime</string>
     <string name="sound_digital_beep">Digital Beep</string>
-    <string name="sound_silent">Silent</string>
 
     <string name="settings_section_behavior">Workout Behavior</string>
     <string name="settings_keep_screen_on">Keep Screen On During Active Timer</string>

@@ -31,7 +31,15 @@ enum class AlertSoundStyle {
   CRISP_BELL,
   SOFT_CHIME,
   DIGITAL_BEEP,
-  SILENT,
+}
+
+/** Relative volume level applied to synthesized timer audio cues on the media stream. */
+enum class AlertVolume {
+  MUTE,
+  LOW,
+  NORMAL,
+  LOUD,
+  EXTRA_LOUD,
 }
 
 /** User preferences governing active player controls, appearance, audio, and rules. */
@@ -45,6 +53,8 @@ data class TimerSettings(
   val countdownBeepsEnabled: Boolean = true,
   val vibrationEnabled: Boolean = true,
   val alertSoundStyle: AlertSoundStyle = AlertSoundStyle.CRISP_BELL,
+  val alertVolume: AlertVolume = AlertVolume.LOUD,
+  val audioDuckingEnabled: Boolean = true,
   val keepScreenOn: Boolean = true,
   val skipFinalRestOnLastSet: Boolean = true,
 )

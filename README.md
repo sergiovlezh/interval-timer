@@ -18,7 +18,7 @@
 - **OLED Material Design 3 UI:**
   - **Base Themes:** OLED Black (`#000000`), Dark Gray, Light, and System-matched themes.
   - **Accent Palettes:** Mint Teal (`#00D2B8`), Dynamic Color (Material You), Electric Coral, Cobalt Blue, Amber Gold, and Monochrome White, paired with distinct semantic phase colors for Preparation, Work, Rest, Cool Down, and Time Blocks.
-  - **Customizable Player & Feedback:** Configurable center-tap action (`Pause/Resume`, `Next Interval`, `Restart Interval`, or `None`), toggleable transport controls, keep-screen-on, countdown beeps, haptic vibration, and alert sound profiles (`Crisp Bell`, `Soft Chime`, `Digital Beep`, `Silent`).
+  - **Customizable Player & Feedback:** Configurable center-tap action (`Pause/Resume`, `Next Interval`, `Restart Interval`, or `None`), toggleable transport controls, keep-screen-on, countdown beeps, music ducking, strong haptic vibration (countdown, phase changes, and completion), alert volume levels (`Muted`, `Low`, `Normal`, `Loud`, `Extra Loud`), and alert sound profiles (`Crisp Bell`, `Soft Chime`, `Digital Beep`).
 - **Local-First & Bilingual:** Offline Room + DataStore Preferences storage on Android with full **English** and **Spanish** (`en` / `es`) localization.
 
 ## Platforms

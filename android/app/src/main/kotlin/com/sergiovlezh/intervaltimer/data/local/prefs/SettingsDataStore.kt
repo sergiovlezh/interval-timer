@@ -9,6 +9,7 @@ import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import com.sergiovlezh.intervaltimer.domain.model.AccentPalette
 import com.sergiovlezh.intervaltimer.domain.model.AlertSoundStyle
+import com.sergiovlezh.intervaltimer.domain.model.AlertVolume
 import com.sergiovlezh.intervaltimer.domain.model.BaseTheme
 import com.sergiovlezh.intervaltimer.domain.model.CenterTapAction
 import com.sergiovlezh.intervaltimer.domain.model.TimerSettings
@@ -34,6 +35,8 @@ class SettingsDataStore(
     val COUNTDOWN_BEEPS = booleanPreferencesKey("countdown_beeps_enabled")
     val VIBRATION_ENABLED = booleanPreferencesKey("vibration_enabled")
     val ALERT_SOUND_STYLE = stringPreferencesKey("alert_sound_style")
+    val ALERT_VOLUME = stringPreferencesKey("alert_volume")
+    val AUDIO_DUCKING = booleanPreferencesKey("audio_ducking_enabled")
     val KEEP_SCREEN_ON = booleanPreferencesKey("keep_screen_on")
     val SKIP_FINAL_REST = booleanPreferencesKey("skip_final_rest_on_last_set")
     val SEED_INITIALIZED = booleanPreferencesKey("seed_initialized")
@@ -54,6 +57,20 @@ class SettingsDataStore(
     } else {
       rawBaseTheme
     }
+    val rawSoundStyle = prefs[Keys.ALERT_SOUND_STYLE]
+    val rawAlertVolume = prefs[Keys.ALERT_VOLUME]
+    // Migrate legacy AlertSoundStyle.SILENT to unified AlertVolume.MUTE.
+    val migratedFromLegacySilent = rawAlertVolume == null && rawSoundStyle == LEGACY_SILENT_STYLE
+    val resolvedAlertVolume = if (migratedFromLegacySilent) {
+      AlertVolume.MUTE
+    } else {
+      parseEnum(rawAlertVolume, defaults.alertVolume)
+    }
+    val resolvedSoundStyle = if (migratedFromLegacySilent) {
+      AlertSoundStyle.CRISP_BELL
+    } else {
+      parseEnum(rawSoundStyle, defaults.alertSoundStyle)
+    }
     TimerSettings(
       centerTapAction = sanitizedTapAction,
       showPrevNextButtons = prefs[Keys.SHOW_PREV_NEXT] ?: defaults.showPrevNextButtons,
@@ -63,7 +80,9 @@ class SettingsDataStore(
       accentPalette = parseEnum(prefs[Keys.ACCENT_PALETTE], defaults.accentPalette),
       countdownBeepsEnabled = prefs[Keys.COUNTDOWN_BEEPS] ?: defaults.countdownBeepsEnabled,
       vibrationEnabled = prefs[Keys.VIBRATION_ENABLED] ?: defaults.vibrationEnabled,
-      alertSoundStyle = parseEnum(prefs[Keys.ALERT_SOUND_STYLE], defaults.alertSoundStyle),
+      alertSoundStyle = resolvedSoundStyle,
+      alertVolume = resolvedAlertVolume,
+      audioDuckingEnabled = prefs[Keys.AUDIO_DUCKING] ?: defaults.audioDuckingEnabled,
       keepScreenOn = prefs[Keys.KEEP_SCREEN_ON] ?: defaults.keepScreenOn,
       skipFinalRestOnLastSet = prefs[Keys.SKIP_FINAL_REST] ?: defaults.skipFinalRestOnLastSet,
     )
@@ -100,6 +119,8 @@ class SettingsDataStore(
       prefs[Keys.COUNTDOWN_BEEPS] = updated.countdownBeepsEnabled
       prefs[Keys.VIBRATION_ENABLED] = updated.vibrationEnabled
       prefs[Keys.ALERT_SOUND_STYLE] = updated.alertSoundStyle.name
+      prefs[Keys.ALERT_VOLUME] = updated.alertVolume.name
+      prefs[Keys.AUDIO_DUCKING] = updated.audioDuckingEnabled
       prefs[Keys.KEEP_SCREEN_ON] = updated.keepScreenOn
       prefs[Keys.SKIP_FINAL_REST] = updated.skipFinalRestOnLastSet
     }
@@ -132,6 +153,12 @@ class SettingsDataStore(
   suspend fun setAlertSoundStyle(style: AlertSoundStyle) =
     updateSettings { it.copy(alertSoundStyle = style) }
 
+  suspend fun setAlertVolume(volume: AlertVolume) =
+    updateSettings { it.copy(alertVolume = volume) }
+
+  suspend fun setAudioDuckingEnabled(enabled: Boolean) =
+    updateSettings { it.copy(audioDuckingEnabled = enabled) }
+
   suspend fun setKeepScreenOn(enabled: Boolean) =
     updateSettings { it.copy(keepScreenOn = enabled) }
 
@@ -144,4 +171,8 @@ class SettingsDataStore(
     } else {
       runCatching { enumValueOf<T>(raw) }.getOrDefault(fallback)
     }
+
+  private companion object {
+    const val LEGACY_SILENT_STYLE = "SILENT"
+  }
 }

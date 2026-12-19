@@ -71,6 +71,7 @@ import com.sergiovlezh.intervaltimer.data.local.prefs.AppLanguageManager
 import com.sergiovlezh.intervaltimer.data.local.prefs.SettingsDataStore
 import com.sergiovlezh.intervaltimer.domain.model.AccentPalette
 import com.sergiovlezh.intervaltimer.domain.model.AlertSoundStyle
+import com.sergiovlezh.intervaltimer.domain.model.AlertVolume
 import com.sergiovlezh.intervaltimer.domain.model.AppLanguageOption
 import com.sergiovlezh.intervaltimer.domain.model.AppLanguageResolver
 import com.sergiovlezh.intervaltimer.domain.model.BaseTheme
@@ -125,12 +126,39 @@ fun SettingsScreen(
     onCountdownBeepsChange = { enabled ->
       scope.launch { settingsDataStore.setCountdownBeepsEnabled(enabled) }
     },
+    onAudioDuckingChange = { enabled ->
+      scope.launch { settingsDataStore.setAudioDuckingEnabled(enabled) }
+      if (!enabled) {
+        feedbackManager.releaseAudioFocus()
+      }
+    },
     onVibrationChange = { enabled ->
       scope.launch { settingsDataStore.setVibrationEnabled(enabled) }
+      if (enabled) {
+        feedbackManager.vibratePhaseChange()
+      }
+    },
+    onAlertVolumeChange = { volume ->
+      scope.launch { settingsDataStore.setAlertVolume(volume) }
+      if (volume == AlertVolume.MUTE) {
+        feedbackManager.releaseAudioFocus()
+      } else {
+        feedbackManager.playPhaseChanged(
+          style = settings.alertSoundStyle,
+          phase = IntervalPhase.WORK,
+          volume = volume,
+          duckAudio = settings.audioDuckingEnabled,
+        )
+      }
     },
     onAlertSoundStyleChange = { style ->
       scope.launch { settingsDataStore.setAlertSoundStyle(style) }
-      feedbackManager.playPhaseChanged(style, IntervalPhase.WORK)
+      feedbackManager.playPhaseChanged(
+        style = style,
+        phase = IntervalPhase.WORK,
+        volume = settings.alertVolume,
+        duckAudio = settings.audioDuckingEnabled,
+      )
     },
     onKeepScreenOnChange = { enabled ->
       scope.launch { settingsDataStore.setKeepScreenOn(enabled) }
@@ -159,7 +187,9 @@ internal fun SettingsContent(
   onBaseThemeChange: (BaseTheme) -> Unit,
   onAccentPaletteChange: (AccentPalette) -> Unit,
   onCountdownBeepsChange: (Boolean) -> Unit,
+  onAudioDuckingChange: (Boolean) -> Unit,
   onVibrationChange: (Boolean) -> Unit,
+  onAlertVolumeChange: (AlertVolume) -> Unit,
   onAlertSoundStyleChange: (AlertSoundStyle) -> Unit,
   onKeepScreenOnChange: (Boolean) -> Unit,
   onSkipFinalRestChange: (Boolean) -> Unit,
@@ -367,10 +397,48 @@ internal fun SettingsContent(
           onCheckedChange = onCountdownBeepsChange,
         )
         SettingsSwitchRow(
+          label = stringResource(R.string.settings_audio_ducking),
+          checked = settings.audioDuckingEnabled,
+          onCheckedChange = onAudioDuckingChange,
+        )
+        SettingsSwitchRow(
           label = stringResource(R.string.settings_vibration),
           checked = settings.vibrationEnabled,
           onCheckedChange = onVibrationChange,
         )
+
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+          Text(
+            text = stringResource(R.string.settings_alert_volume),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurface,
+          )
+          val volumes = listOf(
+            AlertVolume.MUTE to R.string.volume_mute,
+            AlertVolume.LOW to R.string.volume_low,
+            AlertVolume.NORMAL to R.string.volume_normal,
+            AlertVolume.LOUD to R.string.volume_loud,
+            AlertVolume.EXTRA_LOUD to R.string.volume_extra_loud,
+          )
+          FlowRow(
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+          ) {
+            volumes.forEach { (volume, labelRes) ->
+              val selected = settings.alertVolume == volume
+              FilterChip(
+                selected = selected,
+                onClick = { onAlertVolumeChange(volume) },
+                shape = CircleShape,
+                label = { Text(stringResource(labelRes)) },
+                colors = FilterChipDefaults.filterChipColors(
+                  selectedContainerColor = MaterialTheme.colorScheme.primaryContainer,
+                  selectedLabelColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                ),
+              )
+            }
+          }
+        }
 
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
           Text(
@@ -382,7 +450,6 @@ internal fun SettingsContent(
             AlertSoundStyle.CRISP_BELL to R.string.sound_crisp_bell,
             AlertSoundStyle.SOFT_CHIME to R.string.sound_soft_chime,
             AlertSoundStyle.DIGITAL_BEEP to R.string.sound_digital_beep,
-            AlertSoundStyle.SILENT to R.string.sound_silent,
           )
           FlowRow(
             horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -602,7 +669,9 @@ private fun SettingsContentPreview() {
       onBaseThemeChange = {},
       onAccentPaletteChange = {},
       onCountdownBeepsChange = {},
+      onAudioDuckingChange = {},
       onVibrationChange = {},
+      onAlertVolumeChange = {},
       onAlertSoundStyleChange = {},
       onKeepScreenOnChange = {},
       onSkipFinalRestChange = {},

@@ -97,7 +97,6 @@ fun TimersScreen(
 ) {
   val uiState by viewModel.uiState.collectAsStateWithLifecycle()
   val context = LocalContext.current
-  val defaultQuickName = stringResource(R.string.quick_timer_default_name)
   val snackbarHostState = remember { SnackbarHostState() }
 
   var pendingPermissionWorkout by remember { mutableStateOf<ExpandedWorkout?>(null) }
@@ -128,7 +127,7 @@ fun TimersScreen(
   }
 
   fun onStartClicked() {
-    val workout = viewModel.buildWorkoutToStart(defaultQuickName)
+    val workout = viewModel.buildWorkoutToStart()
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU && !requestedNotificationsOnce) {
       val granted = ContextCompat.checkSelfPermission(
         context,

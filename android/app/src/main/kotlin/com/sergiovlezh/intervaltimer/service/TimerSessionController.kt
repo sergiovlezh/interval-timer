@@ -7,6 +7,8 @@ import com.sergiovlezh.intervaltimer.domain.engine.ActiveTimerState
 import com.sergiovlezh.intervaltimer.domain.engine.StartResult
 import com.sergiovlezh.intervaltimer.domain.engine.TimerCueEvent
 import com.sergiovlezh.intervaltimer.domain.engine.TimerStatus
+import com.sergiovlezh.intervaltimer.domain.model.AlertVolume
+import com.sergiovlezh.intervaltimer.domain.model.CenterTapAction
 import com.sergiovlezh.intervaltimer.domain.model.ExpandedWorkout
 import com.sergiovlezh.intervaltimer.domain.model.TimerSettings
 import kotlinx.coroutines.CoroutineScope
@@ -43,6 +45,9 @@ class TimerSessionController(
     scope.launch {
       settingsDataStore.settings.collect { settings ->
         latestSettings = settings
+        if (!settings.audioDuckingEnabled || settings.alertVolume == AlertVolume.MUTE) {
+          feedbackManager.releaseAudioFocus()
+        }
       }
     }
   }
@@ -67,6 +72,7 @@ class TimerSessionController(
 
   fun pause() {
     engine.pause()
+    feedbackManager.releaseAudioFocus()
     syncTickLoopToState()
   }
 
@@ -77,6 +83,9 @@ class TimerSessionController(
 
   fun togglePauseResume() {
     engine.togglePauseResume()
+    if (engine.state.value.status != TimerStatus.RUNNING) {
+      feedbackManager.releaseAudioFocus()
+    }
     syncTickLoopToState()
   }
 
@@ -88,11 +97,13 @@ class TimerSessionController(
 
   fun previousInterval() {
     engine.previousInterval()
+    feedbackManager.releaseAudioFocus()
     syncTickLoopToState()
   }
 
   fun restartInterval() {
     engine.restartInterval()
+    feedbackManager.releaseAudioFocus()
     syncTickLoopToState()
   }
 
@@ -103,7 +114,14 @@ class TimerSessionController(
   }
 
   fun handleCenterTap() {
-    val events = engine.handleCenterTap(latestSettings.centerTapAction)
+    val action = latestSettings.centerTapAction
+    val events = engine.handleCenterTap(action)
+    if (
+      (action == CenterTapAction.PAUSE_RESUME && engine.state.value.status == TimerStatus.PAUSED) ||
+      action == CenterTapAction.RESTART_INTERVAL
+    ) {
+      feedbackManager.releaseAudioFocus()
+    }
     dispatchCueEvents(events)
     syncTickLoopToState()
   }
@@ -112,6 +130,7 @@ class TimerSessionController(
     tickJob?.cancel()
     tickJob = null
     engine.stop()
+    feedbackManager.releaseAudioFocus()
     TimerForegroundService.stop(appContext)
   }
 
@@ -152,17 +171,33 @@ class TimerSessionController(
       when (event) {
         is TimerCueEvent.CountdownBeep -> {
           if (settings.countdownBeepsEnabled) {
-            feedbackManager.playCountdownBeep(settings.alertSoundStyle, event.secondsRemaining)
+            feedbackManager.playCountdownBeep(
+              style = settings.alertSoundStyle,
+              volume = settings.alertVolume,
+              duckAudio = settings.audioDuckingEnabled,
+            )
+            if (settings.vibrationEnabled) {
+              feedbackManager.vibrateCountdownTick()
+            }
           }
         }
         is TimerCueEvent.PhaseChanged -> {
-          feedbackManager.playPhaseChanged(settings.alertSoundStyle, event.step.phase)
+          feedbackManager.playPhaseChanged(
+            style = settings.alertSoundStyle,
+            phase = event.step.phase,
+            volume = settings.alertVolume,
+            duckAudio = settings.audioDuckingEnabled,
+          )
           if (settings.vibrationEnabled) {
             feedbackManager.vibratePhaseChange()
           }
         }
         is TimerCueEvent.WorkoutCompleted -> {
-          feedbackManager.playWorkoutCompleted(settings.alertSoundStyle)
+          feedbackManager.playWorkoutCompleted(
+            style = settings.alertSoundStyle,
+            volume = settings.alertVolume,
+            duckAudio = settings.audioDuckingEnabled,
+          )
           if (settings.vibrationEnabled) {
             feedbackManager.vibrateWorkoutComplete()
           }

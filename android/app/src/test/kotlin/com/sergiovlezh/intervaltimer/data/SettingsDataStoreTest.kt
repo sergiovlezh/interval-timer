@@ -1,9 +1,12 @@
 package com.sergiovlezh.intervaltimer.data
 
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
+import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.stringPreferencesKey
 import com.sergiovlezh.intervaltimer.data.local.prefs.SettingsDataStore
 import com.sergiovlezh.intervaltimer.domain.model.AccentPalette
 import com.sergiovlezh.intervaltimer.domain.model.AlertSoundStyle
+import com.sergiovlezh.intervaltimer.domain.model.AlertVolume
 import com.sergiovlezh.intervaltimer.domain.model.BaseTheme
 import com.sergiovlezh.intervaltimer.domain.model.CenterTapAction
 import com.sergiovlezh.intervaltimer.domain.model.TimerSettings
@@ -30,7 +33,10 @@ class SettingsDataStoreTest {
     )
     val settingsStore = SettingsDataStore(dataStore)
 
-    assertEquals(TimerSettings(), settingsStore.settings.first())
+    val defaults = TimerSettings()
+    assertEquals(AlertVolume.LOUD, defaults.alertVolume)
+    assertTrue(defaults.audioDuckingEnabled)
+    assertEquals(defaults, settingsStore.settings.first())
     assertFalse(settingsStore.isSeedInitialized())
 
     settingsStore.setCenterTapAction(CenterTapAction.NEXT_INTERVAL)
@@ -42,6 +48,8 @@ class SettingsDataStoreTest {
     settingsStore.setCountdownBeepsEnabled(false)
     settingsStore.setVibrationEnabled(false)
     settingsStore.setAlertSoundStyle(AlertSoundStyle.SOFT_CHIME)
+    settingsStore.setAlertVolume(AlertVolume.EXTRA_LOUD)
+    settingsStore.setAudioDuckingEnabled(false)
     settingsStore.setKeepScreenOn(false)
     settingsStore.setSkipFinalRestOnLastSet(false)
     settingsStore.markSeedInitialized()
@@ -58,11 +66,29 @@ class SettingsDataStoreTest {
         countdownBeepsEnabled = false,
         vibrationEnabled = false,
         alertSoundStyle = AlertSoundStyle.SOFT_CHIME,
+        alertVolume = AlertVolume.EXTRA_LOUD,
+        audioDuckingEnabled = false,
         keepScreenOn = false,
         skipFinalRestOnLastSet = false,
       ),
       updated,
     )
     assertTrue(settingsStore.isSeedInitialized())
+  }
+
+  @Test
+  fun migratesLegacySilentSoundStyleToAlertVolumeMute() = runTest {
+    val dataStore = PreferenceDataStoreFactory.create(
+      scope = backgroundScope,
+      produceFile = { File(tempFolder.newFolder(), "legacy_settings.preferences_pb") },
+    )
+    dataStore.edit { prefs ->
+      prefs[stringPreferencesKey("alert_sound_style")] = "SILENT"
+    }
+    val settingsStore = SettingsDataStore(dataStore)
+
+    val migrated = settingsStore.settings.first()
+    assertEquals(AlertVolume.MUTE, migrated.alertVolume)
+    assertEquals(AlertSoundStyle.CRISP_BELL, migrated.alertSoundStyle)
   }
 }

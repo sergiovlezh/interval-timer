@@ -278,9 +278,9 @@ class TimersViewModel(
     }
   }
 
-  fun buildWorkoutToStart(defaultQuickTimerName: String): ExpandedWorkout {
+  fun buildWorkoutToStart(): ExpandedWorkout {
     val current = uiState.value
-    val selectedName = current.selectedTimer?.name?.takeIf { it.isNotBlank() } ?: defaultQuickTimerName
+    val selectedName = current.selectedTimer?.name?.trim().orEmpty()
     val timer = ExerciseTimer(
       id = current.selectedTimerId ?: "quick-${idGenerator()}",
       name = selectedName,

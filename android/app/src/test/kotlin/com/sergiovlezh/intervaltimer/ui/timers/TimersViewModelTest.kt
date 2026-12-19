@@ -174,4 +174,44 @@ class TimersViewModelTest {
 
     collectJob.cancel()
   }
+
+  @Test
+  fun buildWorkoutToStartLeavesQuickTimerUnnamedAndPreservesSavedTimerName() = runTest {
+    val repo = FakeWorkoutRepository()
+    val dataStore = PreferenceDataStoreFactory.create(
+      scope = backgroundScope,
+      produceFile = { File(tempFolder.newFolder(), "timers_vm_start.preferences_pb") },
+    )
+    val settingsStore = SettingsDataStore(dataStore)
+    settingsStore.settings.first()
+    val viewModel = TimersViewModel(
+      workoutRepository = repo,
+      settingsDataStore = settingsStore,
+      idGenerator = { "gen-1" },
+    )
+    val collectJob = backgroundScope.launch { viewModel.uiState.collect() }
+    advanceUntilIdle()
+
+    val quickWorkout = viewModel.buildWorkoutToStart()
+    assertEquals("", quickWorkout.title)
+    assertTrue(quickWorkout.steps.all { it.label == "" })
+
+    val saved = ExerciseTimer(
+      id = "saved-1",
+      name = "Plancha",
+      sets = 2,
+      prepSeconds = 5,
+      workSeconds = 45,
+      restSeconds = 15,
+    )
+    repo.saveTimer(saved)
+    viewModel.selectTimer(saved)
+    viewModel.uiState.first { it.selectedTimerId == "saved-1" }
+
+    val savedWorkout = viewModel.buildWorkoutToStart()
+    assertEquals("Plancha", savedWorkout.title)
+    assertTrue(savedWorkout.steps.all { it.label == "Plancha" })
+
+    collectJob.cancel()
+  }
 }

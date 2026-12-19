@@ -422,16 +422,23 @@ internal fun ActiveTimerContent(
         // Subtle "Up Next" Pill
         val nextStep = state.nextStep
         Surface(
-          shape = CircleShape,
+          shape = RoundedCornerShape(20.dp),
           color = MaterialTheme.colorScheme.surfaceContainerLow,
         ) {
           val nextText = if (nextStep != null) {
             val nextPhaseVisual = nextStep.phase.visualTokens()
-            val nextTitle = if (nextStep.phase == IntervalPhase.BLOCK) {
-              nextStep.label
+            val phaseLabel = stringResource(nextPhaseVisual.labelRes)
+            val customName = nextStep.label.trim()
+            val namedPrepLabel = if (customName.isNotEmpty()) {
+              stringResource(R.string.active_up_next_prep_named, customName)
             } else {
-              stringResource(nextPhaseVisual.labelRes)
+              phaseLabel
             }
+            val nextTitle = resolveUpNextTitle(
+              nextStep = nextStep,
+              phaseLabel = phaseLabel,
+              namedPrepLabel = namedPrepLabel,
+            )
             stringResource(
               R.string.active_up_next,
               nextTitle,
@@ -445,6 +452,9 @@ internal fun ActiveTimerContent(
             modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
             style = MaterialTheme.typography.labelMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
+            textAlign = TextAlign.Center,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
           )
         }
       }
@@ -1202,6 +1212,21 @@ private fun BreakdownRow(
       style = IntervalTimerThemeTokens.monoTypography.monoMedium,
       color = dotColor,
     )
+  }
+}
+
+internal fun resolveUpNextTitle(
+  nextStep: IntervalStep,
+  phaseLabel: String,
+  namedPrepLabel: String,
+): String {
+  val customName = nextStep.label.trim()
+  return when (nextStep.phase) {
+    IntervalPhase.BLOCK,
+    IntervalPhase.WORK -> customName.ifEmpty { phaseLabel }
+    IntervalPhase.PREP -> if (customName.isNotEmpty()) namedPrepLabel else phaseLabel
+    IntervalPhase.REST,
+    IntervalPhase.COOL_DOWN -> phaseLabel
   }
 }
 
