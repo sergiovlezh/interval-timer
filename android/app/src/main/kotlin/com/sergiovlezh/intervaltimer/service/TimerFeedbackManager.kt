@@ -2,124 +2,177 @@ package com.sergiovlezh.intervaltimer.service
 
 import android.content.Context
 import android.media.AudioAttributes
+import android.media.AudioFocusRequest
 import android.media.AudioFormat
+import android.media.AudioManager
 import android.media.AudioTrack
+import android.media.audiofx.LoudnessEnhancer
 import android.os.Build
+import android.os.VibrationAttributes
 import android.os.VibrationEffect
 import android.os.Vibrator
 import android.os.VibratorManager
 import com.sergiovlezh.intervaltimer.domain.model.AlertSoundStyle
+import com.sergiovlezh.intervaltimer.domain.model.AlertVolume
 import com.sergiovlezh.intervaltimer.domain.model.IntervalPhase
-import kotlin.math.PI
-import kotlin.math.exp
-import kotlin.math.roundToInt
-import kotlin.math.sin
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
-/** Synthesizes crisp PCM audio cues and haptic pulses for countdowns, phase changes, and completion. */
+/**
+ * Plays high-presence synthesized PCM cues with optional continuous Audio Ducking
+ * and strong alarm-priority haptic pulses for countdowns, phase changes, and completion.
+ */
 class TimerFeedbackManager(context: Context) {
 
   private val appContext = context.applicationContext
   private val audioScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+  private val audioManager: AudioManager? = appContext.getSystemService(AudioManager::class.java)
 
-  fun playCountdownBeep(style: AlertSoundStyle, secondsRemaining: Int) {
-    if (style == AlertSoundStyle.SILENT) return
-    val baseFreq = when (style) {
-      AlertSoundStyle.CRISP_BELL -> if (secondsRemaining == 1) 1046.5 else 880.0
-      AlertSoundStyle.SOFT_CHIME -> if (secondsRemaining == 1) 783.99 else 659.25
-      AlertSoundStyle.DIGITAL_BEEP -> if (secondsRemaining == 1) 1318.5 else 987.77
-      AlertSoundStyle.SILENT -> return
-    }
-    val pcm = synthesizeTone(
-      frequencies = doubleArrayOf(baseFreq),
-      durationMs = 95,
-      amplitude = 0.45,
-      decayRate = if (style == AlertSoundStyle.DIGITAL_BEEP) 2.5 else 7.0,
+  private val audioAttributes: AudioAttributes = AudioAttributes.Builder()
+    .setUsage(AudioAttributes.USAGE_MEDIA)
+    .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
+    .build()
+
+  private val audioFocusRequest: AudioFocusRequest =
+    AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN_TRANSIENT_MAY_DUCK)
+      .setAudioAttributes(audioAttributes)
+      .setOnAudioFocusChangeListener { }
+      .build()
+
+  private val focusLock = Any()
+  private var hasAudioFocus = false
+  private var focusGeneration = 0L
+  private var focusReleaseJob: Job? = null
+
+  fun playCountdownBeep(
+    style: AlertSoundStyle,
+    volume: AlertVolume,
+    duckAudio: Boolean,
+  ) {
+    if (volume == AlertVolume.MUTE) return
+    val pcm = TimerToneSynthesizer.synthesizeCountdownBeep(style, volume)
+    playPcmAsync(
+      pcm = pcm,
+      volume = volume,
+      duckAudio = duckAudio,
+      duckHoldMs = COUNTDOWN_DUCK_HOLD_MS,
     )
-    playPcmAsync(pcm, 95L)
   }
 
-  fun playPhaseChanged(style: AlertSoundStyle, phase: IntervalPhase) {
-    if (style == AlertSoundStyle.SILENT) return
-    when (style) {
-      AlertSoundStyle.CRISP_BELL -> {
-        val root = when (phase) {
-          IntervalPhase.WORK -> 1046.5
-          IntervalPhase.REST -> 783.99
-          IntervalPhase.PREP -> 880.0
-          IntervalPhase.COOL_DOWN -> 659.25
-          IntervalPhase.BLOCK -> 932.33
-        }
-        val pcm = synthesizeTone(
-          frequencies = doubleArrayOf(root, root * 1.5),
-          durationMs = 280,
-          amplitude = 0.55,
-          decayRate = 5.5,
-        )
-        playPcmAsync(pcm, 280L)
+  fun playPhaseChanged(
+    style: AlertSoundStyle,
+    phase: IntervalPhase,
+    volume: AlertVolume,
+    duckAudio: Boolean,
+  ) {
+    if (volume == AlertVolume.MUTE) return
+    val pcm = TimerToneSynthesizer.synthesizePhaseChanged(style, phase, volume)
+    val durationMs = TimerToneSynthesizer.durationMs(pcm)
+    playPcmAsync(
+      pcm = pcm,
+      volume = volume,
+      duckAudio = duckAudio,
+      duckHoldMs = durationMs + ALERT_DUCK_TAIL_MS,
+    )
+  }
+
+  fun playWorkoutCompleted(
+    style: AlertSoundStyle,
+    volume: AlertVolume,
+    duckAudio: Boolean,
+  ) {
+    if (volume == AlertVolume.MUTE) return
+    val pcm = TimerToneSynthesizer.synthesizeWorkoutCompleted(style, volume)
+    val durationMs = TimerToneSynthesizer.durationMs(pcm)
+    playPcmAsync(
+      pcm = pcm,
+      volume = volume,
+      duckAudio = duckAudio,
+      duckHoldMs = durationMs + ALERT_DUCK_TAIL_MS,
+    )
+  }
+
+  fun releaseAudioFocus() {
+    synchronized(focusLock) {
+      focusGeneration += 1L
+      focusReleaseJob?.cancel()
+      focusReleaseJob = null
+      if (hasAudioFocus) {
+        hasAudioFocus = false
+        runCatching { audioManager?.abandonAudioFocusRequest(audioFocusRequest) }
       }
-      AlertSoundStyle.SOFT_CHIME -> {
-        val root = if (phase == IntervalPhase.REST || phase == IntervalPhase.COOL_DOWN) 523.25 else 659.25
-        val pcm = synthesizeTone(
-          frequencies = doubleArrayOf(root, root * 1.25),
-          durationMs = 320,
-          amplitude = 0.5,
-          decayRate = 4.5,
-        )
-        playPcmAsync(pcm, 320L)
-      }
-      AlertSoundStyle.DIGITAL_BEEP -> {
-        val single = synthesizeTone(
-          frequencies = doubleArrayOf(1318.5),
-          durationMs = 90,
-          amplitude = 0.5,
-          decayRate = 2.0,
-        )
-        val gap = ShortArray((SAMPLE_RATE * 60) / 1000)
-        val doubleBeep = single + gap + single
-        playPcmAsync(doubleBeep, 240L)
-      }
-      AlertSoundStyle.SILENT -> Unit
     }
   }
 
-  fun playWorkoutCompleted(style: AlertSoundStyle) {
-    if (style == AlertSoundStyle.SILENT) return
-    val notes = when (style) {
-      AlertSoundStyle.CRISP_BELL -> doubleArrayOf(880.0, 1108.73, 1318.51)
-      AlertSoundStyle.SOFT_CHIME -> doubleArrayOf(523.25, 659.25, 783.99)
-      AlertSoundStyle.DIGITAL_BEEP -> doubleArrayOf(987.77, 1318.51, 1567.98)
-      AlertSoundStyle.SILENT -> return
+  fun vibrateCountdownTick() {
+    vibratePattern(longArrayOf(0L, 75L)) { hasAmplitudeControl ->
+      val amp = if (hasAmplitudeControl) COUNTDOWN_VIBRATION_AMPLITUDE else VibrationEffect.DEFAULT_AMPLITUDE
+      intArrayOf(0, amp)
     }
-    var combined = ShortArray(0)
-    notes.forEachIndexed { index, freq ->
-      val dur = if (index == notes.lastIndex) 260 else 120
-      combined += synthesizeTone(
-        frequencies = doubleArrayOf(freq),
-        durationMs = dur,
-        amplitude = 0.55,
-        decayRate = 4.5,
-      )
-    }
-    playPcmAsync(combined, 500L)
   }
 
   fun vibratePhaseChange() {
-    vibratePattern(longArrayOf(0L, 90L), intArrayOf(0, VibrationEffect.DEFAULT_AMPLITUDE))
+    vibratePattern(longArrayOf(0L, 200L, 75L, 260L)) { hasAmplitudeControl ->
+      val amp = if (hasAmplitudeControl) MAX_VIBRATION_AMPLITUDE else VibrationEffect.DEFAULT_AMPLITUDE
+      intArrayOf(0, amp, 0, amp)
+    }
   }
 
   fun vibrateWorkoutComplete() {
-    vibratePattern(
-      longArrayOf(0L, 120L, 80L, 180L),
-      intArrayOf(0, VibrationEffect.DEFAULT_AMPLITUDE, 0, VibrationEffect.DEFAULT_AMPLITUDE),
-    )
+    vibratePattern(longArrayOf(0L, 200L, 75L, 200L, 75L, 380L)) { hasAmplitudeControl ->
+      val amp = if (hasAmplitudeControl) MAX_VIBRATION_AMPLITUDE else VibrationEffect.DEFAULT_AMPLITUDE
+      intArrayOf(0, amp, 0, amp, 0, amp)
+    }
   }
 
-  private fun vibratePattern(timings: LongArray, amplitudes: IntArray) {
+  private fun acquireDuckingFocus(holdDurationMs: Long): Boolean {
+    synchronized(focusLock) {
+      focusGeneration += 1L
+      val generation = focusGeneration
+      focusReleaseJob?.cancel()
+
+      val newlyAcquired = if (!hasAudioFocus) {
+        val result = runCatching {
+          audioManager?.requestAudioFocus(audioFocusRequest)
+        }.getOrNull()
+        val granted = result == AudioManager.AUDIOFOCUS_REQUEST_GRANTED
+        if (granted) {
+          hasAudioFocus = true
+        }
+        granted
+      } else {
+        false
+      }
+
+      if (hasAudioFocus) {
+        focusReleaseJob = audioScope.launch {
+          delay(holdDurationMs)
+          releaseAudioFocusIfCurrent(generation)
+        }
+      }
+      return newlyAcquired
+    }
+  }
+
+  private fun releaseAudioFocusIfCurrent(generation: Long) {
+    synchronized(focusLock) {
+      if (generation != focusGeneration) return
+      focusReleaseJob = null
+      if (hasAudioFocus) {
+        hasAudioFocus = false
+        runCatching { audioManager?.abandonAudioFocusRequest(audioFocusRequest) }
+      }
+    }
+  }
+
+  private fun vibratePattern(
+    timings: LongArray,
+    amplitudeBuilder: (hasAmplitudeControl: Boolean) -> IntArray,
+  ) {
     runCatching {
       val vibrator: Vibrator? = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
         val manager = appContext.getSystemService(VibratorManager::class.java)
@@ -129,26 +182,62 @@ class TimerFeedbackManager(context: Context) {
         appContext.getSystemService(Vibrator::class.java)
       }
       if (vibrator?.hasVibrator() != true) return
-      vibrator.vibrate(VibrationEffect.createWaveform(timings, amplitudes, -1))
+      val effect = VibrationEffect.createWaveform(
+        timings,
+        amplitudeBuilder(vibrator.hasAmplitudeControl()),
+        -1,
+      )
+      if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+        vibrator.vibrate(
+          effect,
+          VibrationAttributes.createForUsage(VibrationAttributes.USAGE_ALARM),
+        )
+      } else {
+        @Suppress("DEPRECATION")
+        vibrator.vibrate(
+          effect,
+          AudioAttributes.Builder()
+            .setUsage(AudioAttributes.USAGE_ALARM)
+            .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
+            .build(),
+        )
+      }
     }
   }
 
-  private fun playPcmAsync(pcm: ShortArray, durationMs: Long) {
+  private fun trackGainFor(volume: AlertVolume): Float = when (volume) {
+    AlertVolume.MUTE -> 0f
+    AlertVolume.LOW -> 0.55f
+    AlertVolume.NORMAL -> 0.85f
+    AlertVolume.LOUD -> 1.0f
+    AlertVolume.EXTRA_LOUD -> 1.0f
+  }
+
+  private fun playPcmAsync(
+    pcm: ShortArray,
+    volume: AlertVolume,
+    duckAudio: Boolean,
+    duckHoldMs: Long,
+  ) {
     if (pcm.isEmpty()) return
+    val durationMs = TimerToneSynthesizer.durationMs(pcm)
     audioScope.launch {
       runCatching {
+        if (duckAudio) {
+          val newlyAcquired = acquireDuckingFocus(duckHoldMs)
+          if (newlyAcquired) {
+            // Brief lead-in so Android's audio mixer starts ducking music before the cue attack.
+            delay(DUCK_LEAD_IN_MS)
+          }
+        }
+
         val bufferBytes = pcm.size * 2
         val track = AudioTrack.Builder()
-          .setAudioAttributes(
-            AudioAttributes.Builder()
-              .setUsage(AudioAttributes.USAGE_MEDIA)
-              .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
-              .build()
-          )
+          .setAudioAttributes(audioAttributes)
           .setAudioFormat(
             AudioFormat.Builder()
               .setEncoding(AudioFormat.ENCODING_PCM_16BIT)
-              .setSampleRate(SAMPLE_RATE)
+              .setSampleRate(TimerToneSynthesizer.SAMPLE_RATE)
               .setChannelMask(AudioFormat.CHANNEL_OUT_MONO)
               .build()
           )
@@ -156,11 +245,22 @@ class TimerFeedbackManager(context: Context) {
           .setBufferSizeInBytes(bufferBytes)
           .build()
 
+        var enhancer: LoudnessEnhancer? = null
         try {
+          track.setVolume(trackGainFor(volume))
+          if (volume == AlertVolume.EXTRA_LOUD) {
+            enhancer = runCatching {
+              LoudnessEnhancer(track.audioSessionId).apply {
+                setTargetGain(EXTRA_LOUD_GAIN_MB)
+                enabled = true
+              }
+            }.getOrNull()
+          }
           track.write(pcm, 0, pcm.size)
           track.play()
-          delay(durationMs + 80L)
+          delay(durationMs + TRACK_TAIL_MS)
         } finally {
+          runCatching { enhancer?.release() }
           runCatching { track.stop() }
           track.release()
         }
@@ -168,35 +268,13 @@ class TimerFeedbackManager(context: Context) {
     }
   }
 
-  private fun synthesizeTone(
-    frequencies: DoubleArray,
-    durationMs: Int,
-    amplitude: Double,
-    decayRate: Double,
-  ): ShortArray {
-    val totalSamples = (SAMPLE_RATE * durationMs) / 1000
-    val attackSamples = (SAMPLE_RATE * 6) / 1000
-    val samples = ShortArray(totalSamples)
-    val freqCount = frequencies.size.coerceAtLeast(1)
-
-    for (i in 0 until totalSamples) {
-      val t = i.toDouble() / SAMPLE_RATE
-      val progress = i.toDouble() / totalSamples
-      val attackEnvelope = if (i < attackSamples) i.toDouble() / attackSamples else 1.0
-      val decayEnvelope = exp(-decayRate * progress)
-      var mixed = 0.0
-      for (freq in frequencies) {
-        mixed += sin(2.0 * PI * freq * t)
-      }
-      val normalized = (mixed / freqCount) * amplitude * attackEnvelope * decayEnvelope
-      samples[i] = (normalized * Short.MAX_VALUE).roundToInt()
-        .coerceIn(Short.MIN_VALUE.toInt(), Short.MAX_VALUE.toInt())
-        .toShort()
-    }
-    return samples
-  }
-
   private companion object {
-    const val SAMPLE_RATE = 44_100
+    const val COUNTDOWN_DUCK_HOLD_MS = 1_350L
+    const val ALERT_DUCK_TAIL_MS = 160L
+    const val DUCK_LEAD_IN_MS = 35L
+    const val TRACK_TAIL_MS = 80L
+    const val EXTRA_LOUD_GAIN_MB = 900
+    const val COUNTDOWN_VIBRATION_AMPLITUDE = 210
+    const val MAX_VIBRATION_AMPLITUDE = 255
   }
 }
