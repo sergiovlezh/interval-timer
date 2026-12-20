@@ -1,0 +1,253 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="color-scheme" content="dark light">
+  <title>Privacy Policy / Política de Privacidad — Interval Timer</title>
+  <style>
+    :root {
+      --bg: #F9F9FC;
+      --surface: #EEEEF0;
+      --text: #1A1C1E;
+      --muted: #3B4A46;
+      --accent: #006B5D;
+      --border: #BACAC5;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #000000;
+        --surface: #1A1C1E;
+        --text: #E2E2E5;
+        --muted: #BACAC5;
+        --accent: #46EFD4;
+        --border: #3B4A46;
+      }
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 2rem 1rem 3rem;
+      background: var(--bg);
+      color: var(--text);
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      line-height: 1.6;
+    }
+    main {
+      max-width: 720px;
+      margin: 0 auto;
+    }
+    nav {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.5rem 1rem;
+      align-items: center;
+      font-size: 0.9rem;
+      margin-bottom: 1.5rem;
+      padding-bottom: 0.75rem;
+      border-bottom: 1px solid var(--border);
+    }
+    nav .spacer { flex: 1; }
+    h1 {
+      margin: 0 0 0.75rem;
+      font-size: 1.85rem;
+      letter-spacing: -0.02em;
+    }
+    h2 {
+      margin: 1.75rem 0 0.5rem;
+      font-size: 1.15rem;
+    }
+    p { margin: 0.5rem 0; }
+    ul {
+      margin: 0.5rem 0 0.75rem;
+      padding-left: 1.25rem;
+    }
+    li { margin: 0.35rem 0; }
+    code {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 0.9em;
+      background: var(--surface);
+      padding: 0.1em 0.35em;
+      border-radius: 6px;
+    }
+    a {
+      color: var(--accent);
+      text-decoration: none;
+    }
+    a:hover, a:focus-visible { text-decoration: underline; }
+    .meta {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 0.85rem 1rem;
+      font-size: 0.92rem;
+      color: var(--muted);
+      margin-bottom: 1.25rem;
+    }
+    .meta p { margin: 0.15rem 0; }
+    .divider {
+      border: 0;
+      border-top: 1px solid var(--border);
+      margin: 2.5rem 0;
+    }
+    footer {
+      margin-top: 2.5rem;
+      padding-top: 1rem;
+      border-top: 1px solid var(--border);
+      font-size: 0.875rem;
+      color: var(--muted);
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.5rem 1rem;
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <nav aria-label="Page navigation">
+      <a href="./">Interval Timer</a>
+      <a href="./terms.html">Terms / Términos</a>
+      <span class="spacer"></span>
+      <a href="#en">English</a>
+      <span aria-hidden="true">&middot;</span>
+      <a href="#es">Español</a>
+    </nav>
+
+    <section id="en" lang="en">
+      <h1>Privacy Policy</h1>
+      <div class="meta">
+        <p><strong>Effective date:</strong> December 19, 2026</p>
+        <p><strong>Application:</strong> Interval Timer (<code>com.sergiovlezh.intervaltimer</code>)</p>
+        <p><strong>Developer:</strong> Sergio Vélez (<code>sergiovlezh</code>)</p>
+      </div>
+
+      <p><strong>Interval Timer</strong> is built with a strict <strong>local-first, zero-backend</strong> architecture. We do not collect, transmit, store on external servers, sell, or share any personal data.</p>
+
+      <h2>1. Information We Do Not Collect</h2>
+      <ul>
+        <li><strong>No accounts or registration:</strong> You never provide your name, email address, phone number, date of birth, or any personal identifier to use the app.</li>
+        <li><strong>No internet access:</strong> The Android app does not request the <code>android.permission.INTERNET</code> permission and cannot transmit data over the network.</li>
+        <li><strong>No analytics, tracking, or ads:</strong> The app contains zero third-party analytics SDKs, crash-reporting trackers, session-recording tools, or advertising networks.</li>
+      </ul>
+
+      <h2>2. Data Stored Locally on Your Device</h2>
+      <p>All data you create in Interval Timer is stored locally inside the app's private storage on your device:</p>
+      <ul>
+        <li><strong>Saved timers and workout routines:</strong> Stored in a local SQLite (<code>Room</code>) database (<code>interval_timer.db</code>).</li>
+        <li><strong>App preferences:</strong> Theme, accent palette, audio/haptic cues, player controls, and language settings stored in Android <code>DataStore</code> (<code>datastore/</code>) and <code>SharedPreferences</code> (<code>app_language_prefs.xml</code> on Android 8–12).</li>
+      </ul>
+
+      <h2>3. Android System Backup &amp; Device Transfer</h2>
+      <p>Interval Timer supports Android's built-in <strong>Auto Backup</strong> and <strong>Device-to-Device Transfer</strong> strictly for your saved timers, routines, and app preferences so you do not lose your workouts when switching or resetting devices:</p>
+      <ul>
+        <li>If system backup is enabled in your Android device settings, your operating system may include these app files in your own encrypted Google Account backup.</li>
+        <li>The developer has <strong>no access</strong> to your Google Account or your backed-up files. You can disable system backups at any time in your device's Android <strong>Settings &rarr; System &rarr; Backup</strong>.</li>
+      </ul>
+
+      <h2>4. Device Permissions</h2>
+      <p>Interval Timer requests only the minimum Android permissions required for core workout timer functionality:</p>
+      <ul>
+        <li><strong><code>FOREGROUND_SERVICE</code> &amp; <code>FOREGROUND_SERVICE_SPECIAL_USE</code>:</strong> Keeps an active workout timer running accurately when you lock your screen or switch apps.</li>
+        <li><strong><code>POST_NOTIFICATIONS</code>:</strong> Displays the live active-timer notification with <code>Pause</code> / <code>Resume</code> and <code>Stop</code> controls while a timer is running.</li>
+        <li><strong><code>VIBRATE</code>:</strong> Triggers optional haptic feedback on interval phase transitions.</li>
+      </ul>
+
+      <h2>5. External Links</h2>
+      <p>The <strong>About</strong> screen contains optional buttons that open public pages hosted on GitHub or GitHub Pages (such as this Privacy Policy or the open-source repository) using your device's default browser only when you explicitly tap them. Once opened in your browser, GitHub's own privacy policy applies.</p>
+
+      <h2>6. Children's Privacy</h2>
+      <p>Interval Timer does not collect personal information from anyone, including children under the age of 13.</p>
+
+      <h2>7. Your Control &amp; Data Deletion</h2>
+      <p>Because all data resides on your device, you have full control at all times:</p>
+      <ul>
+        <li>Edit or delete individual timers and routines directly inside the app.</li>
+        <li>Erase all local app data via <strong>Android Settings &rarr; Apps &rarr; Interval Timer &rarr; Storage &amp; cache &rarr; Clear storage</strong>, or by uninstalling the app.</li>
+      </ul>
+
+      <h2>8. Changes to This Policy</h2>
+      <p>If future versions of Interval Timer introduce optional features that alter how data is handled, this Privacy Policy will be updated beforehand with a new effective date.</p>
+
+      <h2>9. Contact</h2>
+      <p>If you have any questions about this Privacy Policy, please contact:</p>
+      <ul>
+        <li><strong>Developer:</strong> Sergio Vélez (<code>sergiovlezh</code>)</li>
+        <li><strong>Email:</strong> <a href="mailto:sergio.vlezh@gmail.com">sergio.vlezh@gmail.com</a></li>
+        <li><strong>GitHub Issues:</strong> <a href="https://github.com/sergiovlezh/interval-timer/issues">github.com/sergiovlezh/interval-timer/issues</a></li>
+      </ul>
+    </section>
+
+    <hr class="divider">
+
+    <section id="es" lang="es">
+      <h1>Política de Privacidad</h1>
+      <div class="meta">
+        <p><strong>Fecha de entrada en vigor:</strong> 19 de diciembre de 2026</p>
+        <p><strong>Aplicación:</strong> Interval Timer (<code>com.sergiovlezh.intervaltimer</code>)</p>
+        <p><strong>Desarrollador:</strong> Sergio Vélez (<code>sergiovlezh</code>)</p>
+      </div>
+
+      <p><strong>Interval Timer</strong> está diseñada con una arquitectura estrictamente <strong>local (<em>local-first</em>) y sin servidores propios</strong>. No recopilamos, transmitimos, almacenamos en servidores externos, vendemos ni compartimos ningún dato personal.</p>
+
+      <h2>1. Información que NO recopilamos</h2>
+      <ul>
+        <li><strong>Sin cuentas ni registro:</strong> No necesitas proporcionar nombre, correo electrónico, teléfono, fecha de nacimiento ni ningún identificador personal para usar la aplicación.</li>
+        <li><strong>Sin acceso a internet:</strong> La aplicación Android no solicita el permiso <code>android.permission.INTERNET</code>, por lo que técnicamente no envía tráfico de red.</li>
+        <li><strong>Sin analítica, rastreo ni publicidad:</strong> La aplicación no incluye SDKs de analítica de terceros, rastreadores de errores, grabación de sesiones ni redes publicitarias.</li>
+      </ul>
+
+      <h2>2. Datos almacenados localmente en tu dispositivo</h2>
+      <p>Toda la información que creas en Interval Timer se guarda de forma privada en el almacenamiento interno de tu dispositivo:</p>
+      <ul>
+        <li><strong>Temporizadores guardados y rutinas:</strong> Almacenados en una base de datos local SQLite (<code>Room</code>, <code>interval_timer.db</code>).</li>
+        <li><strong>Preferencias de la aplicación:</strong> Tema visual, paleta de colores, alertas de sonido/vibración, controles del reproductor e idioma guardados en Android <code>DataStore</code> (<code>datastore/</code>) y <code>SharedPreferences</code> (<code>app_language_prefs.xml</code> en Android 8–12).</li>
+      </ul>
+
+      <h2>3. Copia de seguridad del sistema Android y cambio de dispositivo</h2>
+      <p>Interval Timer es compatible con la <strong>Copia de seguridad automática de Android</strong> y la <strong>transferencia entre dispositivos</strong> exclusivamente para tus temporizadores, rutinas y ajustes, de modo que no pierdas tus entrenamientos al cambiar o restablecer tu teléfono:</p>
+      <ul>
+        <li>Si tienes activada la copia de seguridad del sistema en los ajustes de tu teléfono Android, el sistema operativo puede incluir estos archivos en el respaldo cifrado de tu propia cuenta de Google.</li>
+        <li>El desarrollador <strong>no tiene acceso</strong> en ningún momento a tu cuenta de Google ni a tus copias de seguridad. Puedes desactivar este respaldo cuando quieras desde <strong>Ajustes de Android &rarr; Sistema &rarr; Copia de seguridad</strong>.</li>
+      </ul>
+
+      <h2>4. Permisos del dispositivo</h2>
+      <p>Interval Timer solicita únicamente los permisos indispensables para el funcionamiento del cronómetro de entrenamiento:</p>
+      <ul>
+        <li><strong><code>FOREGROUND_SERVICE</code> y <code>FOREGROUND_SERVICE_SPECIAL_USE</code>:</strong> Mantiene el conteo exacto de una sesión activa cuando bloqueas la pantalla o cambias de aplicación.</li>
+        <li><strong><code>POST_NOTIFICATIONS</code>:</strong> Muestra la notificación activa en tiempo real con controles para <code>Pausar</code> / <code>Reanudar</code> y <code>Detener</code> mientras corre un entrenamiento.</li>
+        <li><strong><code>VIBRATE</code>:</strong> Ejecuta la vibración háptica opcional al cambiar de fase en un intervalo.</li>
+      </ul>
+
+      <h2>5. Enlaces externos</h2>
+      <p>La pantalla <strong>Acerca de</strong> incluye botones opcionales que abren páginas públicas alojadas en GitHub o GitHub Pages (como esta Política de Privacidad o el repositorio de código abierto) en el navegador predeterminado de tu dispositivo únicamente cuando los pulsas de forma voluntaria. Al abrirse en tu navegador, aplica la política de privacidad de GitHub.</p>
+
+      <h2>6. Privacidad de menores</h2>
+      <p>Interval Timer no recopila información personal de ningún usuario, incluidos menores de 13 años.</p>
+
+      <h2>7. Control y eliminación de tus datos</h2>
+      <p>Dado que todos los datos viven en tu dispositivo, tienes control total sobre ellos en todo momento:</p>
+      <ul>
+        <li>Puedes editar o eliminar temporizadores y rutinas individuales directamente desde la aplicación.</li>
+        <li>Puedes borrar todos los datos locales desde <strong>Ajustes de Android &rarr; Aplicaciones &rarr; Interval Timer &rarr; Almacenamiento y caché &rarr; Borrar almacenamiento</strong>, o desinstalando la aplicación.</li>
+      </ul>
+
+      <h2>8. Cambios en esta política</h2>
+      <p>Si futuras versiones de Interval Timer incorporan funciones opcionales que modifiquen el tratamiento de datos, esta Política de Privacidad se actualizará previamente indicando la nueva fecha de vigencia.</p>
+
+      <h2>9. Contacto</h2>
+      <p>Si tienes preguntas sobre esta Política de Privacidad, puedes escribir a:</p>
+      <ul>
+        <li><strong>Desarrollador:</strong> Sergio Vélez (<code>sergiovlezh</code>)</li>
+        <li><strong>Correo electrónico:</strong> <a href="mailto:sergio.vlezh@gmail.com">sergio.vlezh@gmail.com</a></li>
+        <li><strong>GitHub Issues:</strong> <a href="https://github.com/sergiovlezh/interval-timer/issues">github.com/sergiovlezh/interval-timer/issues</a></li>
+      </ul>
+    </section>
+
+    <footer>
+      <a href="./">&larr; Home / Inicio</a>
+      <a href="./terms.html">Terms of Use / Términos de Uso</a>
+      <a href="https://github.com/sergiovlezh/interval-timer">GitHub &#8599;</a>
+    </footer>
+  </main>
+</body>
+</html>
