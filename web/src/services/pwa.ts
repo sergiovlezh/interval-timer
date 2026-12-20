@@ -11,7 +11,7 @@ export function registerServiceWorker(): void {
 
   window.addEventListener('load', () => {
     void navigator.serviceWorker
-      .register(`${import.meta.env.BASE_URL}sw.js`)
+      .register(`${import.meta.env.BASE_URL}sw.js`, { updateViaCache: 'none' })
       .catch(() => {
         // Offline caching is progressive enhancement.
       });
