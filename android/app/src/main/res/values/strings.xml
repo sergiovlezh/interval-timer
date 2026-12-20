@@ -234,12 +234,13 @@
     <string name="faq_q4">Does the timer stay accurate when my screen locks?</string>
     <string name="faq_a4">Yes. A monotonic system clock tracks exact phase end timestamps and runs inside a foreground service, so countdowns and alerts stay drift-free in the background.</string>
     <string name="faq_q5">Where is my data stored?</string>
-    <string name="faq_a5">100% locally on your device using Room and DataStore — zero accounts, zero tracking, and no internet connection required.</string>
+    <string name="faq_a5">Locally on your device using Room and DataStore — zero accounts, zero tracking, and no internet connection required. If enabled in Android settings, your device may include your workouts and preferences in your encrypted system backup.</string>
 
     <string name="about_tagline">Minimalist, zero-backend interval timer and workout routine builder.</string>
     <string name="about_privacy_title">Local-First &amp; Offline</string>
-    <string name="about_privacy_body">All presets, routines, and preferences live privately on your device.</string>
+    <string name="about_privacy_body">All presets, routines, and preferences live privately on your device (with optional Android system backup), never on external developer servers.</string>
     <string name="about_tech_title">Built With</string>
     <string name="about_tech_body">Kotlin, Jetpack Compose Material 3, Navigation 3, Room, DataStore, and synthesized PCM audio cues.</string>
+    <string name="about_open_privacy_policy">Privacy Policy ↗</string>
     <string name="about_open_github">Open GitHub Repository ↗</string>
 </resources>

@@ -19,6 +19,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.Code
+import androidx.compose.material.icons.rounded.PrivacyTip
 import androidx.compose.material.icons.rounded.Timer
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -28,6 +29,7 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -45,6 +47,8 @@ import com.sergiovlezh.intervaltimer.R
 import com.sergiovlezh.intervaltimer.ui.theme.IntervalTimerTheme
 
 private const val GITHUB_REPO_URL = "https://github.com/sergiovlezh/interval-timer"
+private const val GITHUB_PAGES_URL = "https://sergiovlezh.github.io/interval-timer"
+private const val PRIVACY_POLICY_URL = "$GITHUB_PAGES_URL/privacy.html"
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -141,6 +145,25 @@ fun AboutScreen(
       )
 
       Spacer(Modifier.height(4.dp))
+
+      OutlinedButton(
+        onClick = {
+          runCatching {
+            context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(PRIVACY_POLICY_URL)))
+          }
+        },
+        modifier = Modifier
+          .fillMaxWidth()
+          .height(52.dp),
+        shape = CircleShape,
+      ) {
+        Icon(Icons.Rounded.PrivacyTip, contentDescription = null, modifier = Modifier.size(20.dp))
+        Spacer(Modifier.size(8.dp))
+        Text(
+          text = stringResource(R.string.about_open_privacy_policy),
+          style = MaterialTheme.typography.labelLarge,
+        )
+      }
 
       Button(
         onClick = {

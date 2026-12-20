@@ -234,12 +234,13 @@
     <string name="faq_q4">¿El temporizador sigue siendo preciso si bloqueo la pantalla?</string>
     <string name="faq_a4">Sí. Usa un reloj monotónico del sistema con marcas de tiempo exactas y corre dentro de un servicio en primer plano, por lo que no tiene desviación ni en segundo plano.</string>
     <string name="faq_q5">¿Dónde se guardan mis datos?</string>
-    <string name="faq_a5">100% local en tu teléfono usando Room y DataStore: sin cuentas, sin rastreo y sin necesidad de internet.</string>
+    <string name="faq_a5">Localmente en tu teléfono usando Room y DataStore: sin cuentas, sin rastreo y sin necesidad de internet. Si tienes activa la copia de seguridad de Android, el sistema puede incluir tus rutinas y ajustes en el respaldo cifrado de tu cuenta.</string>
 
     <string name="about_tagline">Temporizador de intervalos minimalista y constructor de rutinas sin servidor.</string>
     <string name="about_privacy_title">Local-First y sin conexión</string>
-    <string name="about_privacy_body">Todos tus preajustes, rutinas y preferencias permanecen privados en tu dispositivo.</string>
+    <string name="about_privacy_body">Todos tus preajustes, rutinas y preferencias permanecen privados en tu dispositivo (con respaldo opcional del sistema Android), nunca en servidores externos.</string>
     <string name="about_tech_title">Tecnología</string>
     <string name="about_tech_body">Kotlin, Jetpack Compose Material 3, Navigation 3, Room, DataStore y alertas de audio PCM sintetizadas.</string>
+    <string name="about_open_privacy_policy">Política de privacidad ↗</string>
     <string name="about_open_github">Abrir repositorio en GitHub ↗</string>
 </resources>
