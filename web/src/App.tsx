@@ -2,6 +2,9 @@ import { useCallback, useEffect, useState } from 'react';
 import { MenuGridIcon, RoutinesIcon, TimerIcon } from './components/Icons.tsx';
 import { AppProvider } from './context/AppContext.tsx';
 import { I18nProvider, useI18n } from './i18n/index.tsx';
+import { EditGroupScreen } from './screens/EditGroupScreen.tsx';
+import { GroupsScreen } from './screens/GroupsScreen.tsx';
+import { TimersScreen } from './screens/TimersScreen.tsx';
 
 export type AppRoute =
   | { name: 'timers' }
@@ -66,30 +69,51 @@ function AppShell() {
     { name: 'menu', label: t('tab_menu'), icon: MenuGridIcon },
   ];
 
+  const renderScreen = () => {
+    switch (current.name) {
+      case 'timers':
+        return (
+          <TimersScreen
+            onNavigateToActiveTimer={() => pushRoute({ name: 'active' })}
+          />
+        );
+      case 'groups':
+        return (
+          <GroupsScreen
+            onNavigateToActiveTimer={() => pushRoute({ name: 'active' })}
+            onCreateGroup={() => pushRoute({ name: 'edit-group', groupId: null })}
+            onEditGroup={(groupId) => pushRoute({ name: 'edit-group', groupId })}
+          />
+        );
+      case 'edit-group':
+        return (
+          <EditGroupScreen
+            groupId={current.groupId}
+            onBack={popRoute}
+          />
+        );
+      default:
+        return (
+          <div className="flex flex-1 flex-col items-center justify-center px-6 text-center">
+            <h1 className="text-2xl font-normal text-on-surface">{t('app_name')}</h1>
+            <p className="font-mono-tnum mt-2 text-sm text-on-surface-variant">{current.name}</p>
+            {stack.length > 1 && !showBottomBar ? (
+              <button
+                type="button"
+                onClick={popRoute}
+                className="mt-4 rounded-full bg-surface-container px-4 py-2 text-sm"
+              >
+                {t('action_back')}
+              </button>
+            ) : null}
+          </div>
+        );
+    }
+  };
+
   return (
     <div className="mx-auto flex min-h-dvh w-full max-w-[520px] flex-col bg-background text-on-background">
-      <main className="flex flex-1 flex-col">
-        <div className="flex flex-1 flex-col items-center justify-center px-6 text-center">
-          <h1 className="text-2xl font-normal text-on-surface">{t('app_name')}</h1>
-          <p className="font-mono-tnum mt-2 text-sm text-on-surface-variant">{current.name}</p>
-          <button
-            type="button"
-            onClick={() => pushRoute({ name: 'settings' })}
-            className="mt-4 hidden"
-          >
-            settings
-          </button>
-          {stack.length > 1 && !showBottomBar ? (
-            <button
-              type="button"
-              onClick={popRoute}
-              className="mt-4 rounded-full bg-surface-container px-4 py-2 text-sm"
-            >
-              {t('action_back')}
-            </button>
-          ) : null}
-        </div>
-      </main>
+      <main className="flex flex-1 flex-col">{renderScreen()}</main>
 
       {showBottomBar ? (
         <nav
