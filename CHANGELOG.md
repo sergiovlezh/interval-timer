@@ -31,6 +31,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - Internal Google Stitch design system, components, prompts, and screen references organized under `design-docs/`.
 - MIT License (`LICENSE`).
 - GitHub Actions CI workflow for Android unit tests and debug APK builds, AGP 9.5.3 / Gradle 9.6.0 toolchain with API 37 support, and a repository Pull Request template.
+- R8 minification & resource shrinking (`android/app/proguard-rules.pro`), optional env-driven release signing config, and automated signed Android release workflow (`.github/workflows/android-release.yml`).
 
 [Unreleased]: https://github.com/sergiovlezh/interval-timer/compare/android-v1.0.0...HEAD
 [android-v1.0.0]: https://github.com/sergiovlezh/interval-timer/releases/tag/android-v1.0.0
