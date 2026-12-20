@@ -6,8 +6,8 @@
 
 ## Terms of Use
 
-**Effective date:** December 19, 2026  
-**Application:** Interval Timer (`com.sergiovlezh.intervaltimer`)  
+**Effective date:** December 20, 2026  
+**Applications:** Interval Timer — Android (`com.sergiovlezh.intervaltimer`) & Web PWA  
 **Developer:** Sergio Vélez (`sergiovlezh`)
 
 ### 1. Acceptance of Terms
@@ -26,7 +26,7 @@ Physical exercise involves inherent risks of injury or illness. You participate 
 
 ### 5. Disclaimer of Warranties ("AS IS")
 **Interval Timer** is provided on an **"AS IS"** and **"AS AVAILABLE"** basis, without warranties of any kind, express or implied, including fitness for a particular purpose, uninterrupted operation, or error-free timing.
-- Device operating system power-saving policies, battery depletion, system interruptions, or hardware limitations may affect background timers, notifications, audio cues, or vibration.
+- Device operating system power-saving policies, browser background-tab throttling, battery depletion, system interruptions, or hardware limitations may affect background timers, notifications, screen wake locks, audio cues, or vibration.
 - Do not rely on **Interval Timer** for safety-critical, medical, or emergency timing.
 
 ### 6. Limitation of Liability
@@ -45,8 +45,8 @@ If you have questions about these Terms of Use, please contact:
 
 ## Términos de Uso
 
-**Fecha de entrada en vigor:** 19 de diciembre de 2026  
-**Aplicación:** Interval Timer (`com.sergiovlezh.intervaltimer`)  
+**Fecha de entrada en vigor:** 20 de diciembre de 2026  
+**Aplicaciones:** Interval Timer — Android (`com.sergiovlezh.intervaltimer`) y Web PWA  
 **Desarrollador:** Sergio Vélez (`sergiovlezh`)
 
 ### 1. Aceptación de los Términos
@@ -65,7 +65,7 @@ La actividad física conlleva riesgos inherentes de lesión o malestar. Realizas
 
 ### 5. Exclusión de Garantías ("TAL CUAL")
 **Interval Timer** se proporciona **"TAL CUAL"** y **"SEGÚN DISPONIBILIDAD"**, sin garantías de ningún tipo, expresas ni implícitas, incluidas idoneidad para un fin particular, funcionamiento ininterrumpido o precisión libre de errores.
-- Las políticas de ahorro de energía del sistema operativo, el agotamiento de batería, las interrupciones del sistema o las limitaciones del hardware pueden afectar a los temporizadores en segundo plano, notificaciones, alertas de audio o vibración.
+- Las políticas de ahorro de energía del sistema operativo, la limitación de pestañas en segundo plano del navegador, el agotamiento de batería, las interrupciones del sistema o las limitaciones del hardware pueden afectar a los temporizadores en segundo plano, notificaciones, bloqueo de pantalla activa, alertas de audio o vibración.
 - No utilices **Interval Timer** para tareas críticas de seguridad, médicas o de emergencia.
 
 ### 6. Limitación de Responsabilidad

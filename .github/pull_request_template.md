@@ -12,7 +12,7 @@
 
 ## Verification
 <!-- Describe how you tested these changes (commands run, physical device/emulator checks). -->
-- [ ] Unit tests pass (e.g. `cd android && ./gradlew testDebugUnitTest`)
+- [ ] Unit tests pass (e.g. `cd android && ./gradlew testDebugUnitTest` or `cd web && pnpm typecheck && pnpm test && pnpm build`)
 - [ ] Manually verified on device / emulator (for UI or behavioral changes)
 
 ## Screenshots / Recordings (if UI changed)
