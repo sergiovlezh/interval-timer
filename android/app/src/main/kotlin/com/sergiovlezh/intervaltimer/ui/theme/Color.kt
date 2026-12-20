@@ -7,7 +7,7 @@ import androidx.compose.runtime.Immutable
 import androidx.compose.ui.graphics.Color
 import com.sergiovlezh.intervaltimer.domain.model.AccentPalette
 
-// Exact OLED Material 3 Tokens from docs/stitch/DESIGN.md & tailwind.config.js
+// Exact OLED Material 3 Tokens from design-docs/stitch/DESIGN.md & tailwind.config.js
 
 val MintTealAccent = Color(0xFF00D2B8)
 val CyanAccent = Color(0xFF4FD8EB)

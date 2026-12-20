@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="color-scheme" content="dark light">
+  <title>Interval Timer — Legal &amp; Project Info</title>
+  <style>
+    :root {
+      --bg: #F9F9FC;
+      --surface: #EEEEF0;
+      --text: #1A1C1E;
+      --muted: #3B4A46;
+      --accent: #006B5D;
+      --border: #BACAC5;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #000000;
+        --surface: #1A1C1E;
+        --text: #E2E2E5;
+        --muted: #BACAC5;
+        --accent: #46EFD4;
+        --border: #3B4A46;
+      }
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 2rem 1rem 3rem;
+      background: var(--bg);
+      color: var(--text);
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      line-height: 1.6;
+    }
+    main {
+      max-width: 720px;
+      margin: 0 auto;
+    }
+    h1 {
+      margin: 0 0 0.5rem;
+      font-size: 2rem;
+      letter-spacing: -0.02em;
+    }
+    .subtitle {
+      margin: 0 0 1.5rem;
+      color: var(--muted);
+    }
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 1.25rem;
+      margin-bottom: 1rem;
+    }
+    .links {
+      display: flex;
+      flex-direction: column;
+      gap: 0.75rem;
+      margin: 0;
+      padding: 0;
+      list-style: none;
+    }
+    a {
+      color: var(--accent);
+      text-decoration: none;
+      font-weight: 600;
+    }
+    a:hover, a:focus-visible {
+      text-decoration: underline;
+    }
+    .meta {
+      margin-top: 0.25rem;
+      font-size: 0.9rem;
+      color: var(--muted);
+    }
+    .lang-note {
+      font-size: 0.95rem;
+      color: var(--muted);
+      margin-top: 1.25rem;
+    }
+    footer {
+      margin-top: 2rem;
+      padding-top: 1rem;
+      border-top: 1px solid var(--border);
+      font-size: 0.875rem;
+      color: var(--muted);
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <header>
+      <h1>Interval Timer</h1>
+      <p class="subtitle">Minimalist, local-first interval timer and workout routine builder — zero backend, zero accounts, zero tracking.</p>
+    </header>
+
+    <section aria-label="Documents">
+      <ul class="links">
+        <li class="card">
+          <a href="./privacy.html">Privacy Policy / Política de Privacidad &rarr;</a>
+          <p class="meta">Zero data collection, local storage (Room &amp; DataStore), Android system backup, and app permissions.</p>
+        </li>
+        <li class="card">
+          <a href="./terms.html">Terms of Use / Términos de Uso &rarr;</a>
+          <p class="meta">Health &amp; fitness disclaimer, assumption of risk, warranties, and limitation of liability.</p>
+        </li>
+        <li class="card">
+          <a href="https://github.com/sergiovlezh/interval-timer">GitHub Repository / Repositorio en GitHub &#8599;</a>
+          <p class="meta">Source code, shared specification, and issue tracker.</p>
+        </li>
+      </ul>
+    </section>
+
+    <section lang="es" class="lang-note">
+      <p>Temporizador de intervalos y constructor de rutinas minimalista y <em>local-first</em> — sin servidor, sin cuentas y sin rastreo.</p>
+    </section>
+
+    <footer>
+      <p>Developer / Desarrollador: Sergio Vélez (<code>sergiovlezh</code>) &middot; <a href="mailto:sergio.vlezh@gmail.com">sergio.vlezh@gmail.com</a></p>
+    </footer>
+  </main>
+</body>
+</html>

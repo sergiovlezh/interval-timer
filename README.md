@@ -37,9 +37,10 @@ interval-timer/
 │   ├── rules.md                   # Interval expansion, state machine & clock rules
 │   ├── routine.schema.json        # Shared JSON Schema for timers & groups
 │   └── test-vectors.json          # Cross-platform test cases
-├── docs/
+├── docs/                          # Public GitHub Pages site (Privacy Policy & Terms of Use)
+├── design-docs/
 │   ├── google-stitch-prompts.md   # Material Design 3 / OLED UI prompts
-│   └── stitch/                    # Design system (DESIGN.md), components & screen references
+│   └── stitch/                    # Internal design system (DESIGN.md), components & screen references
 ├── android/                       # Native Android app (Kotlin + Jetpack Compose M3)
 ├── web/                           # Static frontend PWA (planned: React + TypeScript)
 └── ios/                           # Native iOS app (planned: Swift + SwiftUI)

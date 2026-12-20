@@ -29,7 +29,7 @@ import com.sergiovlezh.intervaltimer.R
 import com.sergiovlezh.intervaltimer.domain.engine.formatDurationSeconds
 import com.sergiovlezh.intervaltimer.ui.theme.IntervalTimerTheme
 
-/** Centered modal dialog matching docs/stitch/screens/save-timer-modal/SaveTimerModal.html. */
+/** Centered modal dialog matching design-docs/stitch/screens/save-timer-modal/SaveTimerModal.html. */
 @Composable
 fun SaveTimerModal(
   initialName: String,

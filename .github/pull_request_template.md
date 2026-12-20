@@ -7,6 +7,7 @@
 - [ ] `spec/`
 - [ ] `web/`
 - [ ] `docs/`
+- [ ] `design-docs/`
 - [ ] Translations / i18n
 
 ## Verification
