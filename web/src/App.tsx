@@ -3,9 +3,13 @@ import { MenuGridIcon, RoutinesIcon, TimerIcon } from './components/Icons.tsx';
 import { AppProvider, useApp } from './context/AppContext.tsx';
 import { isTimerActive } from './domain/activeTimerEngine.ts';
 import { I18nProvider, useI18n } from './i18n/index.tsx';
+import { AboutScreen } from './screens/AboutScreen.tsx';
 import { ActiveTimerScreen } from './screens/ActiveTimerScreen.tsx';
 import { EditGroupScreen } from './screens/EditGroupScreen.tsx';
+import { FaqScreen } from './screens/FaqScreen.tsx';
 import { GroupsScreen } from './screens/GroupsScreen.tsx';
+import { MenuScreen } from './screens/MenuScreen.tsx';
+import { SettingsScreen } from './screens/SettingsScreen.tsx';
 import { TimersScreen } from './screens/TimersScreen.tsx';
 
 export type AppRoute =
@@ -106,6 +110,20 @@ function AppShell() {
             onBack={popRoute}
           />
         );
+      case 'menu':
+        return (
+          <MenuScreen
+            onSettingsClick={() => pushRoute({ name: 'settings' })}
+            onFaqClick={() => pushRoute({ name: 'faq' })}
+            onAboutClick={() => pushRoute({ name: 'about' })}
+          />
+        );
+      case 'settings':
+        return <SettingsScreen onBack={popRoute} />;
+      case 'faq':
+        return <FaqScreen onBack={popRoute} />;
+      case 'about':
+        return <AboutScreen onBack={popRoute} />;
       case 'active':
         return (
           <ActiveTimerScreen
@@ -117,22 +135,6 @@ function AppShell() {
               });
             }}
           />
-        );
-      default:
-        return (
-          <div className="flex flex-1 flex-col items-center justify-center px-6 text-center">
-            <h1 className="text-2xl font-normal text-on-surface">{t('app_name')}</h1>
-            <p className="font-mono-tnum mt-2 text-sm text-on-surface-variant">{current.name}</p>
-            {stack.length > 1 && !showBottomBar ? (
-              <button
-                type="button"
-                onClick={popRoute}
-                className="mt-4 rounded-full bg-surface-container px-4 py-2 text-sm"
-              >
-                {t('action_back')}
-              </button>
-            ) : null}
-          </div>
         );
     }
   };
