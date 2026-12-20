@@ -8,7 +8,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
-## [1.0.0] - 2026-12-19
+## [android-v1.0.0] - 2026-12-20
 
 ### Added
 
@@ -31,3 +31,6 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - Internal Google Stitch design system, components, prompts, and screen references organized under `design-docs/`.
 - MIT License (`LICENSE`).
 - GitHub Actions CI workflow for Android unit tests and debug APK builds, AGP 9.5.3 / Gradle 9.6.0 toolchain with API 37 support, and a repository Pull Request template.
+
+[Unreleased]: https://github.com/sergiovlezh/interval-timer/compare/android-v1.0.0...HEAD
+[android-v1.0.0]: https://github.com/sergiovlezh/interval-timer/releases/tag/android-v1.0.0
