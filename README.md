@@ -10,9 +10,17 @@
 
 **Interval Timer** is designed for gym floors, outdoor sprints, and focused home workouts where instant legibility and reliable timing matter most. Built around a shared domain specification ([`spec/rules.md`](spec/rules.md)), JSON Schema ([`spec/routine.schema.json`](spec/routine.schema.json)), and cross-platform test vectors ([`spec/test-vectors.json`](spec/test-vectors.json)), it delivers consistent interval expansion, monotonic drift-free timing, and offline-first persistence across platforms.
 
+## Download & Install
+
+1. Open the [**GitHub Releases**](https://github.com/sergiovlezh/interval-timer/releases/latest) page on your Android device (Android 8.0 / API 26 or newer).
+2. Download the signed `interval-timer-android-v*.apk` asset (and optionally verify its checksum with `SHA256SUMS.txt`).
+3. Tap the downloaded APK and allow installation from your browser or file manager if prompted.
+
+Legal & privacy documentation: [Privacy Policy](https://sergiovlezh.github.io/interval-timer/privacy.html) · [Terms of Use](https://sergiovlezh.github.io/interval-timer/terms.html).
+
 ## Features
 
-- **Quick Builder & 5-Part Exercise Timers:** Configure optional Preparation, Sets, Work, Rest, and optional Cool Down durations via ergonomic `+/-` steppers or an `MM:SS` keypad dialog, with optional skip-final-rest behavior on the last set.
+- **Quick Builder & 5-Part Exercise Timers:** Configure optional Preparation, Sets, Work, Rest, and optional Cool Down durations via ergonomic `+/-` steppers or a Samsung Clock-style wheel duration picker, with optional skip-final-rest behavior on the last set.
 - **Groups & Multi-Round Routines:** Build named sequences combining Exercise Timers and Standalone Time Blocks (e.g., warm-up, hydration, setup, or mobility), repeat them across multiple rounds, pin favorite routines to quick-access chips, and inspect or jump steps in the live **Routine Queue** drawer.
 - **Drift-Free Background Timing:** Uses timestamp-driven monotonic clocks (`SystemClock.elapsedRealtime()` on Android) paired with a Foreground Service notification (`Pause`/`Resume` and `Stop` actions) so active sessions stay accurate with the screen locked or in the background.
 - **OLED Material Design 3 UI:**
