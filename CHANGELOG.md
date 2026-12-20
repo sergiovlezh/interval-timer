@@ -29,4 +29,5 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 #### Legal, Documentation & CI
 - Bilingual (`en` / `es`) `PRIVACY.md` and `TERMS.md`, plus a standalone, zero-CDN GitHub Pages site under `docs/` (`index.html`, `privacy.html`, `terms.html`, `.nojekyll`).
 - Internal Google Stitch design system, components, prompts, and screen references organized under `design-docs/`.
+- MIT License (`LICENSE`).
 - GitHub Actions CI workflow for Android unit tests and debug APK builds, AGP 9.5.3 / Gradle 9.6.0 toolchain with API 37 support, and a repository Pull Request template.

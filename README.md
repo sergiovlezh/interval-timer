@@ -67,3 +67,7 @@ interval-timer/
 
 - **`MAJOR.MINOR.x`** tracks shared product capabilities defined in `spec/` (kept aligned across platforms on feature releases).
 - **`x.x.PATCH`** tracks platform-specific fixes independently (`android-v1.0.1`, `web-v1.0.0`, `ios-v1.0.0`).
+
+## License
+
+Licensed under the [MIT License](LICENSE).
