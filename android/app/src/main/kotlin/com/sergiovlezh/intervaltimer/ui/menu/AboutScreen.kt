@@ -19,6 +19,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.Code
+import androidx.compose.material.icons.rounded.Description
 import androidx.compose.material.icons.rounded.PrivacyTip
 import androidx.compose.material.icons.rounded.Timer
 import androidx.compose.material3.Button
@@ -49,6 +50,7 @@ import com.sergiovlezh.intervaltimer.ui.theme.IntervalTimerTheme
 private const val GITHUB_REPO_URL = "https://github.com/sergiovlezh/interval-timer"
 private const val GITHUB_PAGES_URL = "https://sergiovlezh.github.io/interval-timer"
 private const val PRIVACY_POLICY_URL = "$GITHUB_PAGES_URL/privacy.html"
+private const val TERMS_OF_USE_URL = "$GITHUB_PAGES_URL/terms.html"
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -144,6 +146,11 @@ fun AboutScreen(
         body = stringResource(R.string.about_tech_body),
       )
 
+      AboutInfoCard(
+        title = stringResource(R.string.about_health_title),
+        body = stringResource(R.string.about_health_body),
+      )
+
       Spacer(Modifier.height(4.dp))
 
       OutlinedButton(
@@ -161,6 +168,25 @@ fun AboutScreen(
         Spacer(Modifier.size(8.dp))
         Text(
           text = stringResource(R.string.about_open_privacy_policy),
+          style = MaterialTheme.typography.labelLarge,
+        )
+      }
+
+      OutlinedButton(
+        onClick = {
+          runCatching {
+            context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(TERMS_OF_USE_URL)))
+          }
+        },
+        modifier = Modifier
+          .fillMaxWidth()
+          .height(52.dp),
+        shape = CircleShape,
+      ) {
+        Icon(Icons.Rounded.Description, contentDescription = null, modifier = Modifier.size(20.dp))
+        Spacer(Modifier.size(8.dp))
+        Text(
+          text = stringResource(R.string.about_open_terms),
           style = MaterialTheme.typography.labelLarge,
         )
       }

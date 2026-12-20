@@ -241,6 +241,9 @@
     <string name="about_privacy_body">Todos tus preajustes, rutinas y preferencias permanecen privados en tu dispositivo (con respaldo opcional del sistema Android), nunca en servidores externos.</string>
     <string name="about_tech_title">Tecnología</string>
     <string name="about_tech_body">Kotlin, Jetpack Compose Material 3, Navigation 3, Room, DataStore y alertas de audio PCM sintetizadas.</string>
+    <string name="about_health_title">Salud y seguridad</string>
+    <string name="about_health_body">Interval Timer es una herramienta de entrenamiento, no asesoramiento médico. Consulta a un profesional antes de iniciar ejercicio intenso y detente si sientes dolor o mareo.</string>
     <string name="about_open_privacy_policy">Política de privacidad ↗</string>
+    <string name="about_open_terms">Términos de uso ↗</string>
     <string name="about_open_github">Abrir repositorio en GitHub ↗</string>
 </resources>
