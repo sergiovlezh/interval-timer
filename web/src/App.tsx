@@ -1,8 +1,138 @@
+import { useCallback, useEffect, useState } from 'react';
+import { MenuGridIcon, RoutinesIcon, TimerIcon } from './components/Icons.tsx';
+import { AppProvider } from './context/AppContext.tsx';
+import { I18nProvider, useI18n } from './i18n/index.tsx';
+
+export type AppRoute =
+  | { name: 'timers' }
+  | { name: 'groups' }
+  | { name: 'menu' }
+  | { name: 'edit-group'; groupId: string | null }
+  | { name: 'settings' }
+  | { name: 'faq' }
+  | { name: 'about' }
+  | { name: 'active' };
+
+type TopLevelTab = 'timers' | 'groups' | 'menu';
+
+function isTopLevel(route: AppRoute): route is { name: TopLevelTab } {
+  return route.name === 'timers' || route.name === 'groups' || route.name === 'menu';
+}
+
+function AppShell() {
+  const { t } = useI18n();
+  const [stack, setStack] = useState<AppRoute[]>([{ name: 'timers' }]);
+  const current = stack[stack.length - 1];
+
+  const pushRoute = useCallback((route: AppRoute) => {
+    setStack((prev) => {
+      const top = prev[prev.length - 1];
+      if (top.name === route.name && route.name !== 'edit-group') return prev;
+      const next = [...prev, route];
+      window.history.pushState({ depth: next.length }, '');
+      return next;
+    });
+  }, []);
+
+  const switchTab = useCallback((tab: TopLevelTab) => {
+    setStack((prev) => {
+      const top = prev[prev.length - 1];
+      if (top.name === tab) return prev;
+      const next: AppRoute[] =
+        tab === 'timers' ? [{ name: 'timers' }] : [{ name: 'timers' }, { name: tab }];
+      window.history.replaceState({ depth: next.length }, '');
+      return next;
+    });
+  }, []);
+
+  const popRoute = useCallback(() => {
+    setStack((prev) => (prev.length > 1 ? prev.slice(0, -1) : prev));
+  }, []);
+
+  useEffect(() => {
+    window.history.replaceState({ depth: 1 }, '');
+    const handlePop = () => {
+      setStack((prev) => (prev.length > 1 ? prev.slice(0, -1) : prev));
+    };
+    window.addEventListener('popstate', handlePop);
+    return () => window.removeEventListener('popstate', handlePop);
+  }, []);
+
+  const showBottomBar = isTopLevel(current);
+
+  const tabs: Array<{ name: TopLevelTab; label: string; icon: typeof TimerIcon }> = [
+    { name: 'timers', label: t('tab_timers'), icon: TimerIcon },
+    { name: 'groups', label: t('tab_groups'), icon: RoutinesIcon },
+    { name: 'menu', label: t('tab_menu'), icon: MenuGridIcon },
+  ];
+
+  return (
+    <div className="mx-auto flex min-h-dvh w-full max-w-[520px] flex-col bg-background text-on-background">
+      <main className="flex flex-1 flex-col">
+        <div className="flex flex-1 flex-col items-center justify-center px-6 text-center">
+          <h1 className="text-2xl font-normal text-on-surface">{t('app_name')}</h1>
+          <p className="font-mono-tnum mt-2 text-sm text-on-surface-variant">{current.name}</p>
+          <button
+            type="button"
+            onClick={() => pushRoute({ name: 'settings' })}
+            className="mt-4 hidden"
+          >
+            settings
+          </button>
+          {stack.length > 1 && !showBottomBar ? (
+            <button
+              type="button"
+              onClick={popRoute}
+              className="mt-4 rounded-full bg-surface-container px-4 py-2 text-sm"
+            >
+              {t('action_back')}
+            </button>
+          ) : null}
+        </div>
+      </main>
+
+      {showBottomBar ? (
+        <nav
+          aria-label="Primary"
+          className="pb-safe sticky bottom-0 z-20 flex w-full border-t border-outline-variant/25 bg-surface-container-low"
+        >
+          {tabs.map(({ name, label, icon: Icon }) => {
+            const selected = current.name === name;
+            return (
+              <button
+                key={name}
+                type="button"
+                aria-current={selected ? 'page' : undefined}
+                onClick={() => switchTab(name)}
+                className="flex flex-1 flex-col items-center justify-center gap-1 py-2.5 text-xs font-medium transition-colors"
+              >
+                <span
+                  className={`flex h-8 w-16 items-center justify-center rounded-full transition-colors ${
+                    selected
+                      ? 'bg-primary-container text-on-primary-container'
+                      : 'text-on-surface-variant'
+                  }`}
+                >
+                  <Icon className="h-5 w-5" />
+                </span>
+                <span className={selected ? 'text-on-surface' : 'text-on-surface-variant'}>
+                  {label}
+                </span>
+              </button>
+            );
+          })}
+        </nav>
+      ) : null}
+    </div>
+  );
+}
+
 export function App() {
   return (
-    <main className="mx-auto flex min-h-dvh max-w-[520px] flex-col items-center justify-center bg-background px-6 text-on-background">
-      <h1 className="text-2xl font-normal tracking-tight">Interval Timer</h1>
-      <p className="font-mono-tnum mt-2 text-sm text-on-surface-variant">00:00</p>
-    </main>
+    <I18nProvider>
+      <AppProvider>
+        <AppShell />
+      </AppProvider>
+    </I18nProvider>
   );
 }
