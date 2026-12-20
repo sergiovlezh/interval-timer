@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en" data-theme="oled" data-accent="MINT_TEAL">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1.0, viewport-fit=cover"
+    />
+    <meta name="color-scheme" content="dark light" />
+    <meta name="theme-color" content="#000000" />
+    <meta
+      name="description"
+      content="Minimalist, high-contrast interval timer and workout routine builder — offline-first, zero tracking."
+    />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta
+      name="apple-mobile-web-app-status-bar-style"
+      content="black-translucent"
+    />
+    <meta name="apple-mobile-web-app-title" content="Interval Timer" />
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <link rel="icon" type="image/svg+xml" href="/icons/icon.svg" />
+    <link rel="icon" type="image/png" sizes="192x192" href="/icons/icon-192.png" />
+    <link rel="apple-touch-icon" sizes="180x180" href="/icons/apple-touch-icon.png" />
+    <title>Interval Timer</title>
+    <script>
+      (function () {
+        try {
+          var raw = localStorage.getItem('interval-timer:settings:v1');
+          var settings = raw ? JSON.parse(raw) : {};
+          var base = settings.baseTheme || 'OLED_BLACK';
+          var accent = settings.accentPalette || 'MINT_TEAL';
+          var validAccents = {
+            MINT_TEAL: true,
+            ELECTRIC_CORAL: true,
+            COBALT_BLUE: true,
+            AMBER_GOLD: true,
+            MONOCHROME_WHITE: true,
+          };
+          if (!validAccents[accent]) accent = 'MINT_TEAL';
+          var theme = 'oled';
+          var isDark = true;
+          if (base === 'LIGHT') {
+            theme = 'light';
+            isDark = false;
+          } else if (base === 'SYSTEM') {
+            isDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+            theme = isDark ? 'oled' : 'light';
+          }
+          var root = document.documentElement;
+          root.dataset.theme = theme;
+          root.dataset.accent = accent;
+          root.style.colorScheme = isDark ? 'dark' : 'light';
+          var meta = document.querySelector('meta[name="theme-color"]');
+          if (meta) meta.setAttribute('content', isDark ? '#000000' : '#F9F9FC');
+          var langRaw = localStorage.getItem('interval-timer:lang:v1');
+          if (langRaw === 'es' || langRaw === 'en') {
+            root.lang = langRaw;
+          } else {
+            var navLang = (navigator.language || 'en').toLowerCase();
+            root.lang = navLang.indexOf('es') === 0 ? 'es' : 'en';
+          }
+        } catch (e) {}
+      })();
+    </script>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

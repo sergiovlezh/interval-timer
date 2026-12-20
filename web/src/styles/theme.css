@@ -1,0 +1,359 @@
+@import "tailwindcss";
+
+/* Exact Material 3 OLED Dark & Light tokens from android/.../ui/theme/Color.kt */
+:root {
+  color-scheme: dark;
+
+  --color-background: #000000;
+  --color-on-background: #e2e2e5;
+  --color-surface: #000000;
+  --color-surface-dim: #000000;
+  --color-surface-bright: #2c3035;
+  --color-surface-container-lowest: #000000;
+  --color-surface-container-low: #121416;
+  --color-surface-container: #1a1c1e;
+  --color-surface-container-high: #24282c;
+  --color-surface-container-highest: #2e3237;
+  --color-on-surface: #e2e2e5;
+  --color-on-surface-variant: #bacac5;
+  --color-outline: #85948f;
+  --color-outline-variant: #3b4a46;
+  --color-inverse-surface: #e2e2e5;
+  --color-inverse-on-surface: #1a1c1e;
+
+  --color-error: #ffb4ab;
+  --color-on-error: #690005;
+  --color-error-container: #93000a;
+  --color-on-error-container: #ffdad6;
+
+  /* Default Mint Teal accent (Dark) */
+  --color-primary: #46efd4;
+  --color-on-primary: #00382f;
+  --color-primary-container: #00d2b8;
+  --color-on-primary-container: #00382f;
+  --color-secondary: #4fd8eb;
+  --color-on-secondary: #00363d;
+  --color-secondary-container: #004f57;
+  --color-on-secondary-container: #96f0ff;
+
+  /* Semantic Interval Phase Tokens (Dark) */
+  --color-phase-prep: #ffb951;
+  --color-phase-on-prep: #452b00;
+  --color-phase-prep-container: #633f00;
+  --color-phase-on-prep-container: #ffddb3;
+
+  --color-phase-work: #00e5c3;
+  --color-phase-on-work: #00382e;
+  --color-phase-work-container: #005143;
+  --color-phase-on-work-container: #42fdda;
+
+  --color-phase-rest: #7cc8ff;
+  --color-phase-on-rest: #00344e;
+  --color-phase-rest-container: #004b6f;
+  --color-phase-on-rest-container: #cae6ff;
+
+  --color-phase-cooldown: #d0bcff;
+  --color-phase-on-cooldown: #37265e;
+  --color-phase-cooldown-container: #4d3d76;
+  --color-phase-on-cooldown-container: #e9ddff;
+
+  --color-phase-block: #b8c8d0;
+  --color-phase-on-block: #0f1e23;
+  --color-phase-block-container: #243339;
+  --color-phase-on-block-container: #d5e5ed;
+
+  --app-backdrop: rgba(0, 0, 0, 0.65);
+}
+
+:root[data-theme="light"] {
+  color-scheme: light;
+
+  --color-background: #f9f9fc;
+  --color-on-background: #1a1c1e;
+  --color-surface: #f9f9fc;
+  --color-surface-dim: #dadadc;
+  --color-surface-bright: #ffffff;
+  --color-surface-container-lowest: #ffffff;
+  --color-surface-container-low: #f3f3f6;
+  --color-surface-container: #eeeef0;
+  --color-surface-container-high: #e8e8ea;
+  --color-surface-container-highest: #e2e2e5;
+  --color-on-surface: #1a1c1e;
+  --color-on-surface-variant: #3b4a46;
+  --color-outline: #687673;
+  --color-outline-variant: #bacac5;
+  --color-inverse-surface: #2f3133;
+  --color-inverse-on-surface: #f0f0f3;
+
+  --color-error: #ba1a1a;
+  --color-on-error: #ffffff;
+  --color-error-container: #ffdad6;
+  --color-on-error-container: #410002;
+
+  /* Default Mint Teal accent (Light) */
+  --color-primary: #006b5d;
+  --color-on-primary: #ffffff;
+  --color-primary-container: #00d2b8;
+  --color-on-primary-container: #00382f;
+  --color-secondary: #006874;
+  --color-on-secondary: #ffffff;
+  --color-secondary-container: #68ecff;
+  --color-on-secondary-container: #00363d;
+
+  /* Semantic Interval Phase Tokens (Light) */
+  --color-phase-prep: #825500;
+  --color-phase-on-prep: #ffffff;
+  --color-phase-prep-container: #ffddb3;
+  --color-phase-on-prep-container: #291800;
+
+  --color-phase-work: #006b5a;
+  --color-phase-on-work: #ffffff;
+  --color-phase-work-container: #42fdda;
+  --color-phase-on-work-container: #00201a;
+
+  --color-phase-rest: #006492;
+  --color-phase-on-rest: #ffffff;
+  --color-phase-rest-container: #cae6ff;
+  --color-phase-on-rest-container: #001e2f;
+
+  --color-phase-cooldown: #684fa4;
+  --color-phase-on-cooldown: #ffffff;
+  --color-phase-cooldown-container: #e9ddff;
+  --color-phase-on-cooldown-container: #23005c;
+
+  --color-phase-block: #006781;
+  --color-phase-on-block: #ffffff;
+  --color-phase-block-container: #baeaff;
+  --color-phase-on-block-container: #001f29;
+
+  --app-backdrop: rgba(15, 23, 28, 0.45);
+}
+
+/* Accent Palettes — Dark */
+:root[data-theme="oled"][data-accent="ELECTRIC_CORAL"] {
+  --color-primary: #ff8a80;
+  --color-on-primary: #4a0005;
+  --color-primary-container: #ff5252;
+  --color-on-primary-container: #2d0002;
+  --color-secondary: #ffb4ab;
+  --color-on-secondary: #4a0005;
+  --color-secondary-container: #69000a;
+  --color-on-secondary-container: #ffdad6;
+}
+
+:root[data-theme="oled"][data-accent="COBALT_BLUE"] {
+  --color-primary: #7cc8ff;
+  --color-on-primary: #00344e;
+  --color-primary-container: #4ca8eb;
+  --color-on-primary-container: #001e2f;
+  --color-secondary: #a0d5ff;
+  --color-on-secondary: #00344e;
+  --color-secondary-container: #004b6f;
+  --color-on-secondary-container: #cae6ff;
+}
+
+:root[data-theme="oled"][data-accent="AMBER_GOLD"] {
+  --color-primary: #ffb951;
+  --color-on-primary: #452b00;
+  --color-primary-container: #f5a623;
+  --color-on-primary-container: #291800;
+  --color-secondary: #ffd180;
+  --color-on-secondary: #452b00;
+  --color-secondary-container: #633f00;
+  --color-on-secondary-container: #ffddb3;
+}
+
+:root[data-theme="oled"][data-accent="MONOCHROME_WHITE"] {
+  --color-primary: #ffffff;
+  --color-on-primary: #1a1c1e;
+  --color-primary-container: #e2e2e5;
+  --color-on-primary-container: #121416;
+  --color-secondary: #bacac5;
+  --color-on-secondary: #1a1c1e;
+  --color-secondary-container: #2e3237;
+  --color-on-secondary-container: #e2e2e5;
+}
+
+/* Accent Palettes — Light */
+:root[data-theme="light"][data-accent="ELECTRIC_CORAL"] {
+  --color-primary: #b3261e;
+  --color-on-primary: #ffffff;
+  --color-primary-container: #ff8a80;
+  --color-on-primary-container: #410002;
+  --color-secondary: #9e3f37;
+  --color-on-secondary: #ffffff;
+  --color-secondary-container: #ffdad6;
+  --color-on-secondary-container: #410002;
+}
+
+:root[data-theme="light"][data-accent="COBALT_BLUE"] {
+  --color-primary: #006492;
+  --color-on-primary: #ffffff;
+  --color-primary-container: #7cc8ff;
+  --color-on-primary-container: #001e2f;
+  --color-secondary: #2b6088;
+  --color-on-secondary: #ffffff;
+  --color-secondary-container: #cae6ff;
+  --color-on-secondary-container: #001e2f;
+}
+
+:root[data-theme="light"][data-accent="AMBER_GOLD"] {
+  --color-primary: #825500;
+  --color-on-primary: #ffffff;
+  --color-primary-container: #ffb951;
+  --color-on-primary-container: #291800;
+  --color-secondary: #7a591c;
+  --color-on-secondary: #ffffff;
+  --color-secondary-container: #ffddb3;
+  --color-on-secondary-container: #291800;
+}
+
+:root[data-theme="light"][data-accent="MONOCHROME_WHITE"] {
+  --color-primary: #1a1c1e;
+  --color-on-primary: #ffffff;
+  --color-primary-container: #2f3133;
+  --color-on-primary-container: #ffffff;
+  --color-secondary: #4a4d50;
+  --color-on-secondary: #ffffff;
+  --color-secondary-container: #e2e2e5;
+  --color-on-secondary-container: #1a1c1e;
+}
+
+@theme inline {
+  --color-background: var(--color-background);
+  --color-on-background: var(--color-on-background);
+  --color-surface: var(--color-surface);
+  --color-surface-dim: var(--color-surface-dim);
+  --color-surface-bright: var(--color-surface-bright);
+  --color-surface-container-lowest: var(--color-surface-container-lowest);
+  --color-surface-container-low: var(--color-surface-container-low);
+  --color-surface-container: var(--color-surface-container);
+  --color-surface-container-high: var(--color-surface-container-high);
+  --color-surface-container-highest: var(--color-surface-container-highest);
+  --color-on-surface: var(--color-on-surface);
+  --color-on-surface-variant: var(--color-on-surface-variant);
+  --color-outline: var(--color-outline);
+  --color-outline-variant: var(--color-outline-variant);
+  --color-inverse-surface: var(--color-inverse-surface);
+  --color-inverse-on-surface: var(--color-inverse-on-surface);
+
+  --color-error: var(--color-error);
+  --color-on-error: var(--color-on-error);
+  --color-error-container: var(--color-error-container);
+  --color-on-error-container: var(--color-on-error-container);
+
+  --color-primary: var(--color-primary);
+  --color-on-primary: var(--color-on-primary);
+  --color-primary-container: var(--color-primary-container);
+  --color-on-primary-container: var(--color-on-primary-container);
+  --color-secondary: var(--color-secondary);
+  --color-on-secondary: var(--color-on-secondary);
+  --color-secondary-container: var(--color-secondary-container);
+  --color-on-secondary-container: var(--color-on-secondary-container);
+
+  --color-phase-prep: var(--color-phase-prep);
+  --color-phase-on-prep: var(--color-phase-on-prep);
+  --color-phase-prep-container: var(--color-phase-prep-container);
+  --color-phase-on-prep-container: var(--color-phase-on-prep-container);
+
+  --color-phase-work: var(--color-phase-work);
+  --color-phase-on-work: var(--color-phase-on-work);
+  --color-phase-work-container: var(--color-phase-work-container);
+  --color-phase-on-work-container: var(--color-phase-on-work-container);
+
+  --color-phase-rest: var(--color-phase-rest);
+  --color-phase-on-rest: var(--color-phase-on-rest);
+  --color-phase-rest-container: var(--color-phase-rest-container);
+  --color-phase-on-rest-container: var(--color-phase-on-rest-container);
+
+  --color-phase-cooldown: var(--color-phase-cooldown);
+  --color-phase-on-cooldown: var(--color-phase-on-cooldown);
+  --color-phase-cooldown-container: var(--color-phase-cooldown-container);
+  --color-phase-on-cooldown-container: var(--color-phase-on-cooldown-container);
+
+  --color-phase-block: var(--color-phase-block);
+  --color-phase-on-block: var(--color-phase-on-block);
+  --color-phase-block-container: var(--color-phase-block-container);
+  --color-phase-on-block-container: var(--color-phase-on-block-container);
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  background-color: var(--color-background);
+  color: var(--color-on-background);
+  font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.font-mono-tnum {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Native <dialog> top-layer containment (Modern Web Guidance) */
+dialog:modal {
+  overscroll-behavior: contain;
+}
+
+dialog::backdrop {
+  background-color: var(--app-backdrop);
+  overflow: hidden;
+  overscroll-behavior: contain;
+}
+
+/* Safe-area spacing helpers for notched iOS / Android standalone PWAs */
+.pt-safe {
+  padding-top: env(safe-area-inset-top, 0px);
+}
+
+.pb-safe {
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+/* Hide scrollbars cleanly where appropriate */
+.no-scrollbar {
+  scrollbar-width: none;
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+/* Scroll-snap wheel picker helpers */
+.wheel-scroller {
+  scroll-snap-type: y mandatory;
+  overscroll-behavior: contain;
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+}
+.wheel-scroller::-webkit-scrollbar {
+  display: none;
+}
+
+/* Drawer slide animation */
+@keyframes drawer-slide-in {
+  from {
+    transform: translateX(100%);
+  }
+  to {
+    transform: translateX(0);
+  }
+}
+
+.animate-drawer-in {
+  animation: drawer-slide-in 260ms cubic-bezier(0.2, 0, 0, 1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-drawer-in {
+    animation: none;
+  }
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+  }
+}
