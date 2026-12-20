@@ -1,7 +1,9 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { MenuGridIcon, RoutinesIcon, TimerIcon } from './components/Icons.tsx';
-import { AppProvider } from './context/AppContext.tsx';
+import { AppProvider, useApp } from './context/AppContext.tsx';
+import { isTimerActive } from './domain/activeTimerEngine.ts';
 import { I18nProvider, useI18n } from './i18n/index.tsx';
+import { ActiveTimerScreen } from './screens/ActiveTimerScreen.tsx';
 import { EditGroupScreen } from './screens/EditGroupScreen.tsx';
 import { GroupsScreen } from './screens/GroupsScreen.tsx';
 import { TimersScreen } from './screens/TimersScreen.tsx';
@@ -24,8 +26,14 @@ function isTopLevel(route: AppRoute): route is { name: TopLevelTab } {
 
 function AppShell() {
   const { t } = useI18n();
+  const { activeState } = useApp();
   const [stack, setStack] = useState<AppRoute[]>([{ name: 'timers' }]);
+  const [activeBackNonce, setActiveBackNonce] = useState(0);
   const current = stack[stack.length - 1];
+  const currentRef = useRef(current);
+  currentRef.current = current;
+  const activeRef = useRef(false);
+  activeRef.current = isTimerActive(activeState);
 
   const pushRoute = useCallback((route: AppRoute) => {
     setStack((prev) => {
@@ -55,6 +63,12 @@ function AppShell() {
   useEffect(() => {
     window.history.replaceState({ depth: 1 }, '');
     const handlePop = () => {
+      if (currentRef.current.name === 'active' && activeRef.current) {
+        // Keep user on Active Timer and open exit confirmation modal.
+        window.history.pushState({ depth: 2, activeGuard: true }, '');
+        setActiveBackNonce((n) => n + 1);
+        return;
+      }
       setStack((prev) => (prev.length > 1 ? prev.slice(0, -1) : prev));
     };
     window.addEventListener('popstate', handlePop);
@@ -90,6 +104,18 @@ function AppShell() {
           <EditGroupScreen
             groupId={current.groupId}
             onBack={popRoute}
+          />
+        );
+      case 'active':
+        return (
+          <ActiveTimerScreen
+            backRequestNonce={activeBackNonce}
+            onExitedOrDone={() => {
+              setStack((prev) => {
+                const next = prev.filter((r) => r.name !== 'active');
+                return next.length > 0 ? next : [{ name: 'timers' }];
+              });
+            }}
           />
         );
       default:
