@@ -12,9 +12,14 @@
 
 ## Download & Install
 
+### Android (APK)
 1. Open the [**GitHub Releases**](https://github.com/sergiovlezh/interval-timer/releases/latest) page on your Android device (Android 8.0 / API 26 or newer).
 2. Download the signed `interval-timer-android-v*.apk` asset (and optionally verify its checksum with `SHA256SUMS.txt`).
 3. Tap the downloaded APK and allow installation from your browser or file manager if prompted.
+
+### Web App / PWA (iOS, Android & Desktop)
+- Open [**interval-timer.amplify.app**](https://interval-timer.amplify.app/) directly in your browser.
+- Works offline after the first visit and can be installed to your home screen via **Menu → Install App** (or **Share → Add to Home Screen** on iOS Safari).
 
 Legal & privacy documentation: [Privacy Policy](https://sergiovlezh.github.io/interval-timer/privacy.html) · [Terms of Use](https://sergiovlezh.github.io/interval-timer/terms.html).
 
@@ -34,7 +39,7 @@ Legal & privacy documentation: [Privacy Policy](https://sergiovlezh.github.io/in
 | Platform | Tech Stack | Status | Notes |
 | --- | --- | --- | --- |
 | **Android** (`android/`) | Kotlin, Jetpack Compose, Material 3, Room, DataStore | Active (`v1.0.0`) | `minSdk 26`, adaptive + monochrome launcher icons |
-| **Web** (`web/`) | Static PWA (React + TypeScript) | Planned | See [`web/README.md`](web/README.md) |
+| **Web** (`web/`) | React 19, TypeScript, Vite 6, Tailwind CSS v4 (PWA) | Active (`v1.0.0`) | [interval-timer.amplify.app](https://interval-timer.amplify.app/) · offline-first PWA, `pnpm`, zero runtime bloat |
 | **iOS** (`ios/`) | Native Swift + SwiftUI | Planned | Follows shared [`spec/`](spec/rules.md) |
 
 ## Repository Structure
@@ -50,7 +55,7 @@ interval-timer/
 │   ├── google-stitch-prompts.md   # Material Design 3 / OLED UI prompts
 │   └── stitch/                    # Internal design system (DESIGN.md), components & screen references
 ├── android/                       # Native Android app (Kotlin + Jetpack Compose M3)
-├── web/                           # Static frontend PWA (planned: React + TypeScript)
+├── web/                           # Installable offline-first PWA (React + Vite + Tailwind v4)
 └── ios/                           # Native iOS app (planned: Swift + SwiftUI)
 ```
 
@@ -70,6 +75,22 @@ interval-timer/
    cd android
    ./gradlew :app:testDebugUnitTest
    ```
+
+## Getting Started (Web PWA)
+
+### Prerequisites
+- **Node.js 22+** and **pnpm**
+
+### Build & Test
+```bash
+cd web
+pnpm install
+pnpm typecheck
+pnpm test
+pnpm build
+```
+
+See [`web/README.md`](web/README.md) for deployment instructions (Vercel, Cloudflare Pages, AWS Amplify).
 
 ## Versioning Convention
 

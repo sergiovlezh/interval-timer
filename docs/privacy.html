@@ -116,8 +116,8 @@
     <section id="en" lang="en">
       <h1>Privacy Policy</h1>
       <div class="meta">
-        <p><strong>Effective date:</strong> December 19, 2026</p>
-        <p><strong>Application:</strong> Interval Timer (<code>com.sergiovlezh.intervaltimer</code>)</p>
+        <p><strong>Effective date:</strong> December 20, 2026</p>
+        <p><strong>Applications:</strong> Interval Timer &mdash; Android (<code>com.sergiovlezh.intervaltimer</code>) &amp; Web PWA</p>
         <p><strong>Developer:</strong> Sergio Vélez (<code>sergiovlezh</code>)</p>
       </div>
 
@@ -126,15 +126,16 @@
       <h2>1. Information We Do Not Collect</h2>
       <ul>
         <li><strong>No accounts or registration:</strong> You never provide your name, email address, phone number, date of birth, or any personal identifier to use the app.</li>
-        <li><strong>No internet access:</strong> The Android app does not request the <code>android.permission.INTERNET</code> permission and cannot transmit data over the network.</li>
+        <li><strong>No internet access / Zero external requests:</strong> The Android app does not request the <code>android.permission.INTERNET</code> permission. The Web PWA loads zero third-party fonts, CDNs, or tracking scripts and runs offline after your first visit via a local Service Worker cache.</li>
         <li><strong>No analytics, tracking, or ads:</strong> The app contains zero third-party analytics SDKs, crash-reporting trackers, session-recording tools, or advertising networks.</li>
       </ul>
 
       <h2>2. Data Stored Locally on Your Device</h2>
       <p>All data you create in Interval Timer is stored locally inside the app's private storage on your device:</p>
       <ul>
-        <li><strong>Saved timers and workout routines:</strong> Stored in a local SQLite (<code>Room</code>) database (<code>interval_timer.db</code>).</li>
-        <li><strong>App preferences:</strong> Theme, accent palette, audio/haptic cues, player controls, and language settings stored in Android <code>DataStore</code> (<code>datastore/</code>) and <code>SharedPreferences</code> (<code>app_language_prefs.xml</code> on Android 8–12).</li>
+        <li><strong>Saved timers and workout routines:</strong> Stored in a local SQLite (<code>Room</code>) database (<code>interval_timer.db</code>) on Android, or in browser <code>localStorage</code> on the Web PWA.</li>
+        <li><strong>App preferences:</strong> Theme, accent palette, audio/haptic cues, player controls, and language settings stored in Android <code>DataStore</code> (<code>datastore/</code>) and <code>SharedPreferences</code> (<code>app_language_prefs.xml</code> on Android 8–12), or in browser <code>localStorage</code> on the Web PWA.</li>
+        <li><strong>Offline cache (Web PWA):</strong> Static app files (<code>HTML</code>, <code>JS</code>, <code>CSS</code>, icons) are cached locally on your device by a Service Worker solely so the app works offline.</li>
       </ul>
 
       <h2>3. Android System Backup &amp; Device Transfer</h2>
@@ -162,7 +163,7 @@
       <p>Because all data resides on your device, you have full control at all times:</p>
       <ul>
         <li>Edit or delete individual timers and routines directly inside the app.</li>
-        <li>Erase all local app data via <strong>Android Settings &rarr; Apps &rarr; Interval Timer &rarr; Storage &amp; cache &rarr; Clear storage</strong>, or by uninstalling the app.</li>
+        <li>Erase all local app data via <strong>Android Settings &rarr; Apps &rarr; Interval Timer &rarr; Storage &amp; cache &rarr; Clear storage</strong> (or uninstalling) on Android, or via your browser's <strong>Site settings &rarr; Clear data</strong> on the Web PWA.</li>
       </ul>
 
       <h2>8. Changes to This Policy</h2>
@@ -182,8 +183,8 @@
     <section id="es" lang="es">
       <h1>Política de Privacidad</h1>
       <div class="meta">
-        <p><strong>Fecha de entrada en vigor:</strong> 19 de diciembre de 2026</p>
-        <p><strong>Aplicación:</strong> Interval Timer (<code>com.sergiovlezh.intervaltimer</code>)</p>
+        <p><strong>Fecha de entrada en vigor:</strong> 20 de diciembre de 2026</p>
+        <p><strong>Aplicaciones:</strong> Interval Timer &mdash; Android (<code>com.sergiovlezh.intervaltimer</code>) y Web PWA</p>
         <p><strong>Desarrollador:</strong> Sergio Vélez (<code>sergiovlezh</code>)</p>
       </div>
 
@@ -192,15 +193,16 @@
       <h2>1. Información que NO recopilamos</h2>
       <ul>
         <li><strong>Sin cuentas ni registro:</strong> No necesitas proporcionar nombre, correo electrónico, teléfono, fecha de nacimiento ni ningún identificador personal para usar la aplicación.</li>
-        <li><strong>Sin acceso a internet:</strong> La aplicación Android no solicita el permiso <code>android.permission.INTERNET</code>, por lo que técnicamente no envía tráfico de red.</li>
+        <li><strong>Sin acceso a internet / Sin peticiones externas:</strong> La aplicación Android no solicita el permiso <code>android.permission.INTERNET</code>. La Web PWA no carga fuentes externas, CDNs ni scripts de rastreo, y funciona sin conexión tras tu primera visita gracias a un Service Worker local.</li>
         <li><strong>Sin analítica, rastreo ni publicidad:</strong> La aplicación no incluye SDKs de analítica de terceros, rastreadores de errores, grabación de sesiones ni redes publicitarias.</li>
       </ul>
 
       <h2>2. Datos almacenados localmente en tu dispositivo</h2>
       <p>Toda la información que creas en Interval Timer se guarda de forma privada en el almacenamiento interno de tu dispositivo:</p>
       <ul>
-        <li><strong>Temporizadores guardados y rutinas:</strong> Almacenados en una base de datos local SQLite (<code>Room</code>, <code>interval_timer.db</code>).</li>
-        <li><strong>Preferencias de la aplicación:</strong> Tema visual, paleta de colores, alertas de sonido/vibración, controles del reproductor e idioma guardados en Android <code>DataStore</code> (<code>datastore/</code>) y <code>SharedPreferences</code> (<code>app_language_prefs.xml</code> en Android 8–12).</li>
+        <li><strong>Temporizadores guardados y rutinas:</strong> Almacenados en una base de datos local SQLite (<code>Room</code>, <code>interval_timer.db</code>) en Android, o en <code>localStorage</code> del navegador en la Web PWA.</li>
+        <li><strong>Preferencias de la aplicación:</strong> Tema visual, paleta de colores, alertas de sonido/vibración, controles del reproductor e idioma guardados en Android <code>DataStore</code> (<code>datastore/</code>) y <code>SharedPreferences</code> (<code>app_language_prefs.xml</code> en Android 8–12), o en <code>localStorage</code> del navegador en la Web PWA.</li>
+        <li><strong>Caché sin conexión (Web PWA):</strong> Los archivos estáticos (<code>HTML</code>, <code>JS</code>, <code>CSS</code>, íconos) se guardan localmente mediante un Service Worker únicamente para permitir el uso sin conexión.</li>
       </ul>
 
       <h2>3. Copia de seguridad del sistema Android y cambio de dispositivo</h2>
@@ -228,7 +230,7 @@
       <p>Dado que todos los datos viven en tu dispositivo, tienes control total sobre ellos en todo momento:</p>
       <ul>
         <li>Puedes editar o eliminar temporizadores y rutinas individuales directamente desde la aplicación.</li>
-        <li>Puedes borrar todos los datos locales desde <strong>Ajustes de Android &rarr; Aplicaciones &rarr; Interval Timer &rarr; Almacenamiento y caché &rarr; Borrar almacenamiento</strong>, o desinstalando la aplicación.</li>
+        <li>Puedes borrar todos los datos locales desde <strong>Ajustes de Android &rarr; Aplicaciones &rarr; Interval Timer &rarr; Almacenamiento y caché &rarr; Borrar almacenamiento</strong> (o desinstalando la app) en Android, o desde los <strong>Ajustes del sitio &rarr; Borrar datos</strong> de tu navegador en la Web PWA.</li>
       </ul>
 
       <h2>8. Cambios en esta política</h2>

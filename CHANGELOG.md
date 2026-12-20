@@ -8,6 +8,25 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [web-v1.0.0] - 2026-12-20
+
+### Added
+
+#### Web PWA (`web/`, `v1.0.0`)
+- Minimal-dependency **React 19 + TypeScript + Vite 6 + Tailwind CSS v4** app (`react` and `react-dom` as the only runtime dependencies) managed with `pnpm`.
+- Zero-CDN system typography (`system-ui` + `ui-monospace` `tabular-nums`) and Material 3 OLED Black, Light, and System themes with 5 accent palettes and 5 semantic phase palettes matching Android `v1.0.0`.
+- Build-time generated offline Service Worker (`dist/sw.js`) with content-hashed precaching and silent background updates that never interrupt an active workout.
+- Installable PWA manifest, iOS meta tags, launcher icons derived from Android assets, and conditional **Install App** option in **Menu** (native `beforeinstallprompt` on Android/desktop, 2-step **Share → Add to Home Screen** guide on iOS Safari).
+- Complete 1:1 feature parity with Android `v1.0.0`: Quick Builder + Saved Timers, Samsung Clock-style scroll-snap `MM:SS` wheel picker, Routines library & search, drag-to-reorder sequence editor with Quick Presets & Saved Timer import, drift-free Web Worker timer engine, 60fps SVG countdown ring, desktop keyboard shortcuts (`Space`, `←`/`→`, `R`, `Q`, `Esc`), Routine Queue drawer, Workout Complete breakdown, Menu, Settings (with feature-detected Vibration & Screen Wake Lock and live audio preview), FAQ, and About.
+- Pure-math Web Audio PCM harmonic tone synthesizer ported 1:1 from `TimerToneSynthesizer.kt` with iOS audio unlock.
+- Versioned local-first `localStorage` persistence with defensive sanitization and silent `navigator.storage.persist()` request.
+- Full English and Spanish (`en` / `es`) localization with system detection and per-app language selector.
+- Unit test suite (`vitest`) covering `spec/test-vectors.json`, `ActiveTimerEngine`, `toneSynthesizer`, formatters, duration picker logic, queue/Up Next helpers, and storage resilience.
+- GitHub Actions CI (`.github/workflows/web-ci.yml`) and tag-driven release workflow (`.github/workflows/web-release.yml` for `web-v*.*.*`).
+
+#### Documentation & Legal
+- Updated `README.md`, `web/README.md`, `PRIVACY.md`, `TERMS.md`, and `docs/` (`index.html`, `privacy.html`, `terms.html`) to cover both Android and Web PWA platforms.
+
 ## [android-v1.0.0] - 2026-12-20
 
 ### Added
@@ -33,5 +52,6 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - GitHub Actions CI workflow for Android unit tests and debug APK builds, AGP 9.5.3 / Gradle 9.6.0 toolchain with API 37 support, and a repository Pull Request template.
 - R8 minification & resource shrinking (`android/app/proguard-rules.pro`), optional env-driven release signing config, and automated signed Android release workflow (`.github/workflows/android-release.yml`).
 
-[Unreleased]: https://github.com/sergiovlezh/interval-timer/compare/android-v1.0.0...HEAD
+[Unreleased]: https://github.com/sergiovlezh/interval-timer/compare/web-v1.0.0...HEAD
+[web-v1.0.0]: https://github.com/sergiovlezh/interval-timer/releases/tag/web-v1.0.0
 [android-v1.0.0]: https://github.com/sergiovlezh/interval-timer/releases/tag/android-v1.0.0
