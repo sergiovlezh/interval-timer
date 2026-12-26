@@ -1,0 +1,293 @@
+import {
+  BUILTIN_BLOCK_TYPES,
+  MAX_EXPANDED_STEPS,
+  type BlockRole,
+  type BlockTypeDefinition,
+  type LibraryItem,
+  type Routine,
+  type TimeBlockV2,
+  type WorkoutGroup,
+} from './models.ts';
+
+export interface TreeEvalOptions {
+  skipFinalRestOnLastSet?: boolean;
+  skipNestedPrepAndCooldown?: boolean;
+  blockTypes?: readonly BlockTypeDefinition[];
+}
+
+export function getBuiltInForRole(role: BlockRole): BlockTypeDefinition {
+  if (role === 'WORK') return BUILTIN_BLOCK_TYPES[0];
+  if (role === 'REST') return BUILTIN_BLOCK_TYPES[1];
+  return BUILTIN_BLOCK_TYPES[4]; // builtin:transition
+}
+
+/**
+ * Resolves a blockTypeId against the 5 built-ins plus custom block types.
+ * Unknown/orphaned IDs fall back deterministically via role prefix (`bt:<role>:`),
+ * defaulting to `builtin:transition`.
+ */
+export function resolveBlockType(
+  typeId: string,
+  allBlockTypes: readonly BlockTypeDefinition[] = [],
+): BlockTypeDefinition {
+  const builtin = BUILTIN_BLOCK_TYPES.find((bt) => bt.id === typeId);
+  if (builtin) return builtin;
+
+  const custom = allBlockTypes.find((bt) => bt.id === typeId);
+  if (custom) return custom;
+
+  if (typeId.startsWith('bt:work:')) return BUILTIN_BLOCK_TYPES[0];
+  if (typeId.startsWith('bt:rest:')) return BUILTIN_BLOCK_TYPES[1];
+  if (typeId.startsWith('bt:transition:')) return BUILTIN_BLOCK_TYPES[4];
+  return BUILTIN_BLOCK_TYPES[4];
+}
+
+export function isNamedBlock(block: TimeBlockV2): boolean {
+  return block.name.trim().length > 0 || Boolean(block.defaultNameKey);
+}
+
+/**
+ * Single shared predicate used by both analytical duration calculation and timeline expansion.
+ * Explicitly named REST blocks and single-item groups are never silently skipped.
+ */
+export function shouldSkipFinalTrailingRest(
+  group: WorkoutGroup,
+  skipFinalRestOnLastSet: boolean,
+  blockTypes: readonly BlockTypeDefinition[] = [],
+): boolean {
+  if (!skipFinalRestOnLastSet) return false;
+  if (group.items.length <= 1) return false;
+  const lastChild = group.items[group.items.length - 1];
+  if (lastChild.kind !== 'block') return false;
+  if (isNamedBlock(lastChild)) return false;
+  return resolveBlockType(lastChild.typeId, blockTypes).role === 'REST';
+}
+
+export function countGroupActivityStepUnits(
+  group: WorkoutGroup,
+  blockTypes: readonly BlockTypeDefinition[] = [],
+): number {
+  let count = 0;
+  for (const child of group.items) {
+    if (child.kind === 'group') {
+      count += 1;
+    } else {
+      const bt = resolveBlockType(child.typeId, blockTypes);
+      if (bt.role !== 'REST' || isNamedBlock(child)) {
+        count += 1;
+      }
+    }
+  }
+  return count;
+}
+
+/** Returns true when a WorkoutGroup should expose expandable sub-items in the Queue drawer. */
+export function isExpandableGroup(
+  group: WorkoutGroup,
+  blockTypes: readonly BlockTypeDefinition[] = [],
+): boolean {
+  if (group.items.some((child) => child.kind === 'group')) return true;
+  return countGroupActivityStepUnits(group, blockTypes) > 1;
+}
+
+export function computeGroupDurationSeconds(
+  group: WorkoutGroup,
+  options: TreeEvalOptions = {},
+  depth: 1 | 2 = 1,
+): number {
+  const skipFinalRest = options.skipFinalRestOnLastSet ?? true;
+  const skipNested = options.skipNestedPrepAndCooldown ?? true;
+  const blockTypes = options.blockTypes ?? [];
+  const skipStartEnd = depth === 2 && skipNested;
+
+  let total = 0;
+  if (!skipStartEnd && group.startBlock) {
+    total += group.startBlock.durationSeconds;
+  }
+
+  const dropLastOnFinalSet = shouldSkipFinalTrailingRest(group, skipFinalRest, blockTypes);
+  let singleSetDuration = 0;
+  let lastChildDuration = 0;
+
+  group.items.forEach((child, idx) => {
+    const dur =
+      child.kind === 'block'
+        ? child.durationSeconds
+        : computeGroupDurationSeconds(child, options, 2);
+    singleSetDuration += dur;
+    if (idx === group.items.length - 1) {
+      lastChildDuration = dur;
+    }
+  });
+
+  total += singleSetDuration * group.sets;
+  if (dropLastOnFinalSet && group.sets >= 1) {
+    total -= lastChildDuration;
+  }
+
+  if (!skipStartEnd && group.endBlock) {
+    total += group.endBlock.durationSeconds;
+  }
+  return total;
+}
+
+export function computeLibraryItemDurationSeconds(
+  item: LibraryItem,
+  options: TreeEvalOptions = {},
+): number {
+  if (item.kind === 'block') return item.durationSeconds;
+  return computeGroupDurationSeconds(item, options, 1);
+}
+
+export function computeRoutineDurationSeconds(
+  routine: Routine,
+  options: TreeEvalOptions = {},
+): number {
+  const startSec = routine.startItems.reduce(
+    (sum, item) => sum + computeLibraryItemDurationSeconds(item, options),
+    0,
+  );
+  const mainPerRoundSec = routine.mainItems.reduce(
+    (sum, item) => sum + computeLibraryItemDurationSeconds(item, options),
+    0,
+  );
+  const endSec = routine.endItems.reduce(
+    (sum, item) => sum + computeLibraryItemDurationSeconds(item, options),
+    0,
+  );
+  return startSec + mainPerRoundSec * routine.rounds + endSec;
+}
+
+export function computeGroupExpandedStepCount(
+  group: WorkoutGroup,
+  options: TreeEvalOptions = {},
+  depth: 1 | 2 = 1,
+): number {
+  const skipFinalRest = options.skipFinalRestOnLastSet ?? true;
+  const skipNested = options.skipNestedPrepAndCooldown ?? true;
+  const blockTypes = options.blockTypes ?? [];
+  const skipStartEnd = depth === 2 && skipNested;
+
+  let total = 0;
+  if (!skipStartEnd && group.startBlock) total += 1;
+
+  const dropLastOnFinalSet = shouldSkipFinalTrailingRest(group, skipFinalRest, blockTypes);
+  let singleSetSteps = 0;
+
+  for (const child of group.items) {
+    singleSetSteps +=
+      child.kind === 'block' ? 1 : computeGroupExpandedStepCount(child, options, 2);
+  }
+
+  total += singleSetSteps * group.sets;
+  if (dropLastOnFinalSet && group.sets >= 1) {
+    total -= 1;
+  }
+
+  if (!skipStartEnd && group.endBlock) total += 1;
+  return total;
+}
+
+export function computeLibraryItemExpandedStepCount(
+  item: LibraryItem,
+  options: TreeEvalOptions = {},
+): number {
+  if (item.kind === 'block') return 1;
+  return computeGroupExpandedStepCount(item, options, 1);
+}
+
+export function computeRoutineExpandedStepCount(
+  routine: Routine,
+  options: TreeEvalOptions = {},
+): number {
+  const startSteps = routine.startItems.reduce(
+    (sum, item) => sum + computeLibraryItemExpandedStepCount(item, options),
+    0,
+  );
+  const mainPerRound = routine.mainItems.reduce(
+    (sum, item) => sum + computeLibraryItemExpandedStepCount(item, options),
+    0,
+  );
+  const endSteps = routine.endItems.reduce(
+    (sum, item) => sum + computeLibraryItemExpandedStepCount(item, options),
+    0,
+  );
+  return startSteps + mainPerRound * routine.rounds + endSteps;
+}
+
+function cloneBlockWithFreshId(block: TimeBlockV2, genId: () => string): TimeBlockV2 {
+  return { ...block, id: genId() };
+}
+
+/** Deep-clones a TimeBlock or WorkoutGroup tree assigning new IDs to every node. */
+export function cloneTreeWithFreshIds<T extends LibraryItem>(node: T, genId: () => string): T {
+  if (node.kind === 'block') {
+    return cloneBlockWithFreshId(node, genId) as T;
+  }
+  return {
+    ...node,
+    id: genId(),
+    pinnedToQuickAccess: false,
+    startBlock: node.startBlock ? cloneBlockWithFreshId(node.startBlock, genId) : null,
+    endBlock: node.endBlock ? cloneBlockWithFreshId(node.endBlock, genId) : null,
+    items: node.items.map((child) => cloneTreeWithFreshIds(child, genId)),
+  } as T;
+}
+
+export function cloneRoutineWithFreshIds(routine: Routine, genId: () => string): Routine {
+  return {
+    ...routine,
+    id: genId(),
+    startItems: routine.startItems.map((item) => cloneTreeWithFreshIds(item, genId)),
+    mainItems: routine.mainItems.map((item) => cloneTreeWithFreshIds(item, genId)),
+    endItems: routine.endItems.map((item) => cloneTreeWithFreshIds(item, genId)),
+  };
+}
+
+export type GroupValidationError = 'EMPTY_NAME' | 'EMPTY_ITEMS' | 'DEPTH_EXCEEDED' | 'INVALID_CHILD';
+
+export function validateWorkoutGroup(
+  group: WorkoutGroup,
+  depth: 1 | 2 = 1,
+): GroupValidationError | null {
+  if (group.name.trim().length === 0) return 'EMPTY_NAME';
+  if (group.items.length === 0) return 'EMPTY_ITEMS';
+  for (const child of group.items) {
+    if (child.kind === 'group') {
+      if (depth >= 2) return 'DEPTH_EXCEEDED';
+      if (validateWorkoutGroup(child, 2) !== null) return 'INVALID_CHILD';
+    }
+  }
+  return null;
+}
+
+export type RoutineValidationError =
+  | 'EMPTY_NAME'
+  | 'EMPTY_ROUTINE'
+  | 'INVALID_ROUNDS'
+  | 'INVALID_ENTRY'
+  | 'MAX_STEPS_EXCEEDED';
+
+export function validateRoutine(
+  routine: Routine,
+  options: TreeEvalOptions = {},
+): RoutineValidationError | null {
+  if (routine.name.trim().length === 0) return 'EMPTY_NAME';
+  const totalEntries =
+    routine.startItems.length + routine.mainItems.length + routine.endItems.length;
+  if (totalEntries === 0) return 'EMPTY_ROUTINE';
+  if (routine.mainItems.length === 0 && routine.rounds !== 1) return 'INVALID_ROUNDS';
+
+  for (const entry of [...routine.startItems, ...routine.mainItems, ...routine.endItems]) {
+    if (entry.kind === 'block') {
+      if (!isNamedBlock(entry)) return 'INVALID_ENTRY';
+    } else if (validateWorkoutGroup(entry, 1) !== null) {
+      return 'INVALID_ENTRY';
+    }
+  }
+
+  if (computeRoutineExpandedStepCount(routine, options) > MAX_EXPANDED_STEPS) {
+    return 'MAX_STEPS_EXCEEDED';
+  }
+  return null;
+}

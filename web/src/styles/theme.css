@@ -62,6 +62,19 @@
   --color-phase-block-container: #243339;
   --color-phase-on-block-container: #d5e5ed;
 
+  /* Extended Semantic Color Swatches (Dark) — spec v2.0 */
+  --color-phase-coral: #ff8a80;
+  --color-phase-coral-container: #69000a;
+  --color-phase-on-coral-container: #ffdad6;
+
+  --color-phase-cyan: #4fd8eb;
+  --color-phase-cyan-container: #004f57;
+  --color-phase-on-cyan-container: #96f0ff;
+
+  --color-phase-mono: #e2e2e5;
+  --color-phase-mono-container: #3b4046;
+  --color-phase-on-mono-container: #f3f3f6;
+
   --app-backdrop: rgba(0, 0, 0, 0.65);
 }
 
@@ -121,10 +134,23 @@
   --color-phase-cooldown-container: #e9ddff;
   --color-phase-on-cooldown-container: #23005c;
 
-  --color-phase-block: #006781;
+  --color-phase-block: #4a626d;
   --color-phase-on-block: #ffffff;
-  --color-phase-block-container: #baeaff;
-  --color-phase-on-block-container: #001f29;
+  --color-phase-block-container: #d5e5ed;
+  --color-phase-on-block-container: #0f1e23;
+
+  /* Extended Semantic Color Swatches (Light) — spec v2.0 */
+  --color-phase-coral: #b3261e;
+  --color-phase-coral-container: #ffdad6;
+  --color-phase-on-coral-container: #410002;
+
+  --color-phase-cyan: #006874;
+  --color-phase-cyan-container: #96f0ff;
+  --color-phase-on-cyan-container: #001f24;
+
+  --color-phase-mono: #1a1c1e;
+  --color-phase-mono-container: #d4d6dc;
+  --color-phase-on-mono-container: #121416;
 
   --app-backdrop: rgba(15, 23, 28, 0.45);
 }
