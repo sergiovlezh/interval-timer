@@ -6,7 +6,9 @@ import com.sergiovlezh.intervaltimer.data.local.db.IntervalTimerDatabase
 import com.sergiovlezh.intervaltimer.data.local.prefs.SettingsDataStore
 import com.sergiovlezh.intervaltimer.data.local.prefs.intervalTimerDataStore
 import com.sergiovlezh.intervaltimer.data.repository.RoomWorkoutRepository
+import com.sergiovlezh.intervaltimer.data.repository.RoomWorkoutRepositoryV2
 import com.sergiovlezh.intervaltimer.data.repository.WorkoutRepository
+import com.sergiovlezh.intervaltimer.data.repository.WorkoutRepositoryV2
 import com.sergiovlezh.intervaltimer.domain.engine.ActiveTimerEngine
 import com.sergiovlezh.intervaltimer.domain.engine.SystemMonotonicClock
 import com.sergiovlezh.intervaltimer.domain.model.TimerSettings
@@ -28,7 +30,10 @@ class AppContainer(context: Context) {
     appContext,
     IntervalTimerDatabase::class.java,
     "interval_timer.db",
-  ).addMigrations(IntervalTimerDatabase.MIGRATION_1_2).build()
+  ).addMigrations(
+    IntervalTimerDatabase.MIGRATION_1_2,
+    IntervalTimerDatabase.MIGRATION_2_3,
+  ).build()
 
   val settingsDataStore: SettingsDataStore = SettingsDataStore(appContext.intervalTimerDataStore)
 
@@ -41,6 +46,11 @@ class AppContainer(context: Context) {
   val workoutRepository: WorkoutRepository = RoomWorkoutRepository(
     dao = database.workoutDao(),
     settingsDataStore = settingsDataStore,
+  )
+
+  val workoutRepositoryV2: WorkoutRepositoryV2 = RoomWorkoutRepositoryV2(
+    daoV1 = database.workoutDao(),
+    daoV2 = database.workoutDaoV2(),
   )
 
   val timerEngine: ActiveTimerEngine = ActiveTimerEngine(SystemMonotonicClock)
