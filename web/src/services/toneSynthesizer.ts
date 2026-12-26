@@ -1,4 +1,9 @@
-import type { AlertSoundStyle, AlertVolume, IntervalPhase } from '../domain/models.ts';
+import type {
+  AlertSoundStyle,
+  AlertVolume,
+  IntervalPhase,
+  SoundCueProfile,
+} from '../domain/models.ts';
 
 export const SAMPLE_RATE = 44_100;
 
@@ -147,7 +152,7 @@ export function synthesizeCountdownBeep(
 /** 1:1 port of Android's TimerToneSynthesizer.synthesizePhaseChanged. */
 export function synthesizePhaseChanged(
   style: AlertSoundStyle,
-  phase: IntervalPhase,
+  phase: IntervalPhase | SoundCueProfile,
   volume: AlertVolume,
 ): Float32Array {
   if (volume === 'MUTE') return new Float32Array(0);

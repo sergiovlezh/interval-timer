@@ -1,25 +1,50 @@
 import {
+  BUILTIN_BLOCK_TYPES,
   DEFAULT_BLOCK_ICON,
+  DEFAULT_GROUP_TYPES,
   DEFAULT_SETTINGS,
   VALID_BLOCK_ICONS,
+  VALID_SEMANTIC_COLORS,
   type AccentPalette,
   type AlertSoundStyle,
   type AlertVolume,
   type AppLanguage,
   type BaseTheme,
+  type BlockRole,
+  type BlockTypeDefinition,
   type CenterTapAction,
+  type DefaultGroupTypeNameKey,
+  type DefaultSeedBlockNameKey,
   type ExerciseTimer,
+  type GroupChildItem,
+  type GroupTypeDefinition,
+  type LibraryItem,
+  type Routine,
+  type RoutineEntry,
   type RoutineGroup,
   type RoutineItem,
+  type SemanticColorKey,
+  type SoundCueProfile,
   type TimeBlockIconKey,
+  type TimeBlockV2,
   type TimerSettings,
+  type WorkoutGroup,
 } from '../domain/models.ts';
+import { getBuiltInForRole, resolveBlockType } from '../domain/treeUtils.ts';
 
 export const STORAGE_KEYS = {
   timers: 'interval-timer:timers:v1',
   groups: 'interval-timer:groups:v1',
   settings: 'interval-timer:settings:v1',
   language: 'interval-timer:lang:v1',
+} as const;
+
+export const STORAGE_KEYS_V2 = {
+  meta: 'interval-timer:meta:v2',
+  blockTypes: 'interval-timer:block-types:v2',
+  groupTypes: 'interval-timer:group-types:v2',
+  library: 'interval-timer:library:v2',
+  routines: 'interval-timer:routines:v2',
 } as const;
 
 let requestedPersistence = false;
@@ -51,14 +76,38 @@ function safeReadJson(key: string): unknown {
   }
 }
 
-function safeWriteRaw(key: string, value: string): void {
+function safeWriteRaw(key: string, value: string): boolean {
   const storage = getStorage();
-  if (!storage) return;
+  if (!storage) return false;
   try {
     storage.setItem(key, value);
     requestPersistentStorageOnce();
+    return true;
   } catch {
-    // Ignore storage quota or private-mode errors gracefully.
+    // Signal failure to callers so multi-key migrations never mask v1 data.
+    return false;
+  }
+}
+
+function safeRemoveKey(key: string): void {
+  const storage = getStorage();
+  if (!storage) return;
+  try {
+    storage.removeItem(key);
+  } catch {
+    // Ignore storage errors during rollback.
+  }
+}
+
+function writeAndVerifyJson(key: string, value: unknown): boolean {
+  const serialized = JSON.stringify(value);
+  if (!safeWriteRaw(key, serialized)) return false;
+  const storage = getStorage();
+  if (!storage) return false;
+  try {
+    return storage.getItem(key) === serialized;
+  } catch {
+    return false;
   }
 }
 
@@ -207,6 +256,10 @@ export function loadSettings(): TimerSettings {
       typeof obj.skipFinalRestOnLastSet === 'boolean'
         ? obj.skipFinalRestOnLastSet
         : DEFAULT_SETTINGS.skipFinalRestOnLastSet,
+    skipNestedPrepAndCooldown:
+      typeof obj.skipNestedPrepAndCooldown === 'boolean'
+        ? obj.skipNestedPrepAndCooldown
+        : DEFAULT_SETTINGS.skipNestedPrepAndCooldown,
   };
 }
 
@@ -245,4 +298,507 @@ export function generateId(): string {
     return crypto.randomUUID();
   }
   return `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
+}
+
+// --- spec v2.0 persistence, atomic migration, and cascade helpers ---
+
+const VALID_BLOCK_ROLES: readonly BlockRole[] = ['WORK', 'REST', 'TRANSITION'];
+const VALID_GROUP_DEFAULT_KEYS: readonly DefaultGroupTypeNameKey[] = [
+  'group_type_exercise',
+  'group_type_warmup',
+  'group_type_stretch',
+  'group_type_superset',
+];
+const VALID_SEED_BLOCK_KEYS: readonly DefaultSeedBlockNameKey[] = [
+  'preset_hydration_name',
+  'preset_transition_name',
+];
+
+function soundProfileForRole(role: BlockRole): SoundCueProfile {
+  if (role === 'WORK') return 'WORK';
+  if (role === 'REST') return 'REST';
+  return 'NEUTRAL';
+}
+
+function sanitizeCustomBlockType(raw: unknown): BlockTypeDefinition | null {
+  if (!raw || typeof raw !== 'object') return null;
+  const obj = raw as Record<string, unknown>;
+  if (typeof obj.id !== 'string' || !obj.id.trim()) return null;
+  if (BUILTIN_BLOCK_TYPES.some((bt) => bt.id === obj.id)) return null;
+  const name = typeof obj.name === 'string' ? obj.name.trim().slice(0, 32) : '';
+  if (!name) return null;
+  const role: BlockRole = VALID_BLOCK_ROLES.includes(obj.role as BlockRole)
+    ? (obj.role as BlockRole)
+    : 'TRANSITION';
+  const colorKey: SemanticColorKey = VALID_SEMANTIC_COLORS.includes(obj.colorKey as SemanticColorKey)
+    ? (obj.colorKey as SemanticColorKey)
+    : 'SLATE';
+  return {
+    id: obj.id,
+    name,
+    role,
+    soundProfile: soundProfileForRole(role),
+    colorKey,
+    isBuiltIn: false,
+  };
+}
+
+function sanitizeGroupType(raw: unknown): GroupTypeDefinition | null {
+  if (!raw || typeof raw !== 'object') return null;
+  const obj = raw as Record<string, unknown>;
+  if (typeof obj.id !== 'string' || !obj.id.trim()) return null;
+  const defaultNameKey = VALID_GROUP_DEFAULT_KEYS.includes(
+    obj.defaultNameKey as DefaultGroupTypeNameKey,
+  )
+    ? (obj.defaultNameKey as DefaultGroupTypeNameKey)
+    : undefined;
+  const name = typeof obj.name === 'string' ? obj.name.trim().slice(0, 32) : '';
+  if (!name && !defaultNameKey) return null;
+  const colorKey: SemanticColorKey = VALID_SEMANTIC_COLORS.includes(obj.colorKey as SemanticColorKey)
+    ? (obj.colorKey as SemanticColorKey)
+    : 'MINT_TEAL';
+  return defaultNameKey
+    ? { id: obj.id, name, defaultNameKey, colorKey }
+    : { id: obj.id, name, colorKey };
+}
+
+function sanitizeTimeBlockV2(raw: unknown, requireName: boolean): TimeBlockV2 | null {
+  if (!raw || typeof raw !== 'object') return null;
+  const obj = raw as Record<string, unknown>;
+  if (obj.kind !== 'block') return null;
+  if (typeof obj.id !== 'string' || !obj.id.trim()) return null;
+  const name = typeof obj.name === 'string' ? obj.name : '';
+  const defaultNameKey = VALID_SEED_BLOCK_KEYS.includes(
+    obj.defaultNameKey as DefaultSeedBlockNameKey,
+  )
+    ? (obj.defaultNameKey as DefaultSeedBlockNameKey)
+    : undefined;
+  if (requireName && name.trim().length === 0 && !defaultNameKey) return null;
+  const typeId =
+    typeof obj.typeId === 'string' && obj.typeId.trim().length > 0
+      ? obj.typeId
+      : 'builtin:transition';
+  const durationSeconds = Math.min(3599, asPositiveInt(obj.durationSeconds, 60, 1));
+  const iconCandidate = obj.iconName as TimeBlockIconKey;
+  const iconName = VALID_BLOCK_ICONS.includes(iconCandidate) ? iconCandidate : DEFAULT_BLOCK_ICON;
+
+  return defaultNameKey
+    ? { kind: 'block', id: obj.id, name, defaultNameKey, typeId, durationSeconds, iconName }
+    : { kind: 'block', id: obj.id, name, typeId, durationSeconds, iconName };
+}
+
+function sanitizeWorkoutGroup(raw: unknown, depth: 1 | 2): WorkoutGroup | null {
+  if (!raw || typeof raw !== 'object') return null;
+  const obj = raw as Record<string, unknown>;
+  if (obj.kind !== 'group') return null;
+  if (typeof obj.id !== 'string' || !obj.id.trim()) return null;
+  const name = typeof obj.name === 'string' ? obj.name.trim() : '';
+  if (!name) return null;
+  if (!Array.isArray(obj.items)) return null;
+
+  const items: GroupChildItem[] = [];
+  for (const rawChild of obj.items) {
+    if (!rawChild || typeof rawChild !== 'object') continue;
+    const childObj = rawChild as Record<string, unknown>;
+    if (childObj.kind === 'block') {
+      const sanitized = sanitizeTimeBlockV2(rawChild, false);
+      if (sanitized) items.push(sanitized);
+    } else if (childObj.kind === 'group' && depth === 1) {
+      // Enforce max nesting depth of 2: drop any Level-3 groups silently.
+      const sanitized = sanitizeWorkoutGroup(rawChild, 2);
+      if (sanitized) items.push(sanitized);
+    }
+  }
+  if (items.length === 0) return null;
+
+  const groupTypeId =
+    typeof obj.groupTypeId === 'string' && obj.groupTypeId.trim().length > 0
+      ? obj.groupTypeId
+      : null;
+  const sets = Math.min(99, asPositiveInt(obj.sets, 1, 1));
+  const startBlock = obj.startBlock ? sanitizeTimeBlockV2(obj.startBlock, false) : null;
+  const endBlock = obj.endBlock ? sanitizeTimeBlockV2(obj.endBlock, false) : null;
+
+  return {
+    kind: 'group',
+    id: obj.id,
+    name,
+    groupTypeId,
+    sets,
+    startBlock,
+    items,
+    endBlock,
+    pinnedToQuickAccess: depth === 1 && obj.pinnedToQuickAccess === true,
+  };
+}
+
+function sanitizeRoutineEntry(raw: unknown): RoutineEntry | null {
+  if (!raw || typeof raw !== 'object') return null;
+  const obj = raw as Record<string, unknown>;
+  if (obj.kind === 'block') return sanitizeTimeBlockV2(raw, true);
+  if (obj.kind === 'group') {
+    const grp = sanitizeWorkoutGroup(raw, 1);
+    return grp ? { ...grp, pinnedToQuickAccess: false } : null;
+  }
+  return null;
+}
+
+function sanitizeRoutine(raw: unknown): Routine | null {
+  if (!raw || typeof raw !== 'object') return null;
+  const obj = raw as Record<string, unknown>;
+  if (typeof obj.id !== 'string' || !obj.id.trim()) return null;
+  const name = typeof obj.name === 'string' ? obj.name.trim() : '';
+  if (!name) return null;
+
+  const startItems = Array.isArray(obj.startItems)
+    ? obj.startItems.map(sanitizeRoutineEntry).filter((x): x is RoutineEntry => x !== null)
+    : [];
+  const mainItems = Array.isArray(obj.mainItems)
+    ? obj.mainItems.map(sanitizeRoutineEntry).filter((x): x is RoutineEntry => x !== null)
+    : [];
+  const endItems = Array.isArray(obj.endItems)
+    ? obj.endItems.map(sanitizeRoutineEntry).filter((x): x is RoutineEntry => x !== null)
+    : [];
+
+  if (startItems.length + mainItems.length + endItems.length === 0) return null;
+  const rounds = mainItems.length === 0 ? 1 : Math.min(99, asPositiveInt(obj.rounds, 1, 1));
+
+  return { id: obj.id, name, rounds, startItems, mainItems, endItems };
+}
+
+function convertV1ExerciseToGroup(
+  timer: ExerciseTimer,
+  pinnedToQuickAccess: boolean,
+): WorkoutGroup {
+  const items: TimeBlockV2[] = [
+    {
+      kind: 'block',
+      id: generateId(),
+      name: '',
+      typeId: 'builtin:work',
+      durationSeconds: Math.min(3599, Math.max(1, timer.workSeconds)),
+      iconName: 'timer',
+    },
+  ];
+  if (timer.restSeconds > 0) {
+    items.push({
+      kind: 'block',
+      id: generateId(),
+      name: '',
+      typeId: 'builtin:rest',
+      durationSeconds: Math.min(3599, timer.restSeconds),
+      iconName: 'timer',
+    });
+  }
+
+  return {
+    kind: 'group',
+    id: timer.id,
+    name: timer.name.trim() || 'Timer',
+    groupTypeId: 'gt-exercise',
+    sets: Math.min(99, Math.max(1, timer.sets)),
+    startBlock:
+      timer.prepSeconds > 0
+        ? {
+            kind: 'block',
+            id: generateId(),
+            name: '',
+            typeId: 'builtin:prep',
+            durationSeconds: Math.min(3599, timer.prepSeconds),
+            iconName: 'timer',
+          }
+        : null,
+    items,
+    endBlock:
+      timer.coolDownSeconds > 0
+        ? {
+            kind: 'block',
+            id: generateId(),
+            name: '',
+            typeId: 'builtin:cooldown',
+            durationSeconds: Math.min(3599, timer.coolDownSeconds),
+            iconName: 'timer',
+          }
+        : null,
+    pinnedToQuickAccess,
+  };
+}
+
+function buildCleanInstallLibrarySeeds(): TimeBlockV2[] {
+  return [
+    {
+      kind: 'block',
+      id: 'seed-hydration',
+      name: '',
+      defaultNameKey: 'preset_hydration_name',
+      typeId: 'builtin:transition',
+      durationSeconds: 90,
+      iconName: 'water_drop',
+    },
+    {
+      kind: 'block',
+      id: 'seed-transition',
+      name: '',
+      defaultNameKey: 'preset_transition_name',
+      typeId: 'builtin:transition',
+      durationSeconds: 60,
+      iconName: 'fitness_center',
+    },
+  ];
+}
+
+export function loadCustomBlockTypes(): BlockTypeDefinition[] {
+  const parsed = safeReadJson(STORAGE_KEYS_V2.blockTypes);
+  if (!Array.isArray(parsed)) return [];
+  return parsed
+    .map(sanitizeCustomBlockType)
+    .filter((bt): bt is BlockTypeDefinition => bt !== null);
+}
+
+export function saveCustomBlockTypes(types: BlockTypeDefinition[]): boolean {
+  return safeWriteRaw(STORAGE_KEYS_V2.blockTypes, JSON.stringify(types));
+}
+
+export function loadGroupTypes(): GroupTypeDefinition[] {
+  const parsed = safeReadJson(STORAGE_KEYS_V2.groupTypes);
+  if (!Array.isArray(parsed)) return [...DEFAULT_GROUP_TYPES];
+  return parsed.map(sanitizeGroupType).filter((gt): gt is GroupTypeDefinition => gt !== null);
+}
+
+export function saveGroupTypes(types: GroupTypeDefinition[]): boolean {
+  return safeWriteRaw(STORAGE_KEYS_V2.groupTypes, JSON.stringify(types));
+}
+
+export function loadLibrary(): LibraryItem[] {
+  const parsed = safeReadJson(STORAGE_KEYS_V2.library);
+  if (!Array.isArray(parsed)) return [];
+  const items: LibraryItem[] = [];
+  for (const raw of parsed) {
+    if (!raw || typeof raw !== 'object') continue;
+    const obj = raw as Record<string, unknown>;
+    if (obj.kind === 'block') {
+      const sanitized = sanitizeTimeBlockV2(raw, true);
+      if (sanitized) items.push(sanitized);
+    } else if (obj.kind === 'group') {
+      const sanitized = sanitizeWorkoutGroup(raw, 1);
+      if (sanitized) items.push(sanitized);
+    }
+  }
+  return items;
+}
+
+export function saveLibrary(items: LibraryItem[]): boolean {
+  return safeWriteRaw(STORAGE_KEYS_V2.library, JSON.stringify(items));
+}
+
+export function loadRoutines(): Routine[] {
+  const parsed = safeReadJson(STORAGE_KEYS_V2.routines);
+  if (!Array.isArray(parsed)) return [];
+  return parsed.map(sanitizeRoutine).filter((r): r is Routine => r !== null);
+}
+
+export function saveRoutines(routines: Routine[]): boolean {
+  return safeWriteRaw(STORAGE_KEYS_V2.routines, JSON.stringify(routines));
+}
+
+export interface V2StorageBootstrapResult {
+  customBlockTypes: BlockTypeDefinition[];
+  groupTypes: GroupTypeDefinition[];
+  library: LibraryItem[];
+  routines: Routine[];
+  storageWarning: boolean;
+}
+
+/**
+ * Idempotent v1 -> v2 migration.
+ * Writes and read-verifies `groupTypes`, `library`, and `routines` BEFORE committing `meta:v2`.
+ * On quota/write failure, rolls back partial :v2 keys and returns migrated in-memory state
+ * with `storageWarning: true` so existing :v1 backups are never masked.
+ */
+export function migrateV1ToV2IfNeeded(): V2StorageBootstrapResult {
+  const meta = safeReadJson(STORAGE_KEYS_V2.meta) as Record<string, unknown> | null;
+  if (meta && meta.migratedFromV1 === true) {
+    return {
+      customBlockTypes: loadCustomBlockTypes(),
+      groupTypes: loadGroupTypes(),
+      library: loadLibrary(),
+      routines: loadRoutines(),
+      storageWarning: false,
+    };
+  }
+
+  const v1Timers = loadTimers();
+  const v1Groups = loadGroups();
+  const hadV1Data = v1Timers.length > 0 || v1Groups.length > 0;
+
+  const groupTypes: GroupTypeDefinition[] = DEFAULT_GROUP_TYPES.map((gt) => ({ ...gt }));
+  const library: LibraryItem[] = hadV1Data
+    ? v1Timers.map((t) => convertV1ExerciseToGroup(t, true))
+    : buildCleanInstallLibrarySeeds();
+
+  const routines: Routine[] = v1Groups.map((group) => {
+    const mainItems: RoutineEntry[] = group.items.map((item) => {
+      if (item.kind === 'block') {
+        return {
+          kind: 'block',
+          id: item.id,
+          name: item.name,
+          typeId: 'builtin:transition',
+          durationSeconds: Math.min(3599, Math.max(1, item.durationSeconds)),
+          iconName: item.iconName,
+        };
+      }
+      return convertV1ExerciseToGroup(item, false);
+    });
+    return {
+      id: group.id,
+      name: group.name,
+      rounds: Math.min(99, Math.max(1, group.rounds)),
+      startItems: [],
+      mainItems,
+      endItems: [],
+    };
+  });
+
+  const wroteGroupTypes = writeAndVerifyJson(STORAGE_KEYS_V2.groupTypes, groupTypes);
+  const wroteLibrary = wroteGroupTypes && writeAndVerifyJson(STORAGE_KEYS_V2.library, library);
+  const wroteRoutines = wroteLibrary && writeAndVerifyJson(STORAGE_KEYS_V2.routines, routines);
+  const wroteBlockTypes = wroteRoutines && writeAndVerifyJson(STORAGE_KEYS_V2.blockTypes, []);
+
+  if (!wroteBlockTypes) {
+    safeRemoveKey(STORAGE_KEYS_V2.groupTypes);
+    safeRemoveKey(STORAGE_KEYS_V2.library);
+    safeRemoveKey(STORAGE_KEYS_V2.routines);
+    safeRemoveKey(STORAGE_KEYS_V2.blockTypes);
+    return {
+      customBlockTypes: [],
+      groupTypes,
+      library,
+      routines,
+      storageWarning: true,
+    };
+  }
+
+  const wroteMeta = writeAndVerifyJson(STORAGE_KEYS_V2.meta, {
+    migratedFromV1: true,
+    librarySeeded: true,
+  });
+
+  return {
+    customBlockTypes: [],
+    groupTypes,
+    library,
+    routines,
+    storageWarning: !wroteMeta,
+  };
+}
+
+function countBlockTypeInNode(node: LibraryItem, blockTypeId: string): number {
+  if (node.kind === 'block') return node.typeId === blockTypeId ? 1 : 0;
+  let count = 0;
+  if (node.startBlock?.typeId === blockTypeId) count += 1;
+  if (node.endBlock?.typeId === blockTypeId) count += 1;
+  for (const child of node.items) {
+    count += countBlockTypeInNode(child, blockTypeId);
+  }
+  return count;
+}
+
+export function countBlockTypeReferences(
+  blockTypeId: string,
+  library: readonly LibraryItem[],
+  routines: readonly Routine[],
+): number {
+  let count = 0;
+  for (const item of library) count += countBlockTypeInNode(item, blockTypeId);
+  for (const routine of routines) {
+    for (const entry of [...routine.startItems, ...routine.mainItems, ...routine.endItems]) {
+      count += countBlockTypeInNode(entry, blockTypeId);
+    }
+  }
+  return count;
+}
+
+function reassignBlockTypeInNode<T extends LibraryItem>(
+  node: T,
+  removedId: string,
+  replacementId: string,
+): T {
+  if (node.kind === 'block') {
+    return node.typeId === removedId ? ({ ...node, typeId: replacementId } as T) : node;
+  }
+  return {
+    ...node,
+    startBlock:
+      node.startBlock && node.startBlock.typeId === removedId
+        ? { ...node.startBlock, typeId: replacementId }
+        : node.startBlock,
+    endBlock:
+      node.endBlock && node.endBlock.typeId === removedId
+        ? { ...node.endBlock, typeId: replacementId }
+        : node.endBlock,
+    items: node.items.map((child) => reassignBlockTypeInNode(child, removedId, replacementId)),
+  } as T;
+}
+
+export function deleteBlockTypeAndReassign(
+  removedId: string,
+  customBlockTypes: readonly BlockTypeDefinition[],
+  library: readonly LibraryItem[],
+  routines: readonly Routine[],
+): {
+  customBlockTypes: BlockTypeDefinition[];
+  library: LibraryItem[];
+  routines: Routine[];
+  replacementId: string;
+} {
+  const target = resolveBlockType(removedId, customBlockTypes);
+  const replacementId = getBuiltInForRole(target.role).id;
+  const nextTypes = customBlockTypes.filter((bt) => bt.id !== removedId);
+  const nextLibrary = library.map((item) =>
+    reassignBlockTypeInNode(item, removedId, replacementId),
+  );
+  const nextRoutines = routines.map((routine) => ({
+    ...routine,
+    startItems: routine.startItems.map((e) => reassignBlockTypeInNode(e, removedId, replacementId)),
+    mainItems: routine.mainItems.map((e) => reassignBlockTypeInNode(e, removedId, replacementId)),
+    endItems: routine.endItems.map((e) => reassignBlockTypeInNode(e, removedId, replacementId)),
+  }));
+  return {
+    customBlockTypes: nextTypes,
+    library: nextLibrary,
+    routines: nextRoutines,
+    replacementId,
+  };
+}
+
+function nullifyGroupTypeInNode<T extends LibraryItem>(node: T, removedId: string): T {
+  if (node.kind === 'block') return node;
+  return {
+    ...node,
+    groupTypeId: node.groupTypeId === removedId ? null : node.groupTypeId,
+    items: node.items.map((child) => nullifyGroupTypeInNode(child, removedId)),
+  } as T;
+}
+
+export function deleteGroupTypeAndNullify(
+  removedId: string,
+  groupTypes: readonly GroupTypeDefinition[],
+  library: readonly LibraryItem[],
+  routines: readonly Routine[],
+): {
+  groupTypes: GroupTypeDefinition[];
+  library: LibraryItem[];
+  routines: Routine[];
+} {
+  return {
+    groupTypes: groupTypes.filter((gt) => gt.id !== removedId),
+    library: library.map((item) => nullifyGroupTypeInNode(item, removedId)),
+    routines: routines.map((routine) => ({
+      ...routine,
+      startItems: routine.startItems.map((e) => nullifyGroupTypeInNode(e, removedId)),
+      mainItems: routine.mainItems.map((e) => nullifyGroupTypeInNode(e, removedId)),
+      endItems: routine.endItems.map((e) => nullifyGroupTypeInNode(e, removedId)),
+    })),
+  };
 }

@@ -1,0 +1,150 @@
+import type { LibraryItem, TimeBlockV2, WorkoutGroup } from './models.ts';
+
+export interface QuickBuilderValues {
+  sets: number;
+  prepSeconds: number;
+  workSeconds: number;
+  restSeconds: number;
+  coolDownSeconds: number;
+}
+
+/**
+ * Returns true iff a WorkoutGroup maps cleanly to the flat 5-field Quick Builder
+ * (optional unnamed PREP, 1 unnamed WORK block, optional unnamed REST block,
+ * optional unnamed COOL_DOWN, no nested groups).
+ */
+export function isQuickBuilderCompatible(group: WorkoutGroup): boolean {
+  if (group.items.length < 1 || group.items.length > 2) return false;
+  for (const child of group.items) {
+    if (child.kind !== 'block') return false;
+    if (child.name.trim().length > 0 || child.defaultNameKey) return false;
+  }
+
+  const first = group.items[0] as TimeBlockV2;
+  const second = group.items[1] as TimeBlockV2 | undefined;
+  if (first.typeId !== 'builtin:work') return false;
+  if (second && second.typeId !== 'builtin:rest') return false;
+
+  if (
+    group.startBlock &&
+    (group.startBlock.typeId !== 'builtin:prep' ||
+      group.startBlock.name.trim().length > 0 ||
+      Boolean(group.startBlock.defaultNameKey))
+  ) {
+    return false;
+  }
+
+  if (
+    group.endBlock &&
+    (group.endBlock.typeId !== 'builtin:cooldown' ||
+      group.endBlock.name.trim().length > 0 ||
+      Boolean(group.endBlock.defaultNameKey))
+  ) {
+    return false;
+  }
+
+  return true;
+}
+
+/** Type-guard for chips displayed in the Timers tab Quick Access bar. */
+export function isQuickAccessCompatible(item: LibraryItem): item is WorkoutGroup {
+  return item.kind === 'group' && item.pinnedToQuickAccess && isQuickBuilderCompatible(item);
+}
+
+/** Extracts 5-field Quick Builder values from a compatible WorkoutGroup. */
+export function groupToQuickBuilderValues(group: WorkoutGroup): QuickBuilderValues {
+  const workBlock = group.items.find(
+    (c): c is TimeBlockV2 => c.kind === 'block' && c.typeId === 'builtin:work',
+  );
+  const restBlock = group.items.find(
+    (c): c is TimeBlockV2 => c.kind === 'block' && c.typeId === 'builtin:rest',
+  );
+
+  return {
+    sets: group.sets,
+    prepSeconds: group.startBlock?.durationSeconds ?? 0,
+    workSeconds: workBlock?.durationSeconds ?? 60,
+    restSeconds: restBlock?.durationSeconds ?? 0,
+    coolDownSeconds: group.endBlock?.durationSeconds ?? 0,
+  };
+}
+
+/**
+ * Builds or patches a Quick Builder WorkoutGroup, preserving existing IDs, groupTypeId,
+ * and pinnedToQuickAccess when updating an already-saved item.
+ */
+export function quickBuilderValuesToGroup(
+  values: QuickBuilderValues,
+  name: string,
+  genId: () => string,
+  existing?: WorkoutGroup | null,
+  defaultGroupTypeId: string | null = 'gt-exercise',
+): WorkoutGroup {
+  const existingWork = existing?.items.find(
+    (c): c is TimeBlockV2 => c.kind === 'block' && c.typeId === 'builtin:work',
+  );
+  const existingRest = existing?.items.find(
+    (c): c is TimeBlockV2 => c.kind === 'block' && c.typeId === 'builtin:rest',
+  );
+
+  const items: TimeBlockV2[] = [
+    {
+      kind: 'block',
+      id: existingWork?.id ?? genId(),
+      name: '',
+      typeId: 'builtin:work',
+      durationSeconds: Math.max(1, Math.trunc(values.workSeconds)),
+      iconName: existingWork?.iconName ?? 'timer',
+    },
+  ];
+
+  const restSec = Math.max(0, Math.trunc(values.restSeconds));
+  if (restSec > 0) {
+    items.push({
+      kind: 'block',
+      id: existingRest?.id ?? genId(),
+      name: '',
+      typeId: 'builtin:rest',
+      durationSeconds: restSec,
+      iconName: existingRest?.iconName ?? 'timer',
+    });
+  }
+
+  const prepSec = Math.max(0, Math.trunc(values.prepSeconds));
+  const startBlock: TimeBlockV2 | null =
+    prepSec > 0
+      ? {
+          kind: 'block',
+          id: existing?.startBlock?.id ?? genId(),
+          name: '',
+          typeId: 'builtin:prep',
+          durationSeconds: prepSec,
+          iconName: existing?.startBlock?.iconName ?? 'timer',
+        }
+      : null;
+
+  const coolSec = Math.max(0, Math.trunc(values.coolDownSeconds));
+  const endBlock: TimeBlockV2 | null =
+    coolSec > 0
+      ? {
+          kind: 'block',
+          id: existing?.endBlock?.id ?? genId(),
+          name: '',
+          typeId: 'builtin:cooldown',
+          durationSeconds: coolSec,
+          iconName: existing?.endBlock?.iconName ?? 'timer',
+        }
+      : null;
+
+  return {
+    kind: 'group',
+    id: existing?.id ?? genId(),
+    name: name.trim(),
+    groupTypeId: existing ? existing.groupTypeId : defaultGroupTypeId,
+    sets: Math.max(1, Math.trunc(values.sets)),
+    startBlock,
+    items,
+    endBlock,
+    pinnedToQuickAccess: existing ? existing.pinnedToQuickAccess : true,
+  };
+}

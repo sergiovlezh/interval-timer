@@ -99,6 +99,7 @@ export interface TimerSettings {
   alertVolume: AlertVolume;
   keepScreenOn: boolean;
   skipFinalRestOnLastSet: boolean;
+  skipNestedPrepAndCooldown: boolean;
 }
 
 export const DEFAULT_SETTINGS: TimerSettings = {
@@ -114,6 +115,7 @@ export const DEFAULT_SETTINGS: TimerSettings = {
   alertVolume: 'LOUD',
   keepScreenOn: true,
   skipFinalRestOnLastSet: true,
+  skipNestedPrepAndCooldown: true,
 };
 
 export const DEFAULT_BUILDER_VALUES = {
@@ -134,3 +136,237 @@ export const VALID_BLOCK_ICONS: readonly TimeBlockIconKey[] = [
   'bolt',
   'pause_circle',
 ];
+
+// --- spec v2.0 unified blocks & groups model (additive during migration) ---
+
+export type SemanticColorKey =
+  | 'MINT_TEAL'
+  | 'SKY_BLUE'
+  | 'AMBER'
+  | 'LAVENDER'
+  | 'SLATE'
+  | 'CORAL'
+  | 'CYAN'
+  | 'MONO';
+
+export const VALID_SEMANTIC_COLORS: readonly SemanticColorKey[] = [
+  'MINT_TEAL',
+  'SKY_BLUE',
+  'AMBER',
+  'LAVENDER',
+  'SLATE',
+  'CORAL',
+  'CYAN',
+  'MONO',
+];
+
+export type BlockRole = 'WORK' | 'REST' | 'TRANSITION';
+
+export type SoundCueProfile = 'WORK' | 'REST' | 'NEUTRAL';
+
+export type BuiltInBlockTypeId =
+  | 'builtin:work'
+  | 'builtin:rest'
+  | 'builtin:prep'
+  | 'builtin:cooldown'
+  | 'builtin:transition';
+
+export interface BlockTypeDefinition {
+  id: string;
+  name: string;
+  role: BlockRole;
+  soundProfile: SoundCueProfile;
+  colorKey: SemanticColorKey;
+  isBuiltIn: boolean;
+}
+
+export const BUILTIN_BLOCK_TYPES: readonly BlockTypeDefinition[] = [
+  {
+    id: 'builtin:work',
+    name: '',
+    role: 'WORK',
+    soundProfile: 'WORK',
+    colorKey: 'MINT_TEAL',
+    isBuiltIn: true,
+  },
+  {
+    id: 'builtin:rest',
+    name: '',
+    role: 'REST',
+    soundProfile: 'REST',
+    colorKey: 'SKY_BLUE',
+    isBuiltIn: true,
+  },
+  {
+    id: 'builtin:prep',
+    name: '',
+    role: 'TRANSITION',
+    soundProfile: 'NEUTRAL',
+    colorKey: 'AMBER',
+    isBuiltIn: true,
+  },
+  {
+    id: 'builtin:cooldown',
+    name: '',
+    role: 'TRANSITION',
+    soundProfile: 'REST',
+    colorKey: 'LAVENDER',
+    isBuiltIn: true,
+  },
+  {
+    id: 'builtin:transition',
+    name: '',
+    role: 'TRANSITION',
+    soundProfile: 'NEUTRAL',
+    colorKey: 'SLATE',
+    isBuiltIn: true,
+  },
+];
+
+export type DefaultGroupTypeNameKey =
+  | 'group_type_exercise'
+  | 'group_type_warmup'
+  | 'group_type_stretch'
+  | 'group_type_superset';
+
+export interface GroupTypeDefinition {
+  id: string;
+  name: string;
+  defaultNameKey?: DefaultGroupTypeNameKey;
+  colorKey: SemanticColorKey;
+}
+
+export const DEFAULT_GROUP_TYPES: readonly GroupTypeDefinition[] = [
+  { id: 'gt-exercise', name: '', defaultNameKey: 'group_type_exercise', colorKey: 'MINT_TEAL' },
+  { id: 'gt-warmup', name: '', defaultNameKey: 'group_type_warmup', colorKey: 'AMBER' },
+  { id: 'gt-stretch', name: '', defaultNameKey: 'group_type_stretch', colorKey: 'LAVENDER' },
+  { id: 'gt-superset', name: '', defaultNameKey: 'group_type_superset', colorKey: 'CORAL' },
+];
+
+export type DefaultSeedBlockNameKey = 'preset_hydration_name' | 'preset_transition_name';
+
+export interface TimeBlockV2 {
+  kind: 'block';
+  id: string;
+  name: string;
+  defaultNameKey?: DefaultSeedBlockNameKey;
+  typeId: string;
+  durationSeconds: number;
+  iconName: TimeBlockIconKey;
+}
+
+export type GroupChildItem = TimeBlockV2 | WorkoutGroup;
+
+export interface WorkoutGroup {
+  kind: 'group';
+  id: string;
+  name: string;
+  groupTypeId: string | null;
+  sets: number;
+  startBlock: TimeBlockV2 | null;
+  items: GroupChildItem[];
+  endBlock: TimeBlockV2 | null;
+  pinnedToQuickAccess: boolean;
+}
+
+export type RoutineEntry = TimeBlockV2 | WorkoutGroup;
+
+export type RoutineZone = 'START' | 'MAIN' | 'END';
+
+export interface Routine {
+  id: string;
+  name: string;
+  rounds: number;
+  startItems: RoutineEntry[];
+  mainItems: RoutineEntry[];
+  endItems: RoutineEntry[];
+}
+
+export type LibraryItem = TimeBlockV2 | WorkoutGroup;
+
+export interface IntervalTimerExportBundleV2 {
+  schemaVersion: 2;
+  blockTypes?: BlockTypeDefinition[];
+  groupTypes?: GroupTypeDefinition[];
+  library?: LibraryItem[];
+  routines?: Routine[];
+}
+
+export type StepOrigin = 'STANDALONE_BLOCK' | 'GROUP_START' | 'GROUP_STEP' | 'GROUP_END';
+
+export interface QueueSubItem {
+  key: string;
+  name: string;
+  firstStepIndex: number;
+  lastStepIndex: number;
+  colorKey: SemanticColorKey;
+  durationSeconds: number;
+  stepIndices: number[];
+  isSubGroup: boolean;
+  sets?: number;
+}
+
+export interface QueueSectionItemV2 {
+  zone: RoutineZone | null;
+  roundIndex: number | null;
+  itemIndex: number;
+  firstStepIndex: number;
+  lastStepIndex: number;
+  name: string;
+  kind: 'block' | 'group';
+  colorKey: SemanticColorKey;
+  durationSeconds: number;
+  sets?: number;
+  stepCount: number;
+  isExpandable: boolean;
+  subItems: QueueSubItem[];
+}
+
+export interface QueueZoneSection {
+  zone: RoutineZone | null;
+  roundIndex: number | null;
+  items: QueueSectionItemV2[];
+}
+
+export interface IntervalStepV2 {
+  index: number;
+  durationSeconds: number;
+  durationMs: number;
+  origin: StepOrigin;
+  blockTypeId: string;
+  customBadgeLabel: string | null;
+  role: BlockRole;
+  soundProfile: SoundCueProfile;
+  colorKey: SemanticColorKey;
+  groupName: string;
+  subGroupName: string | null;
+  blockName: string;
+  setIndex: number | null;
+  totalSets: number | null;
+  outerSetIndex: number | null;
+  outerTotalSets: number | null;
+  stepUnitIndex: number | null;
+  totalStepUnits: number | null;
+  outerStepUnitIndex: number | null;
+  outerTotalStepUnits: number | null;
+  zone: RoutineZone | null;
+  roundIndex: number | null;
+  totalRounds: number | null;
+  activityItemId: string;
+  queueSectionIndex: number | null;
+  queueSubItemIndex: number | null;
+}
+
+export interface ExpandedWorkoutV2 {
+  id: string;
+  title: string;
+  hasQueue: boolean;
+  hasMainZone: boolean;
+  totalRounds: number;
+  queue: QueueZoneSection[];
+  steps: IntervalStepV2[];
+  totalDurationSeconds: number;
+  totalDurationMs: number;
+}
+
+export const MAX_EXPANDED_STEPS = 5_000;
