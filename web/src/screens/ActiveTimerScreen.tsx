@@ -1,4 +1,5 @@
 import { useEffect, useId, useMemo, useState } from 'react';
+import type { BackInterceptor } from '../App.tsx';
 import {
   CheckCircleIcon,
   CloseIcon,
@@ -21,14 +22,20 @@ import {
   getStepRemainingFraction,
   isTimerActive,
 } from '../domain/activeTimerEngine.ts';
+import { getSemanticColorVars } from '../domain/colorTokens.ts';
 import { formatDurationSeconds } from '../domain/formatters.ts';
-import type { ExpandedWorkout, IntervalPhase } from '../domain/models.ts';
-import { resolveUpNextTitle } from '../domain/upNext.ts';
+import { BUILTIN_BLOCK_TYPES, type ExpandedWorkout, type IntervalStep } from '../domain/models.ts';
+import {
+  formatStepSubtitle,
+  formatStepTitle,
+  resolveUpNextTitle,
+} from '../domain/upNext.ts';
+import { computeWorkoutSummaryCounts } from '../domain/workoutExpander.ts';
 import { useI18n } from '../i18n/index.tsx';
 
 interface ActiveTimerScreenProps {
   onExitedOrDone: () => void;
-  backRequestNonce: number;
+  registerBackInterceptor: (handler: BackInterceptor | null) => void;
 }
 
 const RING_SIZE = 272;
@@ -36,49 +43,35 @@ const STROKE_WIDTH = 14;
 const RADIUS = (RING_SIZE - STROKE_WIDTH) / 2;
 const CIRCUMFERENCE = 2 * Math.PI * RADIUS;
 
-function phaseVisuals(phase: IntervalPhase) {
-  switch (phase) {
-    case 'PREP':
-      return {
-        labelKey: 'phase_preparation' as const,
-        accentVar: 'var(--color-phase-prep)',
-        containerVar: 'var(--color-phase-prep-container)',
-        onContainerVar: 'var(--color-phase-on-prep-container)',
-      };
-    case 'WORK':
-      return {
-        labelKey: 'phase_work' as const,
-        accentVar: 'var(--color-phase-work)',
-        containerVar: 'var(--color-phase-work-container)',
-        onContainerVar: 'var(--color-phase-on-work-container)',
-      };
-    case 'REST':
-      return {
-        labelKey: 'phase_rest' as const,
-        accentVar: 'var(--color-phase-rest)',
-        containerVar: 'var(--color-phase-rest-container)',
-        onContainerVar: 'var(--color-phase-on-rest-container)',
-      };
-    case 'COOL_DOWN':
-      return {
-        labelKey: 'phase_cool_down' as const,
-        accentVar: 'var(--color-phase-cooldown)',
-        containerVar: 'var(--color-phase-cooldown-container)',
-        onContainerVar: 'var(--color-phase-on-cooldown-container)',
-      };
-    case 'BLOCK':
-      return {
-        labelKey: 'phase_time_block' as const,
-        accentVar: 'var(--color-phase-block)',
-        containerVar: 'var(--color-phase-block-container)',
-        onContainerVar: 'var(--color-phase-on-block-container)',
-      };
+function builtInLabelKey(blockTypeId: string) {
+  switch (blockTypeId) {
+    case 'builtin:work':
+      return 'phase_work' as const;
+    case 'builtin:rest':
+      return 'phase_rest' as const;
+    case 'builtin:prep':
+      return 'phase_preparation' as const;
+    case 'builtin:cooldown':
+      return 'phase_cool_down' as const;
+    case 'builtin:transition':
+    default:
+      return 'phase_transition' as const;
   }
 }
 
-export function ActiveTimerScreen({ onExitedOrDone, backRequestNonce }: ActiveTimerScreenProps) {
+function resolveBadgeLabel(step: IntervalStep, t: ReturnType<typeof useI18n>['t']): string {
+  if (step.customBadgeLabel && step.customBadgeLabel.trim().length > 0) {
+    return step.customBadgeLabel.toUpperCase();
+  }
+  return t(builtInLabelKey(step.blockTypeId));
+}
+
+export function ActiveTimerScreen({
+  onExitedOrDone,
+  registerBackInterceptor,
+}: ActiveTimerScreenProps) {
   const { t } = useI18n();
-  const { activeState, settings, groups, sessionController } = useApp();
+  const { activeState, settings, sessionController } = useApp();
   const exitTitleId = useId();
 
   const [showExitModal, setShowExitModal] = useState(false);
@@ -92,25 +85,26 @@ export function ActiveTimerScreen({ onExitedOrDone, backRequestNonce }: ActiveTi
   const nextStep = getNextStep(activeState);
   const active = isTimerActive(activeState);
 
-  // If session went IDLE (e.g. stopped externally), leave screen.
   useEffect(() => {
     if (activeState.status === 'IDLE') {
       onExitedOrDone();
     }
   }, [activeState.status, onExitedOrDone]);
 
-  // Browser back button / swipe guard increments backRequestNonce.
   useEffect(() => {
-    if (backRequestNonce <= 0) return;
-    if (showQueueDrawer) {
-      setShowQueueDrawer(false);
-    } else if (active) {
-      setShowExitModal(true);
-    } else {
-      onExitedOrDone();
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [backRequestNonce]);
+    registerBackInterceptor(() => {
+      if (showQueueDrawer) {
+        setShowQueueDrawer(false);
+        return true;
+      }
+      if (active) {
+        setShowExitModal(true);
+        return true;
+      }
+      return false;
+    });
+    return () => registerBackInterceptor(null);
+  }, [registerBackInterceptor, showQueueDrawer, active]);
 
   // Smooth 60fps ring interpolation while running (respects prefers-reduced-motion).
   useEffect(() => {
@@ -169,7 +163,7 @@ export function ActiveTimerScreen({ onExitedOrDone, backRequestNonce }: ActiveTi
           sessionController.restartInterval();
           break;
         case 'KeyQ':
-          if (workout?.isGroup) {
+          if (workout?.hasQueue) {
             e.preventDefault();
             setShowQueueDrawer(true);
           }
@@ -185,10 +179,14 @@ export function ActiveTimerScreen({ onExitedOrDone, backRequestNonce }: ActiveTi
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [showExitModal, showQueueDrawer, active, workout, sessionController]);
 
-  const activeGroup = useMemo(() => {
-    if (!workout?.isGroup) return null;
-    return groups.find((g) => g.id === workout.id) ?? null;
-  }, [workout, groups]);
+  const subtitleFormatters = useMemo(
+    () => ({
+      standaloneBlock: t('active_standalone_block'),
+      setOf: (i: number, n: number) => t('active_set_subtitle', i, n),
+      stepOf: (i: number, n: number) => t('active_step_subtitle', i, n),
+    }),
+    [t],
+  );
 
   if (activeState.status === 'COMPLETED' && workout) {
     return (
@@ -207,31 +205,38 @@ export function ActiveTimerScreen({ onExitedOrDone, backRequestNonce }: ActiveTi
     return null;
   }
 
-  const phaseVisual = phaseVisuals(currentStep.phase);
-  const topSubtitle =
-    workout.isGroup && currentStep.roundIndex !== null && currentStep.totalRounds !== null
-      ? t('active_round_subtitle', workout.title, currentStep.roundIndex, currentStep.totalRounds)
-      : workout.title.trim() || t('quick_timer_default_name');
+  const colors = getSemanticColorVars(currentStep.colorKey);
+  const badgeLabel = resolveBadgeLabel(currentStep, t);
 
-  const exerciseTitle =
-    currentStep.label.trim() || workout.title.trim() || t('quick_timer_default_name');
+  const topSubtitle = (() => {
+    if (currentStep.zone === 'START') {
+      return t('active_zone_start_subtitle', workout.title);
+    }
+    if (currentStep.zone === 'END') {
+      return t('active_zone_end_subtitle', workout.title);
+    }
+    if (
+      currentStep.zone === 'MAIN' &&
+      currentStep.roundIndex !== null &&
+      currentStep.totalRounds !== null
+    ) {
+      return t('active_round_subtitle', workout.title, currentStep.roundIndex, currentStep.totalRounds);
+    }
+    return workout.title.trim() || t('quick_timer_default_name');
+  })();
 
-  const stepSubtitle =
-    currentStep.phase === 'BLOCK'
-      ? t('active_standalone_block')
-      : currentStep.setIndex !== null && currentStep.totalSets !== null
-        ? t('active_set_subtitle', currentStep.setIndex, currentStep.totalSets)
-        : t(phaseVisual.labelKey);
+  const exerciseTitle = formatStepTitle(
+    currentStep,
+    workout.title.trim() || t('quick_timer_default_name'),
+  );
+  const stepSubtitle = formatStepSubtitle(currentStep, badgeLabel, subtitleFormatters);
 
   let nextText: string;
   if (nextStep) {
-    const nextVisual = phaseVisuals(nextStep.phase);
-    const phaseLabel = t(nextVisual.labelKey);
-    const customName = nextStep.label.trim();
-    const namedPrep = customName
-      ? t('active_up_next_prep_named', customName)
-      : phaseLabel;
-    const nextTitle = resolveUpNextTitle(nextStep, phaseLabel, namedPrep);
+    const nextBadge = resolveBadgeLabel(nextStep, t);
+    const nextTitle = resolveUpNextTitle(nextStep, nextBadge, (name) =>
+      t('active_up_next_prep_named', name),
+    );
     nextText = t('active_up_next', nextTitle, formatDurationSeconds(nextStep.durationSeconds));
   } else {
     nextText = t('active_final_interval');
@@ -258,7 +263,7 @@ export function ActiveTimerScreen({ onExitedOrDone, backRequestNonce }: ActiveTi
           {topSubtitle}
         </p>
 
-        {workout.isGroup && currentStep.itemIndex !== null && currentStep.totalItems !== null ? (
+        {workout.hasQueue ? (
           <button
             type="button"
             aria-label={t('active_queue_cd')}
@@ -267,7 +272,7 @@ export function ActiveTimerScreen({ onExitedOrDone, backRequestNonce }: ActiveTi
           >
             <QueueIcon className="h-[18px] w-[18px]" />
             <span className="font-mono-tnum text-xs font-semibold">
-              {currentStep.itemIndex + 1}/{currentStep.totalItems}
+              {currentStep.index + 1}/{workout.steps.length}
             </span>
           </button>
         ) : (
@@ -282,16 +287,16 @@ export function ActiveTimerScreen({ onExitedOrDone, backRequestNonce }: ActiveTi
             <span
               className="inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-semibold tracking-wider transition-colors duration-200"
               style={{
-                backgroundColor: phaseVisual.containerVar,
-                color: phaseVisual.onContainerVar,
+                backgroundColor: colors.containerVar,
+                color: colors.onContainerVar,
               }}
             >
               <span
                 className="h-2 w-2 rounded-full transition-colors duration-200"
-                style={{ backgroundColor: phaseVisual.accentVar }}
+                style={{ backgroundColor: colors.accentVar }}
                 aria-hidden="true"
               />
-              {t(phaseVisual.labelKey)}
+              {badgeLabel}
             </span>
 
             {isPaused ? (
@@ -337,7 +342,7 @@ export function ActiveTimerScreen({ onExitedOrDone, backRequestNonce }: ActiveTi
               cy={RING_SIZE / 2}
               r={RADIUS}
               fill="none"
-              stroke={phaseVisual.accentVar}
+              stroke={colors.accentVar}
               strokeWidth={STROKE_WIDTH}
               strokeLinecap="round"
               strokeDasharray={CIRCUMFERENCE}
@@ -425,12 +430,11 @@ export function ActiveTimerScreen({ onExitedOrDone, backRequestNonce }: ActiveTi
       </footer>
 
       {/* Routine Queue Drawer */}
-      {workout.isGroup ? (
+      {workout.hasQueue ? (
         <RoutineQueueDrawer
           open={showQueueDrawer}
           state={activeState}
           workout={workout}
-          group={activeGroup}
           onJumpToStep={(idx) => sessionController.jumpToStep(idx)}
           onDismiss={() => setShowQueueDrawer(false)}
         />
@@ -487,29 +491,50 @@ function WorkoutCompleteView({
 }) {
   const { t } = useI18n();
 
-  const workSeconds = workout.steps
-    .filter((s) => s.phase === 'WORK')
-    .reduce((sum, s) => sum + s.durationSeconds, 0);
-  const restSeconds = workout.steps
-    .filter((s) => s.phase === 'REST')
-    .reduce((sum, s) => sum + s.durationSeconds, 0);
-  const prepSeconds = workout.steps
-    .filter((s) => s.phase === 'PREP')
-    .reduce((sum, s) => sum + s.durationSeconds, 0);
-  const coolDownSeconds = workout.steps
-    .filter((s) => s.phase === 'COOL_DOWN')
-    .reduce((sum, s) => sum + s.durationSeconds, 0);
-  const blockSeconds = workout.steps
-    .filter((s) => s.phase === 'BLOCK')
-    .reduce((sum, s) => sum + s.durationSeconds, 0);
+  const { distinctElements, workSets } = useMemo(
+    () => computeWorkoutSummaryCounts(workout),
+    [workout],
+  );
 
-  const workSetCount = workout.steps.filter((s) => s.phase === 'WORK').length;
-  const distinctItemsCount = new Set(workout.steps.map((s) => s.sourceItemId)).size;
-  const roundsLabel =
-    workout.totalRounds === 1
-      ? t('round_singular', workout.totalRounds)
-      : t('round_plural', workout.totalRounds);
+  const breakdownRows = useMemo(() => {
+    const byType = new Map<
+      string,
+      { label: string; colorKey: IntervalStep['colorKey']; seconds: number; isBuiltIn: boolean }
+    >();
+    for (const step of workout.steps) {
+      const existing = byType.get(step.blockTypeId);
+      if (existing) {
+        existing.seconds += step.durationSeconds;
+      } else {
+        byType.set(step.blockTypeId, {
+          label: resolveBadgeLabel(step, t),
+          colorKey: step.colorKey,
+          seconds: step.durationSeconds,
+          isBuiltIn: BUILTIN_BLOCK_TYPES.some((bt) => bt.id === step.blockTypeId),
+        });
+      }
+    }
+    const builtInOrder = new Map(BUILTIN_BLOCK_TYPES.map((bt, idx) => [bt.id, idx]));
+    return Array.from(byType.entries()).sort(([aId, a], [bId, b]) => {
+      if (a.isBuiltIn && b.isBuiltIn) {
+        return (builtInOrder.get(aId) ?? 99) - (builtInOrder.get(bId) ?? 99);
+      }
+      if (a.isBuiltIn) return -1;
+      if (b.isBuiltIn) return 1;
+      return a.label.localeCompare(b.label);
+    });
+  }, [workout.steps, t]);
+
   const title = workout.title.trim() || t('quick_timer_default_name');
+  const subtitle = workout.hasMainZone
+    ? t(
+        'workout_complete_subtitle_group',
+        title,
+        workout.totalRounds === 1
+          ? t('round_singular', workout.totalRounds)
+          : t('round_plural', workout.totalRounds),
+      )
+    : title;
 
   return (
     <div className="pt-safe pb-safe flex min-h-dvh flex-1 flex-col justify-between bg-background px-4 py-3">
@@ -533,9 +558,7 @@ function WorkoutCompleteView({
           <h1 className="text-[28px] leading-9 font-normal text-on-surface">
             {t('workout_complete_title')}
           </h1>
-          <p className="mt-1 text-sm text-on-surface-variant">
-            {t('workout_complete_subtitle_group', title, roundsLabel)}
-          </p>
+          <p className="mt-1 text-sm text-on-surface-variant">{subtitle}</p>
         </div>
 
         {/* Summary Card */}
@@ -549,53 +572,38 @@ function WorkoutCompleteView({
             </p>
           </div>
           <div>
-            <p className="font-mono-tnum text-xl font-bold text-on-surface">{distinctItemsCount}</p>
+            <p className="font-mono-tnum text-xl font-bold text-on-surface">{distinctElements}</p>
             <p className="mt-0.5 text-xs text-on-surface-variant">{t('workout_complete_items')}</p>
           </div>
           <div>
-            <p className="font-mono-tnum text-xl font-bold text-on-surface">{workSetCount}</p>
+            <p className="font-mono-tnum text-xl font-bold text-on-surface">{workSets}</p>
             <p className="mt-0.5 text-xs text-on-surface-variant">{t('workout_complete_sets')}</p>
           </div>
         </div>
 
-        {/* Breakdown Card */}
+        {/* Dynamic Breakdown Card */}
         <div className="flex w-full flex-col gap-3 rounded-3xl bg-surface-container-low p-4">
-          {prepSeconds > 0 ? (
-            <BreakdownRow
-              dotClass="bg-phase-prep"
-              textClass="text-phase-prep"
-              label={t('workout_complete_prep_time')}
-              seconds={prepSeconds}
-            />
-          ) : null}
-          <BreakdownRow
-            dotClass="bg-phase-work"
-            textClass="text-phase-work"
-            label={t('workout_complete_work_time')}
-            seconds={workSeconds}
-          />
-          <BreakdownRow
-            dotClass="bg-phase-rest"
-            textClass="text-phase-rest"
-            label={t('workout_complete_rest_time')}
-            seconds={restSeconds}
-          />
-          {coolDownSeconds > 0 ? (
-            <BreakdownRow
-              dotClass="bg-phase-cooldown"
-              textClass="text-phase-cooldown"
-              label={t('workout_complete_cooldown_time')}
-              seconds={coolDownSeconds}
-            />
-          ) : null}
-          {blockSeconds > 0 ? (
-            <BreakdownRow
-              dotClass="bg-phase-block"
-              textClass="text-phase-block"
-              label={t('workout_complete_blocks_time')}
-              seconds={blockSeconds}
-            />
-          ) : null}
+          {breakdownRows.map(([typeId, row]) => {
+            const colors = getSemanticColorVars(row.colorKey);
+            return (
+              <div key={typeId} className="flex items-center justify-between text-sm">
+                <div className="flex items-center gap-2">
+                  <span
+                    className="h-2.5 w-2.5 rounded-full"
+                    style={{ backgroundColor: colors.accentVar }}
+                    aria-hidden="true"
+                  />
+                  <span className="text-on-surface">{row.label}</span>
+                </div>
+                <span
+                  className="font-mono-tnum font-semibold"
+                  style={{ color: colors.accentVar }}
+                >
+                  {formatDurationSeconds(row.seconds)}
+                </span>
+              </div>
+            );
+          })}
         </div>
       </div>
 
@@ -616,30 +624,6 @@ function WorkoutCompleteView({
           <span>{t('workout_repeat')}</span>
         </button>
       </div>
-    </div>
-  );
-}
-
-function BreakdownRow({
-  dotClass,
-  textClass,
-  label,
-  seconds,
-}: {
-  dotClass: string;
-  textClass: string;
-  label: string;
-  seconds: number;
-}) {
-  return (
-    <div className="flex items-center justify-between text-sm">
-      <div className="flex items-center gap-2">
-        <span className={`h-2.5 w-2.5 rounded-full ${dotClass}`} aria-hidden="true" />
-        <span className="text-on-surface">{label}</span>
-      </div>
-      <span className={`font-mono-tnum font-semibold ${textClass}`}>
-        {formatDurationSeconds(seconds)}
-      </span>
     </div>
   );
 }

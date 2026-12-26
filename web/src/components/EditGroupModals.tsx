@@ -1,393 +1,258 @@
 import { useEffect, useId, useMemo, useState } from 'react';
+import { getSemanticColorVars } from '../domain/colorTokens.ts';
 import { formatDurationSeconds, MAX_DURATION_SECONDS } from '../domain/formatters.ts';
 import {
   VALID_BLOCK_ICONS,
-  type ExerciseTimer,
+  type BlockTypeDefinition,
+  type GroupTypeDefinition,
+  type LibraryItem,
   type TimeBlock,
   type TimeBlockIconKey,
 } from '../domain/models.ts';
-import { expandTimer } from '../domain/workoutExpander.ts';
 import { useI18n } from '../i18n/index.tsx';
-import { BuilderDurationRow } from '../screens/TimersScreen.tsx';
+import { BuilderDurationRow } from './BuilderDurationRow.tsx';
 import { DurationPickerDialog } from './DurationPickerDialog.tsx';
-import { AddIcon, RemoveIcon, TimeBlockIcon } from './Icons.tsx';
+import { resolveBlockTypeLabel, resolveGroupTypeLabel } from './GroupNodeEditor.tsx';
+import { FitnessCenterIcon, QueueIcon, TimeBlockIcon, TimerIcon } from './Icons.tsx';
 import { ModalDialog } from './ModalDialog.tsx';
 
 const clamp = (v: number, min: number, max: number) => Math.min(max, Math.max(min, v));
 
-interface EditExerciseModalProps {
+interface QuickAddSheetProps {
   open: boolean;
-  initialExercise: ExerciseTimer | null;
-  isNew: boolean;
-  savedTimers: ExerciseTimer[];
-  skipFinalRestOnLastSet: boolean;
+  library: readonly LibraryItem[];
+  groupTypes: readonly GroupTypeDefinition[];
+  initialFilter?: string; // 'ALL' | 'BLOCKS' | groupTypeId
   onDismiss: () => void;
-  onSave: (exercise: ExerciseTimer) => void;
+  onPickLibraryItem: (item: LibraryItem) => void;
+  onChooseTemplate: (template: 'EXERCISE' | 'COMPOUND' | 'BLOCK') => void;
 }
 
-export function EditExerciseModal({
+export function QuickAddSheet({
   open,
-  initialExercise,
-  isNew,
-  savedTimers,
-  skipFinalRestOnLastSet,
+  library,
+  groupTypes,
+  initialFilter = 'ALL',
   onDismiss,
-  onSave,
-}: EditExerciseModalProps) {
+  onPickLibraryItem,
+  onChooseTemplate,
+}: QuickAddSheetProps) {
   const { t } = useI18n();
   const titleId = useId();
-  const nameId = useId();
-
-  const [name, setName] = useState('');
-  const [sets, setSets] = useState(3);
-  const [prepSeconds, setPrepSeconds] = useState(0);
-  const [workSeconds, setWorkSeconds] = useState(60);
-  const [restSeconds, setRestSeconds] = useState(60);
-  const [coolDownSeconds, setCoolDownSeconds] = useState(0);
-  const [editingField, setEditingField] = useState<'PREP' | 'WORK' | 'REST' | 'COOL_DOWN' | null>(
-    null,
-  );
+  const [filter, setFilter] = useState(initialFilter);
 
   useEffect(() => {
-    if (open && initialExercise) {
-      setName(initialExercise.name);
-      setSets(initialExercise.sets);
-      setPrepSeconds(initialExercise.prepSeconds);
-      setWorkSeconds(initialExercise.workSeconds);
-      setRestSeconds(initialExercise.restSeconds);
-      setCoolDownSeconds(initialExercise.coolDownSeconds);
-      setEditingField(null);
+    if (open) {
+      const validFilter =
+        initialFilter === 'ALL' ||
+        initialFilter === 'BLOCKS' ||
+        groupTypes.some((gt) => gt.id === initialFilter)
+          ? initialFilter
+          : 'ALL';
+      setFilter(validFilter);
     }
-  }, [open, initialExercise]);
+  }, [open, initialFilter, groupTypes]);
 
-  const previewDuration = useMemo(
-    () =>
-      expandTimer(
-        {
-          kind: 'exercise',
-          id: initialExercise?.id ?? 'preview',
-          name: name.trim(),
-          sets,
-          workSeconds,
-          restSeconds,
-          prepSeconds,
-          coolDownSeconds,
-          pinnedToQuickAccess: false,
-        },
-        skipFinalRestOnLastSet,
-      ).totalDurationSeconds,
-    [initialExercise, name, sets, workSeconds, restSeconds, prepSeconds, coolDownSeconds, skipFinalRestOnLastSet],
-  );
-
-  const canSave = name.trim().length > 0;
-
-  const pickerConfig = useMemo(() => {
-    switch (editingField) {
-      case 'PREP':
-        return { title: t('preparation_title'), initial: prepSeconds, min: 0 };
-      case 'WORK':
-        return { title: t('work_title'), initial: workSeconds, min: 1 };
-      case 'REST':
-        return { title: t('rest_title'), initial: restSeconds, min: 0 };
-      case 'COOL_DOWN':
-        return { title: t('cool_down_title'), initial: coolDownSeconds, min: 0 };
-      case null:
-        return null;
-    }
-  }, [editingField, prepSeconds, workSeconds, restSeconds, coolDownSeconds, t]);
+  const filteredLibrary = useMemo(() => {
+    if (filter === 'ALL') return library;
+    if (filter === 'BLOCKS') return library.filter((it) => it.kind === 'block');
+    return library.filter((it) => it.kind === 'group' && it.groupTypeId === filter);
+  }, [library, filter]);
 
   return (
-    <>
-      <ModalDialog
-        open={open && initialExercise !== null}
-        onClose={onDismiss}
-        ariaLabelledBy={titleId}
-        className="max-h-[90dvh] overflow-y-auto"
-      >
-        <div className="flex flex-col gap-4 p-5">
-          <div className="flex items-center justify-between gap-2">
-            <h1 id={titleId} className="text-xl font-semibold text-on-surface">
-              {isNew ? t('add_exercise_title') : t('edit_exercise_title')}
-            </h1>
-            <span className="font-mono-tnum rounded-full bg-surface-container px-3 py-1 text-xs font-semibold text-primary">
-              {formatDurationSeconds(previewDuration)}
-            </span>
-          </div>
+    <ModalDialog
+      open={open}
+      onClose={onDismiss}
+      ariaLabelledBy={titleId}
+      className="max-h-[88dvh] overflow-y-auto"
+    >
+      <div className="flex flex-col gap-4 p-5">
+        <h1 id={titleId} className="text-xl font-semibold text-on-surface">
+          {t('quick_add_title')}
+        </h1>
 
-          {isNew && savedTimers.length > 0 ? (
-            <div className="flex flex-col gap-1.5">
-              <span className="text-xs font-medium text-on-surface-variant">
-                {t('import_saved_timer')}
-              </span>
-              <div className="no-scrollbar flex gap-2 overflow-x-auto pb-1">
-                {savedTimers.map((timer) => (
-                  <button
-                    key={timer.id}
-                    type="button"
-                    onClick={() => {
-                      setName(timer.name);
-                      setSets(timer.sets);
-                      setPrepSeconds(timer.prepSeconds);
-                      setWorkSeconds(timer.workSeconds);
-                      setRestSeconds(timer.restSeconds);
-                      setCoolDownSeconds(timer.coolDownSeconds);
-                    }}
-                    className="min-h-9 shrink-0 rounded-full border border-outline-variant bg-surface-container px-3.5 text-xs font-medium text-on-surface hover:bg-surface-container-highest"
-                  >
-                    {timer.name}
-                  </button>
-                ))}
-              </div>
-            </div>
-          ) : null}
-
-          <label htmlFor={nameId} className="flex flex-col gap-1.5">
+        {library.length > 0 ? (
+          <div className="flex flex-col gap-2">
             <span className="text-xs font-medium text-on-surface-variant">
-              {t('exercise_name_label')}
+              {t('quick_add_library_section')}
             </span>
-            <input
-              id={nameId}
-              type="text"
-              autoFocus
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-              placeholder={t('exercise_name_placeholder')}
-              className="min-h-12 w-full rounded-xl border border-outline bg-surface-container px-3.5 text-base text-on-surface placeholder:text-on-surface-variant/60 focus:border-primary focus:outline-none"
-            />
-          </label>
-
-          <div className="flex flex-col rounded-2xl bg-surface-container p-3.5">
-            {/* Sets */}
-            <div className="flex items-center justify-between gap-2 py-1">
-              <span className="text-sm font-semibold text-on-surface">{t('sets_title')}</span>
-              <div className="flex items-center gap-2">
+            <div className="no-scrollbar flex gap-1.5 overflow-x-auto pb-1">
+              <button
+                type="button"
+                aria-pressed={filter === 'ALL'}
+                onClick={() => setFilter('ALL')}
+                className={`min-h-8 shrink-0 rounded-full border px-3 text-xs font-medium ${
+                  filter === 'ALL'
+                    ? 'border-transparent bg-primary-container text-on-primary-container'
+                    : 'border-outline-variant bg-surface-container text-on-surface'
+                }`}
+              >
+                {t('library_filter_all')}
+              </button>
+              <button
+                type="button"
+                aria-pressed={filter === 'BLOCKS'}
+                onClick={() => setFilter('BLOCKS')}
+                className={`min-h-8 shrink-0 rounded-full border px-3 text-xs font-medium ${
+                  filter === 'BLOCKS'
+                    ? 'border-transparent bg-primary-container text-on-primary-container'
+                    : 'border-outline-variant bg-surface-container text-on-surface'
+                }`}
+              >
+                {t('library_filter_blocks')}
+              </button>
+              {groupTypes.map((gt) => (
                 <button
+                  key={gt.id}
                   type="button"
-                  aria-label={t('decrease_cd', t('sets_title'))}
-                  onClick={() => setSets((v) => clamp(v - 1, 1, 99))}
-                  className="flex h-11 w-11 items-center justify-center rounded-full bg-surface-container-high text-on-surface"
+                  aria-pressed={filter === gt.id}
+                  onClick={() => setFilter(gt.id)}
+                  className={`min-h-8 shrink-0 rounded-full border px-3 text-xs font-medium ${
+                    filter === gt.id
+                      ? 'border-transparent bg-primary-container text-on-primary-container'
+                      : 'border-outline-variant bg-surface-container text-on-surface'
+                  }`}
                 >
-                  <RemoveIcon className="h-5 w-5" />
+                  {resolveGroupTypeLabel(gt, t)}
                 </button>
-                <span className="font-mono-tnum min-w-10 text-center text-xl font-bold text-on-surface">
-                  {sets}
-                </span>
-                <button
-                  type="button"
-                  aria-label={t('increase_cd', t('sets_title'))}
-                  onClick={() => setSets((v) => clamp(v + 1, 1, 99))}
-                  className="flex h-11 w-11 items-center justify-center rounded-full bg-surface-container-high text-on-surface"
-                >
-                  <AddIcon className="h-5 w-5" />
-                </button>
-              </div>
+              ))}
             </div>
 
-            <hr className="my-2.5 border-outline-variant/25" />
-
-            <BuilderDurationRow
-              dotColorClass="bg-phase-work"
-              title={t('work_title')}
-              subtitle={t('work_subtitle')}
-              valueText={formatDurationSeconds(workSeconds)}
-              valueColorClass="text-phase-work"
-              onDecrease={() => setWorkSeconds((v) => clamp(v - 5, 1, MAX_DURATION_SECONDS))}
-              onIncrease={() => setWorkSeconds((v) => clamp(v + 5, 1, MAX_DURATION_SECONDS))}
-              onPick={() => setEditingField('WORK')}
-              decreaseLabel={t('decrease_cd', t('work_title'))}
-              increaseLabel={t('increase_cd', t('work_title'))}
-            />
-
-            <hr className="my-2.5 border-outline-variant/25" />
-
-            <BuilderDurationRow
-              dotColorClass="bg-phase-rest"
-              title={t('rest_title')}
-              subtitle={t('rest_subtitle')}
-              valueText={formatDurationSeconds(restSeconds)}
-              valueColorClass="text-phase-rest"
-              onDecrease={() => setRestSeconds((v) => clamp(v - 5, 0, MAX_DURATION_SECONDS))}
-              onIncrease={() => setRestSeconds((v) => clamp(v + 5, 0, MAX_DURATION_SECONDS))}
-              onPick={() => setEditingField('REST')}
-              decreaseLabel={t('decrease_cd', t('rest_title'))}
-              increaseLabel={t('increase_cd', t('rest_title'))}
-            />
-
-            <hr className="my-2.5 border-outline-variant/25" />
-
-            {prepSeconds > 0 ? (
-              <BuilderDurationRow
-                dotColorClass="bg-phase-prep"
-                title={t('preparation_title')}
-                subtitle={t('preparation_subtitle')}
-                valueText={formatDurationSeconds(prepSeconds)}
-                valueColorClass="text-phase-prep"
-                onDecrease={() => setPrepSeconds((v) => clamp(v - 5, 0, MAX_DURATION_SECONDS))}
-                onIncrease={() => setPrepSeconds((v) => clamp(v + 5, 0, MAX_DURATION_SECONDS))}
-                onPick={() => setEditingField('PREP')}
-                onRemove={() => setPrepSeconds(0)}
-                decreaseLabel={t('decrease_cd', t('preparation_title'))}
-                increaseLabel={t('increase_cd', t('preparation_title'))}
-                removeLabel={t('remove_item_cd', t('preparation_title'))}
-              />
-            ) : (
-              <button
-                type="button"
-                onClick={() => setPrepSeconds(5)}
-                className="flex min-h-11 items-center gap-2 rounded-xl px-2 text-xs font-medium text-on-surface-variant hover:bg-surface-container-high"
-              >
-                <AddIcon className="h-4 w-4 text-phase-prep" />
-                <span>{t('add_preparation_cta')}</span>
-              </button>
-            )}
-
-            <hr className="my-2.5 border-outline-variant/25" />
-
-            {coolDownSeconds > 0 ? (
-              <BuilderDurationRow
-                dotColorClass="bg-phase-cooldown"
-                title={t('cool_down_title')}
-                subtitle={t('cool_down_subtitle')}
-                valueText={formatDurationSeconds(coolDownSeconds)}
-                valueColorClass="text-phase-cooldown"
-                onDecrease={() => setCoolDownSeconds((v) => clamp(v - 5, 0, MAX_DURATION_SECONDS))}
-                onIncrease={() => setCoolDownSeconds((v) => clamp(v + 5, 0, MAX_DURATION_SECONDS))}
-                onPick={() => setEditingField('COOL_DOWN')}
-                onRemove={() => setCoolDownSeconds(0)}
-                decreaseLabel={t('decrease_cd', t('cool_down_title'))}
-                increaseLabel={t('increase_cd', t('cool_down_title'))}
-                removeLabel={t('remove_item_cd', t('cool_down_title'))}
-              />
-            ) : (
-              <button
-                type="button"
-                onClick={() => setCoolDownSeconds(30)}
-                className="flex min-h-11 items-center gap-2 rounded-xl px-2 text-xs font-medium text-on-surface-variant hover:bg-surface-container-high"
-              >
-                <AddIcon className="h-4 w-4 text-phase-cooldown" />
-                <span>{t('add_cool_down_cta')}</span>
-              </button>
-            )}
+            {filteredLibrary.length > 0 ? (
+              <div className="flex flex-wrap gap-2">
+                {filteredLibrary.map((item) => {
+                  const label =
+                    item.name.trim() ||
+                    (item.kind === 'block' && item.defaultNameKey
+                      ? t(item.defaultNameKey)
+                      : '');
+                  return (
+                    <button
+                      key={item.id}
+                      type="button"
+                      onClick={() => onPickLibraryItem(item)}
+                      className="min-h-9 rounded-full border border-outline-variant bg-surface-container px-3.5 text-xs font-medium text-on-surface hover:bg-surface-container-highest"
+                    >
+                      {label}
+                    </button>
+                  );
+                })}
+              </div>
+            ) : null}
           </div>
+        ) : null}
 
-          <div className="flex items-center justify-end gap-2">
-            <button
-              type="button"
-              onClick={onDismiss}
-              className="min-h-12 rounded-full px-5 text-sm font-semibold text-primary hover:bg-primary/10"
-            >
-              {t('action_cancel')}
-            </button>
-            <button
-              type="button"
-              disabled={!canSave || !initialExercise}
-              onClick={() => {
-                if (!initialExercise || !canSave) return;
-                onSave({
-                  ...initialExercise,
-                  name: name.trim(),
-                  sets,
-                  prepSeconds,
-                  workSeconds,
-                  restSeconds,
-                  coolDownSeconds,
-                });
-              }}
-              className="min-h-12 rounded-full bg-primary-container px-6 text-sm font-semibold text-on-primary-container disabled:opacity-40"
-            >
-              {t('action_save')}
-            </button>
-          </div>
+        <div className="flex flex-col gap-2">
+          <span className="text-xs font-medium text-on-surface-variant">
+            {t('quick_add_templates_section')}
+          </span>
+
+          <button
+            type="button"
+            onClick={() => onChooseTemplate('EXERCISE')}
+            className="flex items-center gap-3 rounded-2xl bg-surface-container p-3.5 text-left hover:bg-surface-container-highest"
+          >
+            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-phase-work-container text-phase-on-work-container">
+              <FitnessCenterIcon className="h-5 w-5" />
+            </span>
+            <div>
+              <p className="text-sm font-semibold text-on-surface">
+                {t('template_exercise_title')}
+              </p>
+              <p className="text-xs text-on-surface-variant">{t('template_exercise_desc')}</p>
+            </div>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => onChooseTemplate('COMPOUND')}
+            className="flex items-center gap-3 rounded-2xl bg-surface-container p-3.5 text-left hover:bg-surface-container-highest"
+          >
+            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-phase-prep-container text-phase-on-prep-container">
+              <QueueIcon className="h-5 w-5" />
+            </span>
+            <div>
+              <p className="text-sm font-semibold text-on-surface">
+                {t('template_compound_title')}
+              </p>
+              <p className="text-xs text-on-surface-variant">{t('template_compound_desc')}</p>
+            </div>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => onChooseTemplate('BLOCK')}
+            className="flex items-center gap-3 rounded-2xl bg-surface-container p-3.5 text-left hover:bg-surface-container-highest"
+          >
+            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-phase-block-container text-phase-on-block-container">
+              <TimerIcon className="h-5 w-5" />
+            </span>
+            <div>
+              <p className="text-sm font-semibold text-on-surface">{t('template_block_title')}</p>
+              <p className="text-xs text-on-surface-variant">{t('template_block_desc')}</p>
+            </div>
+          </button>
         </div>
-      </ModalDialog>
 
-      {pickerConfig ? (
-        <DurationPickerDialog
-          open={editingField !== null}
-          title={pickerConfig.title}
-          initialSeconds={pickerConfig.initial}
-          minSeconds={pickerConfig.min}
-          onDismiss={() => setEditingField(null)}
-          onConfirm={(sec) => {
-            if (editingField === 'PREP') setPrepSeconds(clamp(sec, 0, MAX_DURATION_SECONDS));
-            if (editingField === 'WORK') setWorkSeconds(clamp(sec, 1, MAX_DURATION_SECONDS));
-            if (editingField === 'REST') setRestSeconds(clamp(sec, 0, MAX_DURATION_SECONDS));
-            if (editingField === 'COOL_DOWN')
-              setCoolDownSeconds(clamp(sec, 0, MAX_DURATION_SECONDS));
-            setEditingField(null);
-          }}
-        />
-      ) : null}
-    </>
+        <div className="flex justify-end">
+          <button
+            type="button"
+            onClick={onDismiss}
+            className="min-h-11 rounded-full px-5 text-sm font-semibold text-primary hover:bg-primary/10"
+          >
+            {t('action_cancel')}
+          </button>
+        </div>
+      </div>
+    </ModalDialog>
   );
 }
 
-interface AddTimeBlockModalProps {
+interface BlockEditorModalProps {
   open: boolean;
   initialBlock: TimeBlock | null;
   isNew: boolean;
+  requireName: boolean;
+  blockTypes: readonly BlockTypeDefinition[];
   onDismiss: () => void;
   onSave: (block: TimeBlock) => void;
 }
 
-export function AddTimeBlockModal({
+export function BlockEditorModal({
   open,
   initialBlock,
   isNew,
+  requireName,
+  blockTypes,
   onDismiss,
   onSave,
-}: AddTimeBlockModalProps) {
+}: BlockEditorModalProps) {
   const { t } = useI18n();
   const titleId = useId();
   const nameId = useId();
 
   const [name, setName] = useState('');
-  const [durationSeconds, setDurationSeconds] = useState(90);
+  const [typeId, setTypeId] = useState('builtin:work');
+  const [durationSeconds, setDurationSeconds] = useState(45);
   const [iconKey, setIconKey] = useState<TimeBlockIconKey>('timer');
   const [showPicker, setShowPicker] = useState(false);
 
   useEffect(() => {
     if (open && initialBlock) {
-      setName(initialBlock.name);
+      setName(
+        initialBlock.name ||
+          (initialBlock.defaultNameKey ? t(initialBlock.defaultNameKey) : ''),
+      );
+      setTypeId(initialBlock.typeId);
       setDurationSeconds(initialBlock.durationSeconds);
       setIconKey(initialBlock.iconName);
       setShowPicker(false);
     }
-  }, [open, initialBlock]);
+  }, [open, initialBlock, t]);
 
-  const presets: Array<{
-    title: string;
-    defaultName: string;
-    durationSeconds: number;
-    iconKey: TimeBlockIconKey;
-  }> = [
-    {
-      title: t('preset_warmup_title'),
-      defaultName: t('preset_warmup_name'),
-      durationSeconds: 180,
-      iconKey: 'timer',
-    },
-    {
-      title: t('preset_hydration_title'),
-      defaultName: t('preset_hydration_name'),
-      durationSeconds: 90,
-      iconKey: 'water_drop',
-    },
-    {
-      title: t('preset_mobility_title'),
-      defaultName: t('preset_mobility_name'),
-      durationSeconds: 120,
-      iconKey: 'self_improvement',
-    },
-    {
-      title: t('preset_transition_title'),
-      defaultName: t('preset_transition_name'),
-      durationSeconds: 60,
-      iconKey: 'fitness_center',
-    },
-  ];
-
-  const canSave = name.trim().length > 0 && durationSeconds >= 1;
+  const activeType = blockTypes.find((bt) => bt.id === typeId) ?? blockTypes[0];
+  const activeColors = getSemanticColorVars(activeType?.colorKey ?? 'SLATE');
+  const canSave = durationSeconds >= 1 && (!requireName || name.trim().length > 0);
 
   return (
     <>
@@ -405,91 +270,95 @@ export function AddTimeBlockModal({
             <p className="text-xs text-on-surface-variant">{t('time_block_subtitle')}</p>
           </div>
 
-          <div className="flex flex-col gap-2">
-            <span className="text-xs font-medium text-on-surface-variant">
-              {t('quick_presets')}
-            </span>
-            <div className="grid grid-cols-2 gap-2">
-              {presets.map((preset) => {
-                const selected =
-                  name === preset.defaultName && durationSeconds === preset.durationSeconds;
-                return (
-                  <button
-                    key={preset.title}
-                    type="button"
-                    onClick={() => {
-                      setName(preset.defaultName);
-                      setDurationSeconds(preset.durationSeconds);
-                      setIconKey(preset.iconKey);
-                    }}
-                    className={`flex flex-col items-start gap-1 rounded-2xl border p-3 text-left transition-colors ${
-                      selected
-                        ? 'border-primary bg-surface-container'
-                        : 'border-transparent bg-surface-container hover:bg-surface-container-highest'
-                    }`}
-                  >
-                    <TimeBlockIcon
-                      iconKey={preset.iconKey}
-                      className={`h-5 w-5 ${selected ? 'text-primary' : 'text-phase-block'}`}
-                    />
-                    <span className="text-sm font-semibold text-on-surface">{preset.title}</span>
-                    <span
-                      className={`font-mono-tnum text-xs font-semibold ${selected ? 'text-primary' : 'text-phase-block'}`}
-                    >
-                      {formatDurationSeconds(preset.durationSeconds)}
-                    </span>
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-
           <label htmlFor={nameId} className="flex flex-col gap-1.5">
             <span className="text-xs font-medium text-on-surface-variant">
-              {t('block_name_label')}
+              {requireName ? t('block_name_label') : t('block_name_optional_label')}
             </span>
             <input
               id={nameId}
               type="text"
+              autoFocus
               value={name}
               onChange={(e) => setName(e.target.value)}
-              placeholder={t('block_name_placeholder')}
+              placeholder={
+                requireName ? t('block_name_placeholder') : t('block_name_optional_placeholder')
+              }
               className="min-h-12 w-full rounded-xl border border-outline bg-surface-container px-3.5 text-base text-on-surface placeholder:text-on-surface-variant/60 focus:border-primary focus:outline-none"
             />
           </label>
 
+          {/* Block Type Selector */}
           <div className="flex flex-col gap-2">
-            <span className="text-xs font-medium text-on-surface-variant">{t('icon_label')}</span>
-            <div className="flex items-center justify-between gap-2">
-              {VALID_BLOCK_ICONS.map((key) => {
-                const active = iconKey === key;
+            <span className="text-xs font-medium text-on-surface-variant">
+              {t('block_type_label')}
+            </span>
+            <div className="flex flex-wrap gap-1.5">
+              {blockTypes.map((bt) => {
+                const selected = bt.id === typeId;
+                const colors = getSemanticColorVars(bt.colorKey);
                 return (
                   <button
-                    key={key}
+                    key={bt.id}
                     type="button"
-                    aria-label={key}
-                    aria-pressed={active}
-                    onClick={() => setIconKey(key)}
-                    className={`flex h-11 w-11 items-center justify-center rounded-full transition-colors ${
-                      active
-                        ? 'bg-primary-container text-on-primary-container'
-                        : 'bg-surface-container text-on-surface hover:bg-surface-container-highest'
+                    aria-pressed={selected}
+                    onClick={() => setTypeId(bt.id)}
+                    className={`flex min-h-9 items-center gap-1.5 rounded-full border px-3 text-xs font-semibold ${
+                      selected
+                        ? 'border-transparent'
+                        : 'border-outline-variant bg-surface-container text-on-surface'
                     }`}
+                    style={
+                      selected
+                        ? { backgroundColor: colors.containerVar, color: colors.onContainerVar }
+                        : undefined
+                    }
                   >
-                    <TimeBlockIcon iconKey={key} className="h-5 w-5" />
+                    <span
+                      className="h-2 w-2 rounded-full"
+                      style={{ backgroundColor: colors.accentVar }}
+                      aria-hidden="true"
+                    />
+                    <span>{resolveBlockTypeLabel(bt, t)}</span>
                   </button>
                 );
               })}
             </div>
           </div>
 
+          {requireName ? (
+            <div className="flex flex-col gap-2">
+              <span className="text-xs font-medium text-on-surface-variant">{t('icon_label')}</span>
+              <div className="flex items-center justify-between gap-2">
+                {VALID_BLOCK_ICONS.map((key) => {
+                  const active = iconKey === key;
+                  return (
+                    <button
+                      key={key}
+                      type="button"
+                      aria-label={key}
+                      aria-pressed={active}
+                      onClick={() => setIconKey(key)}
+                      className={`flex h-11 w-11 items-center justify-center rounded-full transition-colors ${
+                        active
+                          ? 'bg-primary-container text-on-primary-container'
+                          : 'bg-surface-container text-on-surface hover:bg-surface-container-highest'
+                      }`}
+                    >
+                      <TimeBlockIcon iconKey={key} className="h-5 w-5" />
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          ) : null}
+
           <div className="flex flex-col rounded-2xl bg-surface-container p-3.5">
             <BuilderDurationRow
-              dotColorClass="bg-phase-block"
+              dotColorVar={activeColors.accentVar}
+              valueColorVar={activeColors.accentVar}
               title={t('duration_label')}
               subtitle={t('single_block_subtitle')}
               valueText={formatDurationSeconds(durationSeconds)}
-              valueColorClass="text-phase-block"
               onDecrease={() => setDurationSeconds((v) => clamp(v - 5, 1, MAX_DURATION_SECONDS))}
               onIncrease={() => setDurationSeconds((v) => clamp(v + 5, 1, MAX_DURATION_SECONDS))}
               onPick={() => setShowPicker(true)}
@@ -512,8 +381,10 @@ export function AddTimeBlockModal({
               onClick={() => {
                 if (!initialBlock || !canSave) return;
                 onSave({
-                  ...initialBlock,
+                  kind: 'block',
+                  id: initialBlock.id,
                   name: name.trim(),
+                  typeId,
                   durationSeconds,
                   iconName: iconKey,
                 });

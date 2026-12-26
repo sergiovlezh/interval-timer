@@ -1,4 +1,5 @@
 import { useEffect, useId, useMemo, useState } from 'react';
+import { BuilderDurationRow, StepperButton } from '../components/BuilderDurationRow.tsx';
 import { DurationPickerDialog } from '../components/DurationPickerDialog.tsx';
 import {
   AddIcon,
@@ -9,13 +10,20 @@ import {
   ExpandMoreIcon,
   PlayIcon,
   RemoveIcon,
+  UnpinIcon,
 } from '../components/Icons.tsx';
 import { ModalDialog } from '../components/ModalDialog.tsx';
 import { SaveTimerModal } from '../components/SaveTimerModal.tsx';
 import { useApp } from '../context/AppContext.tsx';
 import { formatDurationSeconds, MAX_DURATION_SECONDS } from '../domain/formatters.ts';
-import { DEFAULT_BUILDER_VALUES, type ExerciseTimer } from '../domain/models.ts';
-import { expandTimer } from '../domain/workoutExpander.ts';
+import { DEFAULT_BUILDER_VALUES, type WorkoutGroup } from '../domain/models.ts';
+import {
+  groupToQuickBuilderValues,
+  isQuickAccessCompatible,
+  quickBuilderValuesToGroup,
+} from '../domain/quickBuilderCompat.ts';
+import { computeGroupDurationSeconds } from '../domain/treeUtils.ts';
+import { expandLibraryItem } from '../domain/workoutExpander.ts';
 import { useI18n } from '../i18n/index.tsx';
 import { generateId } from '../services/storage.ts';
 
@@ -29,7 +37,17 @@ const clamp = (value: number, min: number, max: number) => Math.min(max, Math.ma
 
 export function TimersScreen({ onNavigateToActiveTimer }: TimersScreenProps) {
   const { t } = useI18n();
-  const { savedTimers, settings, saveTimer, deleteTimer, sessionController } = useApp();
+  const {
+    library,
+    groupTypes,
+    blockTypes,
+    settings,
+    storageWarning,
+    saveLibraryItem,
+    deleteLibraryItem,
+    setLibraryItemPinned,
+    sessionController,
+  } = useApp();
   const deleteTitleId = useId();
 
   const [sets, setSets] = useState<number>(DEFAULT_BUILDER_VALUES.sets);
@@ -46,10 +64,22 @@ export function TimersScreen({ onNavigateToActiveTimer }: TimersScreenProps) {
   const [editingField, setEditingField] = useState<DurationField | null>(null);
   const [snackbarMessage, setSnackbarMessage] = useState<string | null>(null);
 
-  const selectedTimer = useMemo(
-    () => savedTimers.find((item) => item.id === selectedTimerId) ?? null,
-    [savedTimers, selectedTimerId],
+  const quickAccessTimers = useMemo(
+    () => library.filter(isQuickAccessCompatible),
+    [library],
   );
+
+  const selectedTimer = useMemo(
+    () => quickAccessTimers.find((item) => item.id === selectedTimerId) ?? null,
+    [quickAccessTimers, selectedTimerId],
+  );
+
+  // Clear stale selection if the pinned item was unpinned or edited to compound in Library.
+  useEffect(() => {
+    if (selectedTimerId && !selectedTimer) {
+      setSelectedTimerId(null);
+    }
+  }, [selectedTimerId, selectedTimer]);
 
   useEffect(() => {
     if (!snackbarMessage) return;
@@ -57,35 +87,44 @@ export function TimersScreen({ onNavigateToActiveTimer }: TimersScreenProps) {
     return () => clearTimeout(timer);
   }, [snackbarMessage]);
 
-  const totalDurationSeconds = useMemo(
-    () =>
-      expandTimer(
-        {
-          kind: 'exercise',
-          id: selectedTimerId ?? 'preview',
-          name: selectedTimer?.name ?? '',
-          sets,
-          workSeconds,
-          restSeconds,
-          prepSeconds,
-          coolDownSeconds,
-          pinnedToQuickAccess: false,
-        },
-        settings.skipFinalRestOnLastSet,
-      ).totalDurationSeconds,
-    [selectedTimerId, selectedTimer, sets, workSeconds, restSeconds, prepSeconds, coolDownSeconds, settings.skipFinalRestOnLastSet],
+  const defaultExerciseTypeId = useMemo(
+    () => (groupTypes.some((gt) => gt.id === 'gt-exercise') ? 'gt-exercise' : null),
+    [groupTypes],
   );
 
-  const handleSelectTimer = (timer: ExerciseTimer) => {
+  const previewGroup = useMemo<WorkoutGroup>(
+    () =>
+      quickBuilderValuesToGroup(
+        { sets, prepSeconds, workSeconds, restSeconds, coolDownSeconds },
+        selectedTimer?.name ?? '',
+        () => 'preview',
+        null,
+        defaultExerciseTypeId,
+      ),
+    [sets, prepSeconds, workSeconds, restSeconds, coolDownSeconds, selectedTimer, defaultExerciseTypeId],
+  );
+
+  const totalDurationSeconds = useMemo(
+    () =>
+      computeGroupDurationSeconds(previewGroup, {
+        skipFinalRestOnLastSet: settings.skipFinalRestOnLastSet,
+        skipNestedPrepAndCooldown: settings.skipNestedPrepAndCooldown,
+        blockTypes,
+      }),
+    [previewGroup, settings.skipFinalRestOnLastSet, settings.skipNestedPrepAndCooldown, blockTypes],
+  );
+
+  const handleSelectTimer = (timer: WorkoutGroup) => {
     if (selectedTimerId === timer.id) {
       setSelectedTimerId(null);
       return;
     }
-    setSets(timer.sets);
-    setPrepSeconds(timer.prepSeconds);
-    setWorkSeconds(timer.workSeconds);
-    setRestSeconds(timer.restSeconds);
-    setCoolDownSeconds(timer.coolDownSeconds);
+    const vals = groupToQuickBuilderValues(timer);
+    setSets(vals.sets);
+    setPrepSeconds(vals.prepSeconds);
+    setWorkSeconds(vals.workSeconds);
+    setRestSeconds(vals.restSeconds);
+    setCoolDownSeconds(vals.coolDownSeconds);
     setSelectedTimerId(timer.id);
   };
 
@@ -100,14 +139,14 @@ export function TimersScreen({ onNavigateToActiveTimer }: TimersScreenProps) {
 
   const handleSaveClick = () => {
     if (selectedTimer) {
-      saveTimer({
-        ...selectedTimer,
-        sets,
-        workSeconds,
-        restSeconds,
-        prepSeconds,
-        coolDownSeconds,
-      });
+      const updated = quickBuilderValuesToGroup(
+        { sets, prepSeconds, workSeconds, restSeconds, coolDownSeconds },
+        selectedTimer.name,
+        generateId,
+        selectedTimer,
+        defaultExerciseTypeId,
+      );
+      saveLibraryItem(updated);
       setSnackbarMessage(t('timer_updated_snackbar', selectedTimer.name));
     } else {
       setShowSaveModal(true);
@@ -115,45 +154,48 @@ export function TimersScreen({ onNavigateToActiveTimer }: TimersScreenProps) {
   };
 
   const handleSaveNew = (name: string) => {
-    const newTimer: ExerciseTimer = {
-      kind: 'exercise',
-      id: generateId(),
+    const newGroup = quickBuilderValuesToGroup(
+      { sets, prepSeconds, workSeconds, restSeconds, coolDownSeconds },
       name,
-      sets,
-      workSeconds,
-      restSeconds,
-      prepSeconds,
-      coolDownSeconds,
-      pinnedToQuickAccess: true,
-    };
-    saveTimer(newTimer);
-    setSelectedTimerId(newTimer.id);
+      generateId,
+      null,
+      defaultExerciseTypeId,
+    );
+    saveLibraryItem(newGroup);
+    setSelectedTimerId(newGroup.id);
     setShowSaveModal(false);
+  };
+
+  const handleUnpin = () => {
+    if (!selectedTimer) return;
+    const name = selectedTimer.name;
+    setLibraryItemPinned(selectedTimer.id, false);
+    setSelectedTimerId(null);
+    setSnackbarMessage(t('timer_unpinned_snackbar', name));
   };
 
   const handleConfirmDelete = () => {
     if (selectedTimer) {
-      deleteTimer(selectedTimer.id);
+      deleteLibraryItem(selectedTimer.id);
       setSelectedTimerId(null);
     }
     setShowDeleteModal(false);
   };
 
   const handleStart = () => {
-    const workout = expandTimer(
-      {
-        kind: 'exercise',
-        id: selectedTimerId ?? `quick-${generateId()}`,
-        name: selectedTimer?.name.trim() ?? '',
-        sets,
-        workSeconds,
-        restSeconds,
-        prepSeconds,
-        coolDownSeconds,
-        pinnedToQuickAccess: false,
-      },
-      settings.skipFinalRestOnLastSet,
+    const group = quickBuilderValuesToGroup(
+      { sets, prepSeconds, workSeconds, restSeconds, coolDownSeconds },
+      selectedTimer?.name.trim() ?? '',
+      generateId,
+      selectedTimer,
+      defaultExerciseTypeId,
     );
+    const workout = expandLibraryItem(group, {
+      skipFinalRestOnLastSet: settings.skipFinalRestOnLastSet,
+      skipNestedPrepAndCooldown: settings.skipNestedPrepAndCooldown,
+      blockTypes,
+      resolveName: (k) => t(k as Parameters<typeof t>[0]),
+    });
     const result = sessionController.startWorkout(workout, true);
     if (result.ok) {
       onNavigateToActiveTimer();
@@ -203,8 +245,17 @@ export function TimersScreen({ onNavigateToActiveTimer }: TimersScreenProps) {
       </header>
 
       <div className="flex flex-1 flex-col gap-4 px-4 pb-28 pt-2">
-        {/* Saved Timers */}
-        {savedTimers.length > 0 ? (
+        {storageWarning ? (
+          <div
+            role="alert"
+            className="rounded-2xl border border-error/40 bg-error-container px-4 py-2.5 text-xs font-medium text-on-error-container"
+          >
+            {t('storage_warning_banner')}
+          </div>
+        ) : null}
+
+        {/* Quick Access Saved Timers */}
+        {quickAccessTimers.length > 0 ? (
           <section className="flex flex-col gap-2">
             <div className="flex items-center justify-between">
               <h2 className="text-xs font-medium tracking-wider text-on-surface-variant uppercase">
@@ -233,7 +284,7 @@ export function TimersScreen({ onNavigateToActiveTimer }: TimersScreenProps) {
                   : 'no-scrollbar -mx-4 flex gap-2 overflow-x-auto px-4 pb-1'
               }
             >
-              {savedTimers.map((timer) => {
+              {quickAccessTimers.map((timer) => {
                 const selected = selectedTimerId === timer.id;
                 return (
                   <button
@@ -273,16 +324,26 @@ export function TimersScreen({ onNavigateToActiveTimer }: TimersScreenProps) {
               </span>
             </div>
 
-            <div className="flex items-center gap-1">
+            <div className="flex items-center gap-0.5">
               {selectedTimer ? (
-                <button
-                  type="button"
-                  aria-label={t('delete_timer_cd')}
-                  onClick={() => setShowDeleteModal(true)}
-                  className="flex h-10 w-10 items-center justify-center rounded-full text-error hover:bg-error/10"
-                >
-                  <DeleteIcon className="h-5 w-5" />
-                </button>
+                <>
+                  <button
+                    type="button"
+                    aria-label={t('unpin_timer_cd')}
+                    onClick={handleUnpin}
+                    className="flex h-10 w-10 items-center justify-center rounded-full text-on-surface-variant hover:bg-surface-container"
+                  >
+                    <UnpinIcon className="h-5 w-5" />
+                  </button>
+                  <button
+                    type="button"
+                    aria-label={t('delete_timer_cd')}
+                    onClick={() => setShowDeleteModal(true)}
+                    className="flex h-10 w-10 items-center justify-center rounded-full text-error hover:bg-error/10"
+                  >
+                    <DeleteIcon className="h-5 w-5" />
+                  </button>
+                </>
               ) : null}
               <button
                 type="button"
@@ -504,100 +565,6 @@ export function TimersScreen({ onNavigateToActiveTimer }: TimersScreenProps) {
           onConfirm={handleConfirmDuration}
         />
       ) : null}
-    </div>
-  );
-}
-
-function StepperButton({
-  label,
-  disabled,
-  onClick,
-  children,
-}: {
-  label: string;
-  disabled?: boolean;
-  onClick: () => void;
-  children: React.ReactNode;
-}) {
-  return (
-    <button
-      type="button"
-      aria-label={label}
-      disabled={disabled}
-      onClick={onClick}
-      className="flex h-12 w-12 items-center justify-center rounded-full bg-surface-container-high text-on-surface transition-colors hover:bg-surface-container-highest active:scale-95 disabled:opacity-35"
-    >
-      {children}
-    </button>
-  );
-}
-
-interface BuilderDurationRowProps {
-  dotColorClass: string;
-  title: string;
-  subtitle: string;
-  valueText: string;
-  valueColorClass: string;
-  onDecrease: () => void;
-  onIncrease: () => void;
-  onPick: () => void;
-  onRemove?: () => void;
-  decreaseLabel: string;
-  increaseLabel: string;
-  removeLabel?: string;
-}
-
-export function BuilderDurationRow({
-  dotColorClass,
-  title,
-  subtitle,
-  valueText,
-  valueColorClass,
-  onDecrease,
-  onIncrease,
-  onPick,
-  onRemove,
-  decreaseLabel,
-  increaseLabel,
-  removeLabel,
-}: BuilderDurationRowProps) {
-  return (
-    <div className="flex flex-col gap-2 py-1">
-      <div className="flex items-center justify-between gap-2">
-        <div className="flex min-w-0 items-center gap-2">
-          <span className={`h-2.5 w-2.5 shrink-0 rounded-full ${dotColorClass}`} aria-hidden="true" />
-          <div className="min-w-0">
-            <p className="truncate text-base font-semibold text-on-surface">{title}</p>
-            <p className="truncate text-xs text-on-surface-variant">{subtitle}</p>
-          </div>
-        </div>
-        {onRemove ? (
-          <button
-            type="button"
-            aria-label={removeLabel}
-            onClick={onRemove}
-            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-on-surface-variant hover:bg-surface-container-high"
-          >
-            <CloseIcon className="h-4 w-4" />
-          </button>
-        ) : null}
-      </div>
-
-      <div className="flex items-center justify-end gap-2">
-        <StepperButton label={decreaseLabel} onClick={onDecrease}>
-          <RemoveIcon className="h-5 w-5" />
-        </StepperButton>
-        <button
-          type="button"
-          onClick={onPick}
-          className={`font-mono-tnum min-h-12 min-w-24 rounded-full bg-surface-container-high px-4 text-xl font-bold transition-colors hover:bg-surface-container-highest ${valueColorClass}`}
-        >
-          {valueText}
-        </button>
-        <StepperButton label={increaseLabel} onClick={onIncrease}>
-          <AddIcon className="h-5 w-5" />
-        </StepperButton>
-      </div>
     </div>
   );
 }
