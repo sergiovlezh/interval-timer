@@ -321,7 +321,7 @@ export function TimersScreen({
     <div className="relative flex flex-1 flex-col">
       {/* Top Bar */}
       <header className="pt-safe sticky top-0 z-10 flex min-h-16 items-center justify-between bg-background px-4">
-        <h1 className="text-2xl font-normal text-on-surface">{t('app_name')}</h1>
+        <h1 className="text-2xl font-normal text-on-surface">{t('tab_timers')}</h1>
       </header>
 
       <div className="flex flex-1 flex-col gap-4 px-4 pb-28 pt-2">
