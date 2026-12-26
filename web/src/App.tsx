@@ -7,6 +7,7 @@ import { ActiveTimerScreen } from './screens/ActiveTimerScreen.tsx';
 import { EditGroupScreen } from './screens/EditGroupScreen.tsx';
 import { FaqScreen } from './screens/FaqScreen.tsx';
 import { GroupsScreen } from './screens/GroupsScreen.tsx';
+import { LibraryScreen } from './screens/LibraryScreen.tsx';
 import { MenuScreen } from './screens/MenuScreen.tsx';
 import { SettingsScreen } from './screens/SettingsScreen.tsx';
 import { TimersScreen } from './screens/TimersScreen.tsx';
@@ -16,6 +17,7 @@ export type AppRoute =
   | { name: 'groups' }
   | { name: 'menu' }
   | { name: 'edit-group'; groupId: string | null }
+  | { name: 'library' }
   | { name: 'settings' }
   | { name: 'faq' }
   | { name: 'about' }
@@ -112,9 +114,18 @@ function AppShell() {
       case 'menu':
         return (
           <MenuScreen
+            onLibraryClick={() => pushRoute({ name: 'library' })}
             onSettingsClick={() => pushRoute({ name: 'settings' })}
             onFaqClick={() => pushRoute({ name: 'faq' })}
             onAboutClick={() => pushRoute({ name: 'about' })}
+          />
+        );
+      case 'library':
+        return (
+          <LibraryScreen
+            registerBackInterceptor={registerBackInterceptor}
+            onBack={popRoute}
+            onNavigateToActiveTimer={() => pushRoute({ name: 'active' })}
           />
         );
       case 'settings':

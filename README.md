@@ -8,7 +8,7 @@
 
 ## Overview
 
-**Interval Timer** is designed for gym floors, outdoor sprints, and focused home workouts where instant legibility and reliable timing matter most. Built around a shared domain specification ([`spec/rules.md`](spec/rules.md)), JSON Schema ([`spec/routine.schema.json`](spec/routine.schema.json)), and cross-platform test vectors ([`spec/test-vectors.json`](spec/test-vectors.json)), it delivers consistent interval expansion, monotonic drift-free timing, and offline-first persistence across platforms.
+**Interval Timer** is designed for gym floors, outdoor sprints, and focused home workouts where instant legibility and reliable timing matter most. Built around a shared domain specification ([`spec/rules.md`](spec/rules.md) for v1 and [`spec/rules.v2.md`](spec/rules.v2.md) for v2), JSON Schemas ([`spec/routine.schema.json`](spec/routine.schema.json), [`spec/routine.v2.schema.json`](spec/routine.v2.schema.json)), and cross-platform test vectors ([`spec/test-vectors.json`](spec/test-vectors.json), [`spec/test-vectors.v2.json`](spec/test-vectors.v2.json)), it delivers consistent interval expansion, monotonic drift-free timing, and offline-first persistence across platforms.
 
 ## Download & Install
 
@@ -26,7 +26,7 @@ Legal & privacy documentation: [Privacy Policy](https://sergiovlezh.github.io/in
 ## Features
 
 - **Quick Builder & 5-Part Exercise Timers:** Configure optional Preparation, Sets, Work, Rest, and optional Cool Down durations via ergonomic `+/-` steppers or a Samsung Clock-style wheel duration picker, with optional skip-final-rest behavior on the last set.
-- **Groups & Multi-Round Routines:** Build named sequences combining Exercise Timers and Standalone Time Blocks (e.g., warm-up, hydration, setup, or mobility), repeat them across multiple rounds, pin favorite routines to quick-access chips, and inspect or jump steps in the live **Routine Queue** drawer.
+- **Groups & Multi-Round Routines:** Build named sequences combining Exercise Timers and Standalone Time Blocks (e.g., warm-up, hydration, setup, or mobility), repeat them across multiple rounds, pin favorite routines to quick-access chips, and inspect or jump steps in the live **Routine Queue** drawer. On **Web (v2.0)**, routines also support dedicated `Start` / `Main` / `End` zones, 2-level nested compound groups (e.g., specific exercises inside Warm-up and Stretch blocks), a reusable **Library**, and custom Group/Block types.
 - **Drift-Free Background Timing:** Uses timestamp-driven monotonic clocks (`SystemClock.elapsedRealtime()` on Android) paired with a Foreground Service notification (`Pause`/`Resume` and `Stop` actions) so active sessions stay accurate with the screen locked or in the background.
 - **OLED Material Design 3 UI:**
   - **Base Themes:** OLED Black (`#000000`), Dark Gray, Light, and System-matched themes.
@@ -38,8 +38,8 @@ Legal & privacy documentation: [Privacy Policy](https://sergiovlezh.github.io/in
 
 | Platform | Tech Stack | Status | Notes |
 | --- | --- | --- | --- |
-| **Android** (`android/`) | Kotlin, Jetpack Compose, Material 3, Room, DataStore | Active (`v1.0.0`) | `minSdk 26`, adaptive + monochrome launcher icons |
-| **Web** (`web/`) | React 19, TypeScript, Vite 6, Tailwind CSS v4 (PWA) | Active (`v1.0.0`) | [interval-timer.amplify.app](https://interval-timer.amplify.app/) · offline-first PWA, `pnpm`, zero runtime bloat |
+| **Android** (`android/`) | Kotlin, Jetpack Compose, Material 3, Room, DataStore | Active (`v1.0.0`) | `minSdk 26`, adaptive + monochrome launcher icons (v2 planned for Stage 2) |
+| **Web** (`web/`) | React 19, TypeScript, Vite 6, Tailwind CSS v4 (PWA) | Active (`v2.0` in review) | [interval-timer.amplify.app](https://interval-timer.amplify.app/) · offline-first PWA, `pnpm`, zero runtime bloat |
 | **iOS** (`ios/`) | Native Swift + SwiftUI | Planned | Follows shared [`spec/`](spec/rules.md) |
 
 ## Repository Structure
@@ -47,9 +47,12 @@ Legal & privacy documentation: [Privacy Policy](https://sergiovlezh.github.io/in
 ```text
 interval-timer/
 ├── spec/                          # Single source of truth across platforms
-│   ├── rules.md                   # Interval expansion, state machine & clock rules
-│   ├── routine.schema.json        # Shared JSON Schema for timers & groups
-│   └── test-vectors.json          # Cross-platform test cases
+│   ├── rules.md                   # v1 rules (used by Android v1.0.0)
+│   ├── routine.schema.json        # v1 JSON Schema
+│   ├── test-vectors.json          # v1 cross-platform test cases
+│   ├── rules.v2.md                # v2 unified blocks/groups rules (Web v2.0)
+│   ├── routine.v2.schema.json     # v2 JSON Schema
+│   └── test-vectors.v2.json       # v2 cross-platform test cases
 ├── docs/                          # Public GitHub Pages site (Privacy Policy & Terms of Use)
 ├── design-docs/
 │   ├── google-stitch-prompts.md   # Material Design 3 / OLED UI prompts

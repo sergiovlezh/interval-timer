@@ -8,6 +8,18 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Added
+
+#### Shared Specification (`spec/` v2.0) & Design System
+- Added parallel **v2.0** specification files (`spec/rules.v2.md`, `spec/routine.v2.schema.json`, `spec/test-vectors.v2.json`) defining the unified 2-level blocks/groups model, 3-zone routines (`START` / `MAIN` / `END`), 5 built-in + custom block types, `MAX_EXPANDED_STEPS = 5000`, `skipNestedPrepAndCooldown`, and deterministic summary counters. (`v1` spec files remain unchanged for Android `v1.0.0` CI compatibility.)
+- Updated `design-docs/stitch/DESIGN.md` with v2 terminology and extended semantic color swatches (`coral`, `cyan`, `mono`).
+
+#### Web PWA (`web/`, v2.0)
+- Implemented the unified v2.0 domain model, analytical duration math, expander, `SoundCueProfile` audio cues, and atomic `:v1` → `:v2` `localStorage` migration with rollback safety.
+- Added the 3-zone Routine Editor (`Start` / `Main` / `End`), full-width 2-level drill-down `GroupNodeEditor` (supporting nested exercises inside Warm-up and Stretch blocks), and expandable `RoutineQueueDrawer`.
+- Added `skipNestedPrepAndCooldown` setting (defaults to `true`, applies to Level-2 subgroups) and separate **Unpin** vs **Delete** actions in Quick Builder.
+- Added **Menu → Library** with reusable items (Play, Pin/Unpin, Edit, Duplicate, Delete, `+ New` templates) and **Types & Tags** CRUD (custom group types and custom block types with reassignment counts), plus updated bilingual (`en` / `es`) FAQ.
+
 ## [web-v1.0.0] - 2026-12-20
 
 ### Added
