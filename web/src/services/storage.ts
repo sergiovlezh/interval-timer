@@ -3,6 +3,7 @@ import {
   DEFAULT_BLOCK_ICON,
   DEFAULT_GROUP_TYPES,
   DEFAULT_SETTINGS,
+  MAX_QUICK_ACCESS_TIMERS,
   VALID_BLOCK_ICONS,
   VALID_SEMANTIC_COLORS,
   type AccentPalette,
@@ -394,11 +395,25 @@ function sanitizeTimeBlock(raw: unknown, requireName: boolean): TimeBlock | null
       : 'builtin:transition';
   const durationSeconds = Math.min(3599, asPositiveInt(obj.durationSeconds, 60, 1));
   const iconCandidate = obj.iconName as TimeBlockIconKey;
-  const iconName = VALID_BLOCK_ICONS.includes(iconCandidate) ? iconCandidate : DEFAULT_BLOCK_ICON;
+  const iconName =
+    iconCandidate === 'none' || VALID_BLOCK_ICONS.includes(iconCandidate)
+      ? iconCandidate
+      : DEFAULT_BLOCK_ICON;
+  const iconEmoji =
+    typeof obj.iconEmoji === 'string' && obj.iconEmoji.trim().length > 0
+      ? obj.iconEmoji.trim().slice(0, 8)
+      : undefined;
 
-  return defaultNameKey
+  const lastUsedAt =
+    typeof obj.lastUsedAt === 'number' && Number.isFinite(obj.lastUsedAt) && obj.lastUsedAt >= 0
+      ? obj.lastUsedAt
+      : undefined;
+
+  const base: TimeBlock = defaultNameKey
     ? { kind: 'block', id: obj.id, name, defaultNameKey, typeId, durationSeconds, iconName }
     : { kind: 'block', id: obj.id, name, typeId, durationSeconds, iconName };
+  const withEmoji = iconEmoji !== undefined ? { ...base, iconEmoji } : base;
+  return lastUsedAt !== undefined ? { ...withEmoji, lastUsedAt } : withEmoji;
 }
 
 function sanitizeWorkoutGroup(raw: unknown, depth: 1 | 2): WorkoutGroup | null {
@@ -425,25 +440,41 @@ function sanitizeWorkoutGroup(raw: unknown, depth: 1 | 2): WorkoutGroup | null {
   }
   if (items.length === 0) return null;
 
-  const groupTypeId =
-    typeof obj.groupTypeId === 'string' && obj.groupTypeId.trim().length > 0
-      ? obj.groupTypeId
-      : null;
+  let tagIds: string[] = [];
+  if (Array.isArray(obj.tagIds)) {
+    tagIds = Array.from(
+      new Set(
+        obj.tagIds.filter((x): x is string => typeof x === 'string' && x.trim().length > 0),
+      ),
+    );
+  } else if (typeof obj.groupTypeId === 'string' && obj.groupTypeId.trim().length > 0) {
+    // Legacy single groupTypeId -> multi tagIds.
+    tagIds = [obj.groupTypeId.trim()];
+  }
+  const isCompound =
+    depth === 1 && (obj.isCompound === true || items.some((c) => c.kind === 'group'));
   const sets = Math.min(99, asPositiveInt(obj.sets, 1, 1));
   const startBlock = obj.startBlock ? sanitizeTimeBlock(obj.startBlock, false) : null;
   const endBlock = obj.endBlock ? sanitizeTimeBlock(obj.endBlock, false) : null;
 
-  return {
+  const lastUsedAt =
+    typeof obj.lastUsedAt === 'number' && Number.isFinite(obj.lastUsedAt) && obj.lastUsedAt >= 0
+      ? obj.lastUsedAt
+      : undefined;
+
+  const group: WorkoutGroup = {
     kind: 'group',
     id: obj.id,
     name,
-    groupTypeId,
+    tagIds,
+    ...(isCompound ? { isCompound: true } : {}),
     sets,
     startBlock,
     items,
     endBlock,
     pinnedToQuickAccess: depth === 1 && obj.pinnedToQuickAccess === true,
   };
+  return lastUsedAt !== undefined ? { ...group, lastUsedAt } : group;
 }
 
 function sanitizeRoutineEntry(raw: unknown): RoutineEntry | null {
@@ -476,8 +507,15 @@ function sanitizeRoutine(raw: unknown): Routine | null {
 
   if (startItems.length + mainItems.length + endItems.length === 0) return null;
   const rounds = mainItems.length === 0 ? 1 : Math.min(99, asPositiveInt(obj.rounds, 1, 1));
+  const tagIds = Array.isArray(obj.tagIds)
+    ? Array.from(
+        new Set(
+          obj.tagIds.filter((x): x is string => typeof x === 'string' && x.trim().length > 0),
+        ),
+      )
+    : [];
 
-  return { id: obj.id, name, rounds, startItems, mainItems, endItems };
+  return { id: obj.id, name, rounds, tagIds, startItems, mainItems, endItems };
 }
 
 function convertV1ExerciseToGroup(
@@ -509,7 +547,7 @@ function convertV1ExerciseToGroup(
     kind: 'group',
     id: timer.id,
     name: timer.name.trim() || 'Timer',
-    groupTypeId: 'gt-exercise',
+    tagIds: ['gt-exercise'],
     sets: Math.min(99, Math.max(1, timer.sets)),
     startBlock:
       timer.prepSeconds > 0
@@ -647,7 +685,7 @@ export function migrateV1ToV2IfNeeded(): V2StorageBootstrapResult {
 
   const groupTypes: GroupTypeDefinition[] = DEFAULT_GROUP_TYPES.map((gt) => ({ ...gt }));
   const library: LibraryItem[] = hadV1Data
-    ? v1Timers.map((t) => convertV1ExerciseToGroup(t, true))
+    ? v1Timers.map((t, idx) => convertV1ExerciseToGroup(t, idx < MAX_QUICK_ACCESS_TIMERS))
     : buildCleanInstallLibrarySeeds();
 
   const routines: Routine[] = v1Groups.map((group) => {
@@ -790,7 +828,7 @@ function nullifyGroupTypeInNode<T extends LibraryItem>(node: T, removedId: strin
   if (node.kind === 'block') return node;
   return {
     ...node,
-    groupTypeId: node.groupTypeId === removedId ? null : node.groupTypeId,
+    tagIds: node.tagIds.filter((id) => id !== removedId),
     items: node.items.map((child) => nullifyGroupTypeInNode(child, removedId)),
   } as T;
 }
@@ -810,6 +848,7 @@ export function deleteGroupTypeAndNullify(
     library: library.map((item) => nullifyGroupTypeInNode(item, removedId)),
     routines: routines.map((routine) => ({
       ...routine,
+      tagIds: (routine.tagIds ?? []).filter((id) => id !== removedId),
       startItems: routine.startItems.map((e) => nullifyGroupTypeInNode(e, removedId)),
       mainItems: routine.mainItems.map((e) => nullifyGroupTypeInNode(e, removedId)),
       endItems: routine.endItems.map((e) => nullifyGroupTypeInNode(e, removedId)),

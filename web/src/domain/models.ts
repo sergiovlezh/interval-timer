@@ -4,7 +4,8 @@ export type TimeBlockIconKey =
   | 'self_improvement'
   | 'fitness_center'
   | 'bolt'
-  | 'pause_circle';
+  | 'pause_circle'
+  | 'none';
 
 export const DEFAULT_BLOCK_ICON: TimeBlockIconKey = 'timer';
 
@@ -96,6 +97,8 @@ export interface TimeBlock {
   typeId: string;
   durationSeconds: number;
   iconName: TimeBlockIconKey;
+  iconEmoji?: string;
+  lastUsedAt?: number;
 }
 
 export type TimeBlockV2 = TimeBlock;
@@ -106,12 +109,14 @@ export interface WorkoutGroup {
   kind: 'group';
   id: string;
   name: string;
-  groupTypeId: string | null;
+  tagIds: string[];
+  isCompound?: boolean;
   sets: number;
   startBlock: TimeBlock | null;
   items: GroupChildItem[];
   endBlock: TimeBlock | null;
   pinnedToQuickAccess: boolean;
+  lastUsedAt?: number;
 }
 
 export type RoutineEntry = TimeBlock | WorkoutGroup;
@@ -122,6 +127,7 @@ export interface Routine {
   id: string;
   name: string;
   rounds: number;
+  tagIds?: string[];
   startItems: RoutineEntry[];
   mainItems: RoutineEntry[];
   endItems: RoutineEntry[];
@@ -219,6 +225,8 @@ export interface ExpandedWorkout {
 export type ExpandedWorkoutV2 = ExpandedWorkout;
 
 export const MAX_EXPANDED_STEPS = 5_000;
+
+export const MAX_QUICK_ACCESS_TIMERS = 10;
 
 export type CenterTapAction = 'PAUSE_RESUME' | 'NEXT_INTERVAL' | 'RESTART_INTERVAL' | 'NONE';
 

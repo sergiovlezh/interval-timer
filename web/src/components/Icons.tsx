@@ -363,8 +363,47 @@ export function LibraryIcon(props: IconProps) {
   );
 }
 
+export function FilterListIcon(props: IconProps) {
+  return (
+    <SvgIcon {...props}>
+      <path d="M10 18h4v-2h-4v2zM3 6v2h18V6H3zm3 7h12v-2H6v2z" />
+    </SvgIcon>
+  );
+}
+
+export function LabelIcon(props: IconProps) {
+  return (
+    <SvgIcon {...props}>
+      <path d="M17.63 5.84C17.27 5.33 16.67 5 16 5L5 5.01C3.9 5.01 3 5.9 3 7v10c0 1.1.9 1.99 2 1.99L16 19c.67 0 1.27-.33 1.63-.84L22 12l-4.37-6.16z" />
+    </SvgIcon>
+  );
+}
+
+/** Renders a block's visual (emoji, SVG icon, or nothing when icon is 'none'). */
+export function BlockVisual({
+  block,
+  className,
+  style,
+}: {
+  block: { iconName: TimeBlockIconKey; iconEmoji?: string };
+  className?: string;
+  style?: React.CSSProperties;
+}) {
+  if (block.iconEmoji) {
+    return (
+      <span className={className} style={{ ...style, lineHeight: 1 }} aria-hidden="true">
+        {block.iconEmoji}
+      </span>
+    );
+  }
+  if (block.iconName === 'none') return null;
+  return <TimeBlockIcon iconKey={block.iconName} className={className} style={style} />;
+}
+
 export function TimeBlockIcon({ iconKey, ...props }: IconProps & { iconKey: TimeBlockIconKey }) {
   switch (iconKey) {
+    case 'none':
+      return null;
     case 'water_drop':
       return <WaterDropIcon {...props} />;
     case 'self_improvement':

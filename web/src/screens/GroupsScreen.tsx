@@ -1,20 +1,29 @@
-import { useId, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
+import { resolveGroupTypeLabel } from '../components/GroupNodeEditor.tsx';
 import {
   AddIcon,
+  BlockVisual,
   CloseIcon,
   CopyIcon,
   DeleteIcon,
   EditIcon,
-  MoreVertIcon,
+  ExpandLessIcon,
+  ExpandMoreIcon,
+  FilterListIcon,
   PlayIcon,
   SearchIcon,
-  TimeBlockIcon,
 } from '../components/Icons.tsx';
-import { ModalDialog } from '../components/ModalDialog.tsx';
+import { SavedFilterDrawer } from '../components/SavedFilterDrawer.tsx';
+import { UndoToast, useUndoToast } from '../components/UndoToast.tsx';
+import { useIsDesktopPointer } from '../components/useIsDesktopPointer.ts';
 import { useApp } from '../context/AppContext.tsx';
 import { getSemanticColorVars } from '../domain/colorTokens.ts';
 import { formatDurationSeconds } from '../domain/formatters.ts';
-import type { LibraryItem, Routine } from '../domain/models.ts';
+import {
+  EMPTY_SAVED_FILTERS,
+  type SavedItemsFilterState,
+} from '../domain/libraryFilters.ts';
+import type { LibraryItem, Routine, RoutineEntry } from '../domain/models.ts';
 import {
   cloneRoutineWithFreshIds,
   computeLibraryItemDurationSeconds,
@@ -49,6 +58,7 @@ export function GroupsScreen({
   const { t } = useI18n();
   const {
     routines,
+    groupTypes,
     blockTypes,
     settings,
     storageWarning,
@@ -56,12 +66,13 @@ export function GroupsScreen({
     deleteRoutine,
     sessionController,
   } = useApp();
-  const deleteTitleId = useId();
+  const isDesktop = useIsDesktopPointer();
+  const { toast, showToast, dismissToast, pauseToast, resumeToast } = useUndoToast();
 
-  const [searchOpen, setSearchOpen] = useState(false);
   const [query, setQuery] = useState('');
-  const [menuRoutineId, setMenuRoutineId] = useState<string | null>(null);
-  const [pendingDelete, setPendingDelete] = useState<Routine | null>(null);
+  const [filters, setFilters] = useState<SavedItemsFilterState>(EMPTY_SAVED_FILTERS);
+  const [drawerOpen, setDrawerOpen] = useState(false);
+  const [expandedRoutineId, setExpandedRoutineId] = useState<string | null>(null);
 
   const evalOpts = useMemo(
     () => ({
@@ -74,13 +85,31 @@ export function GroupsScreen({
 
   const filteredRoutines = useMemo(() => {
     const q = query.trim().toLowerCase();
-    if (!q) return routines;
-    return routines.filter(
-      (r) =>
+    return routines.filter((r) => {
+      if (filters.tagIds.length > 0) {
+        const rTags = r.tagIds ?? [];
+        if (!rTags.some((id) => filters.tagIds.includes(id))) return false;
+      }
+      if (!q) return true;
+      return (
         r.name.toLowerCase().includes(q) ||
-        [...r.startItems, ...r.mainItems, ...r.endItems].some((it) => itemMatchesQuery(it, q)),
-    );
-  }, [routines, query]);
+        [...r.startItems, ...r.mainItems, ...r.endItems].some((it) => itemMatchesQuery(it, q))
+      );
+    });
+  }, [routines, query, filters.tagIds]);
+
+  const activeFilterCount = filters.tagIds.length;
+
+  useEffect(() => {
+    if (expandedRoutineId && !filteredRoutines.some((r) => r.id === expandedRoutineId)) {
+      setExpandedRoutineId(null);
+    }
+  }, [expandedRoutineId, filteredRoutines]);
+
+  const expandedRoutine = useMemo(
+    () => filteredRoutines.find((r) => r.id === expandedRoutineId) ?? null,
+    [filteredRoutines, expandedRoutineId],
+  );
 
   const handlePlayRoutine = (routine: Routine) => {
     const workout = expandRoutine(routine, {
@@ -94,7 +123,6 @@ export function GroupsScreen({
   };
 
   const handleDuplicate = (routine: Routine) => {
-    setMenuRoutineId(null);
     const copy = cloneRoutineWithFreshIds(routine, generateId);
     saveRoutine({
       ...copy,
@@ -102,33 +130,82 @@ export function GroupsScreen({
     });
   };
 
-  const handleConfirmDelete = () => {
-    if (pendingDelete) {
-      deleteRoutine(pendingDelete.id);
-    }
-    setPendingDelete(null);
+  const handleDeleteRoutine = (routine: Routine) => {
+    const deleted = structuredClone(routine);
+    deleteRoutine(deleted.id);
+    if (expandedRoutineId === deleted.id) setExpandedRoutineId(null);
+    showToast({
+      message: t('routine_deleted_snackbar', deleted.name),
+      onUndo: () => saveRoutine(deleted),
+    });
   };
+
+  const renderZoneSummary = (label: string, items: RoutineEntry[]) => {
+    if (items.length === 0) return null;
+    return (
+      <div className="flex flex-col gap-1.5">
+        <p className="text-[11px] font-semibold tracking-wider text-on-surface-variant uppercase">
+          {label}
+        </p>
+        <ul className="flex flex-col gap-1.5">
+          {items.map((item) => {
+            const dur = computeLibraryItemDurationSeconds(item, evalOpts);
+            const colorKey =
+              item.kind === 'block'
+                ? resolveBlockType(item.typeId, blockTypes).colorKey
+                : item.items[0]?.kind === 'block'
+                  ? resolveBlockType(item.items[0].typeId, blockTypes).colorKey
+                  : 'MINT_TEAL';
+            const colors = getSemanticColorVars(colorKey);
+            const displayName =
+              item.name.trim() ||
+              (item.kind === 'block' && item.defaultNameKey ? t(item.defaultNameKey) : '');
+            const hasVisual =
+              item.kind === 'block' ? Boolean(item.iconEmoji) || item.iconName !== 'none' : true;
+
+            return (
+              <li key={item.id} className="flex items-center justify-between gap-2 text-xs">
+                <span className="flex min-w-0 items-center gap-2 text-on-surface">
+                  {hasVisual ? (
+                    item.kind === 'block' ? (
+                      <BlockVisual
+                        block={item}
+                        className="h-3.5 w-3.5 shrink-0"
+                        style={{ color: colors.accentVar }}
+                      />
+                    ) : (
+                      <span
+                        className="h-2 w-2 shrink-0 rounded-full"
+                        style={{ backgroundColor: colors.accentVar }}
+                        aria-hidden="true"
+                      />
+                    )
+                  ) : null}
+                  <span className="truncate">{displayName}</span>
+                  {item.kind === 'group' && item.sets > 1 ? (
+                    <span className="shrink-0 text-on-surface-variant">({item.sets}×)</span>
+                  ) : null}
+                </span>
+                <span className="font-mono-tnum shrink-0 text-on-surface-variant">
+                  {formatDurationSeconds(dur)}
+                </span>
+              </li>
+            );
+          })}
+        </ul>
+      </div>
+    );
+  };
+
+  const stop = (e: React.SyntheticEvent) => e.stopPropagation();
 
   return (
     <div className="relative flex flex-1 flex-col">
-      <header className="pt-safe sticky top-0 z-10 flex min-h-16 items-center justify-between bg-background px-4">
+      <header className="pt-safe sticky top-0 z-10 flex min-h-16 items-center bg-background px-4">
         <h1 className="text-2xl font-normal text-on-surface">{t('tab_groups')}</h1>
-        {routines.length > 0 ? (
-          <button
-            type="button"
-            aria-label={t('groups_search_cd')}
-            onClick={() => {
-              setSearchOpen((prev) => !prev);
-              if (searchOpen) setQuery('');
-            }}
-            className="flex h-11 w-11 items-center justify-center rounded-full text-on-surface-variant hover:bg-surface-container"
-          >
-            {searchOpen ? <CloseIcon className="h-5 w-5" /> : <SearchIcon className="h-5 w-5" />}
-          </button>
-        ) : null}
       </header>
 
-      <div className="flex flex-1 flex-col gap-3 px-4 pb-28 pt-1">
+      <div className="flex flex-1 flex-col gap-3 px-4 pb-36 pt-1">
         {storageWarning ? (
           <div
             role="alert"
@@ -138,20 +215,48 @@ export function GroupsScreen({
           </div>
         ) : null}
 
-        {searchOpen ? (
-          <div className="relative">
-            <SearchIcon className="pointer-events-none absolute left-3.5 top-1/2 h-5 w-5 -translate-y-1/2 text-on-surface-variant" />
+        {/* Always-visible Search + Tag Filter Button */}
+        <div className="flex items-center gap-2">
+          <div className="relative flex flex-1 items-center">
+            <SearchIcon className="pointer-events-none absolute left-3.5 h-5 w-5 text-on-surface-variant" />
             <input
               type="search"
-              autoFocus
               aria-label={t('groups_search_cd')}
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               placeholder={t('groups_search_placeholder')}
-              className="min-h-12 w-full rounded-full border border-outline-variant bg-surface-container pl-11 pr-4 text-sm text-on-surface placeholder:text-on-surface-variant/70 focus:border-primary focus:outline-none"
+              className="min-h-12 w-full rounded-full bg-surface-container pl-11 pr-10 text-sm text-on-surface placeholder:text-on-surface-variant/70 focus:outline-none focus:ring-2 focus:ring-primary"
             />
+            {query ? (
+              <button
+                type="button"
+                aria-label={t('action_clear')}
+                onClick={() => setQuery('')}
+                className="absolute right-2 flex h-8 w-8 items-center justify-center rounded-full text-on-surface-variant hover:bg-surface-container-high"
+              >
+                <CloseIcon className="h-4 w-4" />
+              </button>
+            ) : null}
           </div>
-        ) : null}
+          <button
+            type="button"
+            aria-label={t('routines_filter_cd')}
+            aria-haspopup="dialog"
+            onClick={() => setDrawerOpen(true)}
+            className={`relative flex h-12 w-12 shrink-0 items-center justify-center rounded-full ${
+              activeFilterCount > 0
+                ? 'bg-primary-container text-on-primary-container'
+                : 'bg-surface-container text-on-surface-variant hover:text-on-surface'
+            }`}
+          >
+            <FilterListIcon className="h-5 w-5" />
+            {activeFilterCount > 0 ? (
+              <span className="absolute -right-0.5 -top-0.5 flex h-5 min-w-5 items-center justify-center rounded-full bg-primary px-1 text-[10px] font-bold text-on-primary">
+                {activeFilterCount}
+              </span>
+            ) : null}
+          </button>
+        </div>
 
         {routines.length === 0 ? (
           <div className="flex flex-1 flex-col items-center justify-center gap-3 py-20 text-center">
@@ -162,7 +267,7 @@ export function GroupsScreen({
           </div>
         ) : filteredRoutines.length === 0 ? (
           <p className="py-12 text-center text-sm text-on-surface-variant">
-            {t('groups_no_matches', query.trim())}
+            {query.trim() ? t('groups_no_matches', query.trim()) : t('library_empty_title')}
           </p>
         ) : (
           filteredRoutines.map((routine) => {
@@ -173,17 +278,36 @@ export function GroupsScreen({
               metaParts.push(t('groups_zone_meta_rounds', routine.rounds));
             }
             if (routine.endItems.length > 0) metaParts.push(t('groups_zone_meta_end'));
-            const allItems = [...routine.startItems, ...routine.mainItems, ...routine.endItems];
-            metaParts.push(t('groups_zone_meta_items', allItems.length));
+            const totalItems =
+              routine.startItems.length + routine.mainItems.length + routine.endItems.length;
+            metaParts.push(t('groups_zone_meta_items', totalItems));
 
-            const previewItems = allItems.slice(0, 4);
-            const overflowCount = allItems.length - previewItems.length;
-            const isMenuOpen = menuRoutineId === routine.id;
+            const tags = (routine.tagIds ?? [])
+              .map((id) => groupTypes.find((g) => g.id === id))
+              .filter((g): g is NonNullable<typeof g> => g !== undefined);
+
+            const isExpanded = expandedRoutineId === routine.id;
+            const cardProps = !isDesktop
+              ? {
+                  role: 'button' as const,
+                  tabIndex: 0,
+                  onClick: () => onEditGroup(routine.id),
+                  onKeyDown: (e: React.KeyboardEvent) => {
+                    if (e.target === e.currentTarget && (e.key === 'Enter' || e.key === ' ')) {
+                      e.preventDefault();
+                      onEditGroup(routine.id);
+                    }
+                  },
+                }
+              : {};
 
             return (
               <article
                 key={routine.id}
-                className="relative flex flex-col gap-3 rounded-3xl bg-surface-container p-4"
+                {...cardProps}
+                className={`flex flex-col gap-3 rounded-3xl bg-surface-container p-4 ${
+                  !isDesktop ? 'cursor-pointer active:bg-surface-container-high' : ''
+                }`}
               >
                 <div className="flex items-start justify-between gap-2">
                   <div className="min-w-0 flex-1">
@@ -194,183 +318,156 @@ export function GroupsScreen({
                       <span className="font-mono-tnum rounded-full bg-surface-container-high px-2.5 py-0.5 text-xs font-semibold text-primary">
                         {formatDurationSeconds(totalDuration)}
                       </span>
+                      {tags.map((tag) => {
+                        const c = getSemanticColorVars(tag.colorKey);
+                        return (
+                          <span
+                            key={tag.id}
+                            className="rounded-full px-2 py-0.5 text-[11px] font-semibold"
+                            style={{ backgroundColor: c.containerVar, color: c.onContainerVar }}
+                          >
+                            {resolveGroupTypeLabel(tag, t)}
+                          </span>
+                        );
+                      })}
                       <span className="text-xs text-on-surface-variant">
                         {metaParts.join(' • ')}
                       </span>
                     </div>
                   </div>
 
-                  <div className="flex items-center gap-1">
+                  <div className="flex shrink-0 items-center gap-1">
                     <button
                       type="button"
                       aria-label={t('groups_play_cd', routine.name)}
-                      onClick={() => handlePlayRoutine(routine)}
+                      onClick={(e) => {
+                        stop(e);
+                        handlePlayRoutine(routine);
+                      }}
                       className="flex h-11 w-11 items-center justify-center rounded-full bg-primary-container text-on-primary-container transition-transform active:scale-95"
                     >
                       <PlayIcon className="h-5 w-5" />
                     </button>
                     <button
                       type="button"
-                      aria-label={t('groups_more_cd')}
-                      aria-expanded={isMenuOpen}
-                      onClick={() => setMenuRoutineId(isMenuOpen ? null : routine.id)}
-                      className="flex h-10 w-10 items-center justify-center rounded-full text-on-surface-variant hover:bg-surface-container-high"
+                      aria-label={
+                        isExpanded
+                          ? t('routine_collapse_cd', routine.name)
+                          : t('routine_expand_cd', routine.name)
+                      }
+                      aria-expanded={isExpanded}
+                      onClick={(e) => {
+                        stop(e);
+                        setExpandedRoutineId(isExpanded ? null : routine.id);
+                      }}
+                      className="flex h-11 w-11 items-center justify-center rounded-full text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface"
                     >
-                      <MoreVertIcon className="h-5 w-5" />
+                      {isExpanded ? (
+                        <ExpandLessIcon className="h-6 w-6" />
+                      ) : (
+                        <ExpandMoreIcon className="h-6 w-6" />
+                      )}
                     </button>
                   </div>
                 </div>
 
-                {isMenuOpen ? (
-                  <>
-                    <div
-                      className="fixed inset-0 z-20"
-                      aria-hidden="true"
-                      onClick={() => setMenuRoutineId(null)}
-                    />
-                    <div className="absolute right-4 top-16 z-30 flex min-w-44 flex-col rounded-2xl border border-outline-variant bg-surface-container-high py-1.5">
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setMenuRoutineId(null);
-                          onEditGroup(routine.id);
-                        }}
-                        className="flex min-h-11 items-center gap-3 px-4 text-left text-sm text-on-surface hover:bg-surface-container-highest"
-                      >
-                        <EditIcon className="h-4 w-4 text-on-surface-variant" />
-                        <span>{t('action_edit')}</span>
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => handleDuplicate(routine)}
-                        className="flex min-h-11 items-center gap-3 px-4 text-left text-sm text-on-surface hover:bg-surface-container-highest"
-                      >
-                        <CopyIcon className="h-4 w-4 text-on-surface-variant" />
-                        <span>{t('action_duplicate')}</span>
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setMenuRoutineId(null);
-                          setPendingDelete(routine);
-                        }}
-                        className="flex min-h-11 items-center gap-3 px-4 text-left text-sm text-error hover:bg-error/10"
-                      >
-                        <DeleteIcon className="h-4 w-4" />
-                        <span>{t('action_delete')}</span>
-                      </button>
-                    </div>
-                  </>
+                {/* Accordion summary */}
+                {isExpanded ? (
+                  <div className="flex flex-col gap-3 rounded-2xl bg-surface-container-low p-3">
+                    {renderZoneSummary(t('zone_start_title'), routine.startItems)}
+                    {renderZoneSummary(
+                      routine.rounds > 1
+                        ? t('zone_main_title', routine.rounds)
+                        : t('zone_main_title_single'),
+                      routine.mainItems,
+                    )}
+                    {renderZoneSummary(t('zone_end_title'), routine.endItems)}
+                  </div>
                 ) : null}
 
-                {/* Item preview */}
-                <ul className="flex flex-col gap-1.5 rounded-2xl bg-surface-container-low p-3">
-                  {previewItems.map((item) => {
-                    const dur = computeLibraryItemDurationSeconds(item, evalOpts);
-                    const colorKey =
-                      item.kind === 'block'
-                        ? resolveBlockType(item.typeId, blockTypes).colorKey
-                        : item.items[0]?.kind === 'block'
-                          ? resolveBlockType(item.items[0].typeId, blockTypes).colorKey
-                          : 'MINT_TEAL';
-                    const colors = getSemanticColorVars(colorKey);
-                    const displayName =
-                      item.name.trim() ||
-                      (item.kind === 'block' && item.defaultNameKey
-                        ? t(item.defaultNameKey)
-                        : '');
-
-                    return (
-                      <li key={item.id} className="flex items-center justify-between gap-2 text-xs">
-                        <span className="flex min-w-0 items-center gap-2 text-on-surface">
-                          {item.kind === 'block' ? (
-                            <TimeBlockIcon
-                              iconKey={item.iconName}
-                              className="h-3.5 w-3.5 shrink-0"
-                              style={{ color: colors.accentVar }}
-                            />
-                          ) : (
-                            <span
-                              className="h-2 w-2 shrink-0 rounded-full"
-                              style={{ backgroundColor: colors.accentVar }}
-                              aria-hidden="true"
-                            />
-                          )}
-                          <span className="truncate">{displayName}</span>
-                        </span>
-                        <span className="font-mono-tnum shrink-0 text-on-surface-variant">
-                          {formatDurationSeconds(dur)}
-                        </span>
-                      </li>
-                    );
-                  })}
-                  {overflowCount > 0 ? (
-                    <li className="pt-0.5 text-xs text-on-surface-variant">
-                      {t('group_more_items', overflowCount)}
-                    </li>
+                {/* Bottom-right actions (matching Saved cards) */}
+                <div className="flex items-center justify-end gap-1">
+                  {isDesktop ? (
+                    <button
+                      type="button"
+                      aria-label={`${t('action_edit')} ${routine.name}`}
+                      onClick={() => onEditGroup(routine.id)}
+                      className="flex h-9 w-9 items-center justify-center rounded-full text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface"
+                    >
+                      <EditIcon className="h-4 w-4" />
+                    </button>
                   ) : null}
-                </ul>
-
-                <button
-                  type="button"
-                  onClick={() => onEditGroup(routine.id)}
-                  className="flex min-h-10 w-full items-center justify-center gap-2 rounded-full bg-surface-container-high text-xs font-semibold text-on-surface hover:bg-surface-container-highest"
-                >
-                  <EditIcon className="h-4 w-4" />
-                  <span>{t('groups_edit_cta')}</span>
-                </button>
+                  <button
+                    type="button"
+                    aria-label={`${t('action_duplicate')} ${routine.name}`}
+                    onClick={(e) => {
+                      stop(e);
+                      handleDuplicate(routine);
+                    }}
+                    className="flex h-9 w-9 items-center justify-center rounded-full text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface"
+                  >
+                    <CopyIcon className="h-4 w-4" />
+                  </button>
+                  <button
+                    type="button"
+                    aria-label={`${t('action_delete')} ${routine.name}`}
+                    onClick={(e) => {
+                      stop(e);
+                      handleDeleteRoutine(routine);
+                    }}
+                    className="flex h-9 w-9 items-center justify-center rounded-full text-on-surface-variant hover:bg-error/15 hover:text-error"
+                  >
+                    <DeleteIcon className="h-4 w-4" />
+                  </button>
+                </div>
               </article>
             );
           })
         )}
       </div>
 
-      {/* New Routine FAB */}
+      {/* Dynamic FAB: Start routine when one is expanded, otherwise New routine */}
       <div className="pointer-events-none fixed inset-x-0 bottom-[calc(5.25rem+env(safe-area-inset-bottom,0px))] z-20 mx-auto flex max-w-[520px] justify-end px-4">
-        <button
-          type="button"
-          onClick={onCreateGroup}
-          className="pointer-events-auto flex min-h-14 items-center gap-2 rounded-full bg-primary-container px-5 text-sm font-semibold text-on-primary-container transition-transform active:scale-[0.98]"
-        >
-          <AddIcon className="h-5 w-5" />
-          <span>{t('action_new_group')}</span>
-        </button>
+        {expandedRoutine ? (
+          <button
+            type="button"
+            onClick={() => handlePlayRoutine(expandedRoutine)}
+            className="pointer-events-auto flex min-h-14 items-center gap-2 rounded-full bg-primary-container px-5 text-sm font-semibold text-on-primary-container transition-transform active:scale-[0.98]"
+          >
+            <PlayIcon className="h-5 w-5" />
+            <span>{t('start_routine_cta')}</span>
+          </button>
+        ) : (
+          <button
+            type="button"
+            onClick={onCreateGroup}
+            className="pointer-events-auto flex min-h-14 items-center gap-2 rounded-full bg-primary-container px-5 text-sm font-semibold text-on-primary-container transition-transform active:scale-[0.98]"
+          >
+            <AddIcon className="h-5 w-5" />
+            <span>{t('action_new_group')}</span>
+          </button>
+        )}
       </div>
 
-      {/* Delete Confirm Modal */}
-      <ModalDialog
-        open={pendingDelete !== null}
-        onClose={() => setPendingDelete(null)}
-        ariaLabelledBy={deleteTitleId}
-      >
-        <div className="flex flex-col gap-4 p-6">
-          <div className="flex flex-col gap-1.5">
-            <h1 id={deleteTitleId} className="text-xl font-semibold text-on-surface">
-              {t('groups_delete_title')}
-            </h1>
-            <p className="text-sm text-on-surface-variant">
-              {t('groups_delete_message', pendingDelete?.name ?? '')}
-            </p>
-          </div>
-          <div className="flex items-center justify-end gap-2">
-            <button
-              type="button"
-              autoFocus
-              onClick={() => setPendingDelete(null)}
-              className="min-h-12 rounded-full px-5 text-sm font-semibold text-primary hover:bg-primary/10"
-            >
-              {t('action_cancel')}
-            </button>
-            <button
-              type="button"
-              onClick={handleConfirmDelete}
-              className="min-h-12 rounded-full bg-error px-6 text-sm font-semibold text-on-error"
-            >
-              {t('action_delete')}
-            </button>
-          </div>
-        </div>
-      </ModalDialog>
+      <SavedFilterDrawer
+        open={drawerOpen}
+        title={t('routines_filter_title')}
+        showItemTypes={false}
+        showQuickAccess={false}
+        filters={filters}
+        tags={groupTypes}
+        resultCount={filteredRoutines.length}
+        onChange={setFilters}
+        onDismiss={() => setDrawerOpen(false)}
+      />
+
+      {/* Undo Toast */}
+      <UndoToast
+        toast={toast}
+        onDismiss={dismissToast}
+        onPause={pauseToast}
+        onResume={resumeToast}
+      />
     </div>
   );
 }

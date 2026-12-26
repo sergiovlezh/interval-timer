@@ -1,10 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import type { WorkoutGroup } from '../domain/models.ts';
 import {
+  countPinnedQuickAccess,
   groupToQuickBuilderValues,
   isQuickAccessCompatible,
   isQuickBuilderCompatible,
   quickBuilderValuesToGroup,
+  selectQuickAccessTimers,
 } from '../domain/quickBuilderCompat.ts';
 
 let seq = 0;
@@ -17,11 +19,16 @@ describe('quickBuilderCompat', () => {
       'Swings',
       nextId,
       null,
-      'gt-exercise',
+      ['gt-exercise'],
+      1000,
     );
 
     expect(isQuickBuilderCompatible(created)).toBe(true);
-    expect(isQuickAccessCompatible(created)).toBe(true);
+    // New quick-builder timers default to unpinned so they appear via lastUsedAt.
+    expect(created.pinnedToQuickAccess).toBe(false);
+    expect(created.lastUsedAt).toBe(1000);
+    expect(isQuickAccessCompatible(created)).toBe(false);
+    expect(isQuickAccessCompatible({ ...created, pinnedToQuickAccess: true })).toBe(true);
     expect(groupToQuickBuilderValues(created)).toEqual({
       sets: 3,
       prepSeconds: 5,
@@ -34,12 +41,14 @@ describe('quickBuilderCompat', () => {
       { sets: 4, prepSeconds: 0, workSeconds: 60, restSeconds: 0, coolDownSeconds: 0 },
       'Swings',
       nextId,
-      { ...created, groupTypeId: 'gt-custom' },
-      'gt-exercise',
+      { ...created, tagIds: ['gt-custom'], pinnedToQuickAccess: true },
+      ['gt-exercise'],
+      2000,
     );
     expect(patched.id).toBe(created.id);
-    expect(patched.groupTypeId).toBe('gt-custom');
+    expect(patched.tagIds).toEqual(['gt-custom']);
     expect(patched.pinnedToQuickAccess).toBe(true);
+    expect(patched.lastUsedAt).toBe(2000);
     expect(patched.items).toHaveLength(1);
     expect(patched.items[0].id).toBe(created.items[0].id);
     expect(patched.startBlock).toBeNull();
@@ -52,7 +61,7 @@ describe('quickBuilderCompat', () => {
       kind: 'group',
       id: 'g1',
       name: 'Base',
-      groupTypeId: 'gt-exercise',
+      tagIds: ['gt-exercise'],
       sets: 1,
       startBlock: null,
       items: [
@@ -98,5 +107,69 @@ describe('quickBuilderCompat', () => {
         items: [{ ...base, id: 'nested', pinnedToQuickAccess: false }],
       }),
     ).toBe(false);
+  });
+
+  it('selects at most 10 compatible timers with pinned first then most recent', () => {
+    const mk = (id: string, pinned: boolean, lastUsedAt: number): WorkoutGroup => ({
+      kind: 'group',
+      id,
+      name: id,
+      tagIds: ['gt-exercise'],
+      sets: 1,
+      startBlock: null,
+      items: [
+        {
+          kind: 'block',
+          id: `${id}-w`,
+          name: '',
+          typeId: 'builtin:work',
+          durationSeconds: 30,
+          iconName: 'timer',
+        },
+      ],
+      endBlock: null,
+      pinnedToQuickAccess: pinned,
+      lastUsedAt,
+    });
+
+    const compound: WorkoutGroup = {
+      ...mk('compound', true, 9999),
+      items: [
+        {
+          kind: 'block',
+          id: 'cw',
+          name: 'Named step',
+          typeId: 'builtin:work',
+          durationSeconds: 30,
+          iconName: 'timer',
+        },
+      ],
+    };
+
+    const items = [
+      compound,
+      mk('r-old', false, 100),
+      mk('p-1', true, 200),
+      mk('p-2', true, 500),
+      ...Array.from({ length: 10 }, (_, i) => mk(`r-${i}`, false, 300 + i)),
+    ];
+
+    expect(countPinnedQuickAccess(items)).toBe(2);
+    const sel = selectQuickAccessTimers(items, 10);
+    expect(sel.totalCompatible).toBe(13);
+    expect(sel.pinnedCount).toBe(2);
+    expect(sel.hasMore).toBe(true);
+    expect(sel.visible).toHaveLength(10);
+    expect(sel.visible.slice(0, 2).map((x) => x.id)).toEqual(['p-2', 'p-1']);
+    expect(sel.visible.slice(2).map((x) => x.id)).toEqual([
+      'r-9',
+      'r-8',
+      'r-7',
+      'r-6',
+      'r-5',
+      'r-4',
+      'r-3',
+      'r-2',
+    ]);
   });
 });

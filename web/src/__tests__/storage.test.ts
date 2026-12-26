@@ -192,7 +192,7 @@ describe('storage', () => {
           kind: 'group',
           id: 'l1',
           name: 'L1',
-          groupTypeId: 'gt-core',
+          tagIds: ['gt-core'],
           sets: 1,
           startBlock: null,
           items: [
@@ -200,7 +200,7 @@ describe('storage', () => {
               kind: 'group',
               id: 'l2',
               name: 'L2',
-              groupTypeId: 'gt-core',
+              tagIds: ['gt-core'],
               sets: 1,
               startBlock: null,
               items: [
@@ -216,7 +216,7 @@ describe('storage', () => {
                   kind: 'group',
                   id: 'l3-drop',
                   name: 'ShouldDrop',
-                  groupTypeId: null,
+                  tagIds: [],
                   sets: 1,
                   startBlock: null,
                   items: [
@@ -258,13 +258,114 @@ describe('storage', () => {
     const afterGt = deleteGroupTypeAndNullify('gt-core', [customGt], [], afterBt.routines);
     expect(afterGt.groupTypes).toEqual([]);
     const g1 = afterGt.routines[0].mainItems[0];
-    expect(g1.kind === 'group' && g1.groupTypeId).toBeNull();
+    expect(g1.kind === 'group' && g1.tagIds).toEqual([]);
     expect(loadLibrary()).toEqual([]);
+  });
+
+  it('migrates legacy groupTypeId to tagIds and keeps other tags on tag delete', () => {
+    localStorage.setItem(
+      STORAGE_KEYS_V2.library,
+      JSON.stringify([
+        {
+          kind: 'group',
+          id: 'legacy',
+          name: 'Legacy',
+          groupTypeId: 'gt-warmup',
+          sets: 1,
+          startBlock: null,
+          items: [{ kind: 'block', id: 'a', name: '', typeId: 'builtin:work', durationSeconds: 10, iconName: 'timer' }],
+          endBlock: null,
+          pinnedToQuickAccess: false,
+        },
+        {
+          kind: 'group',
+          id: 'multi',
+          name: 'Multi',
+          tagIds: ['gt-a', 'gt-b', 'gt-a'],
+          isCompound: true,
+          sets: 1,
+          startBlock: null,
+          items: [
+            { kind: 'block', id: 'b', name: 'Emoji', typeId: 'builtin:work', durationSeconds: 10, iconName: 'none', iconEmoji: '🔥' },
+          ],
+          endBlock: null,
+          pinnedToQuickAccess: false,
+        },
+      ]),
+    );
+    const lib = loadLibrary();
+    const legacy = lib[0];
+    const multi = lib[1];
+    expect(legacy.kind === 'group' && legacy.tagIds).toEqual(['gt-warmup']);
+    expect(legacy.kind === 'group' && legacy.isCompound).toBeUndefined();
+    expect(multi.kind === 'group' && multi.tagIds).toEqual(['gt-a', 'gt-b']);
+    expect(multi.kind === 'group' && multi.isCompound).toBe(true);
+    if (multi.kind === 'group') {
+      const block = multi.items[0];
+      expect(block.kind === 'block' && block.iconName).toBe('none');
+      expect(block.kind === 'block' && block.iconEmoji).toBe('🔥');
+    }
+    const after = deleteGroupTypeAndNullify('gt-a', [], lib, []);
+    const m2 = after.library[1];
+    expect(m2.kind === 'group' && m2.tagIds).toEqual(['gt-b']);
+  });
+
+  it('persists routine tagIds (deduped) and strips only deleted tag', () => {
+    const routine: Routine = {
+      id: 'r-tags',
+      name: 'Upper',
+      rounds: 2,
+      tagIds: ['gt-a', 'gt-b', 'gt-a'],
+      startItems: [],
+      mainItems: [
+        {
+          kind: 'block',
+          id: 'b-1',
+          name: 'Work',
+          typeId: 'builtin:work',
+          durationSeconds: 30,
+          iconName: 'timer',
+        },
+      ],
+      endItems: [],
+    };
+    saveRoutines([routine]);
+    const loaded = loadRoutines();
+    expect(loaded[0].tagIds).toEqual(['gt-a', 'gt-b']);
+
+    const after = deleteGroupTypeAndNullify('gt-a', [], [], loaded);
+    expect(after.routines[0].tagIds).toEqual(['gt-b']);
   });
 
   it('defaults skipNestedPrepAndCooldown to true and persists updates', () => {
     expect(loadSettings().skipNestedPrepAndCooldown).toBe(true);
     saveSettings({ ...DEFAULT_SETTINGS, skipNestedPrepAndCooldown: false });
     expect(loadSettings().skipNestedPrepAndCooldown).toBe(false);
+  });
+
+  it('persists lastUsedAt and caps migrated v1 pinned timers at 10', () => {
+    const legacy = Array.from({ length: 12 }, (_, i) => ({
+      kind: 'exercise',
+      id: `v1-${i}`,
+      name: `Timer ${i}`,
+      sets: 2,
+      workSeconds: 30,
+      restSeconds: 10,
+      prepSeconds: 0,
+      coolDownSeconds: 0,
+      pinnedToQuickAccess: true,
+    }));
+    localStorage.setItem(STORAGE_KEYS.timers, JSON.stringify(legacy));
+
+    const migrated = migrateV1ToV2IfNeeded();
+    expect(migrated.library).toHaveLength(12);
+    const pinnedCount = migrated.library.filter(
+      (it) => it.kind === 'group' && it.pinnedToQuickAccess,
+    ).length;
+    expect(pinnedCount).toBe(10);
+
+    const withTs = { ...migrated.library[0], lastUsedAt: 1700000000000 };
+    saveLibrary([withTs]);
+    expect(loadLibrary()[0].lastUsedAt).toBe(1700000000000);
   });
 });

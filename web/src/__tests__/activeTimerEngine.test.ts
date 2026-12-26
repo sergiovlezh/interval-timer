@@ -22,7 +22,7 @@ const sampleExercise: WorkoutGroup = {
   kind: 'group',
   id: 't-1',
   name: 'Burpees',
-  groupTypeId: null,
+  tagIds: [],
   sets: 2,
   startBlock: {
     kind: 'block',
@@ -58,7 +58,7 @@ const sampleCompoundGroup: WorkoutGroup = {
   kind: 'group',
   id: 'cg-1',
   name: 'Warm-up',
-  groupTypeId: 'gt-warmup',
+  tagIds: ['gt-warmup'],
   sets: 1,
   startBlock: null,
   items: [
@@ -66,7 +66,7 @@ const sampleCompoundGroup: WorkoutGroup = {
       kind: 'group',
       id: 'sg-1',
       name: 'Arm circles',
-      groupTypeId: null,
+      tagIds: [],
       sets: 1,
       startBlock: null,
       items: [
@@ -86,7 +86,7 @@ const sampleCompoundGroup: WorkoutGroup = {
       kind: 'group',
       id: 'sg-2',
       name: 'Jumping jacks',
-      groupTypeId: null,
+      tagIds: [],
       sets: 1,
       startBlock: null,
       items: [

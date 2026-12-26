@@ -252,7 +252,7 @@ typography:
 The mobile layout uses a **4-column fluid grid** with `16px` horizontal page margins and `12px`–`16px` vertical rhythm between cards. All spacing steps follow a strict **4px base unit** (`4px`, `8px`, `12px`, `16px`, `20px`, `24px`, `32px`).
 
 - **Ergonomic Touch Targets:** Every interactive stepper (`-` / `+`), transport control, and icon button maintains a minimum `48px × 48px` hit area, with the central active Play/Pause button scaled to `72px × 72px`.
-- **Docking & Safe Zones:** Bottom Navigation Bar sits at the bottom edge with 3 destinations (`Timers`, `Groups`, `Menu`). When a timer is running, the persistent Mini-Player docks cleanly `8px` above the Navigation Bar with `12px` horizontal margins, and Extended FABs float `16px` above the bottom bar or Mini-Player.
+- **Docking & Safe Zones:** Bottom Navigation Bar sits at the bottom edge with 4 destinations (`Timer`, `Saved`, `Routines`, `Menu`). When a timer is running, the persistent Mini-Player docks cleanly `8px` above the Navigation Bar with `12px` horizontal margins, and Extended FABs float `16px` above the bottom bar or Mini-Player.
 
 ```yaml
 spacing:
@@ -331,11 +331,11 @@ Interface copy is **concise, action-oriented, and scannable** mid-workout:
 - **Tone of voice:** Direct, encouraging, and utility-first—never chatty or cluttered.
 - **Capitalisation:** Sentence case for helper subtitles and settings descriptions; Title Case for screen titles, tab labels, card headers, and button actions (`Edit Group`, `Add Exercise`, `Keep Screen On`). Phase badges use uppercase (`WORK`, `REST`, `PREPARATION`, `COOL DOWN`).
 - **Terminology (`spec v2.0`):** Keep concepts consistent across every screen:
-  - **Timer** (Quick Builder 5-field shortcut in the `Timers` tab for simple single-group intervals)
+  - **Timer** (Quick Builder 5-field shortcut in the `Timer` tab for simple single-group intervals)
   - **Routine** (top-level workout with 3 zones: `Start` once, `Main` repeated × Rounds, `End` once)
   - **Group / WorkoutGroup** (repeatable container of Time Blocks and optional Level-2 subgroups, e.g., Exercise, Warm-up, Stretch, Superset)
   - **Time Block** (atomic single-duration block with a `BlockType` and optional name inside a Group)
-  - **Library** (unified catalog in `Menu → Library` holding reusable Blocks, Groups, Group Types, and Block Types)
+  - **Saved / Library** (unified catalog in the `Saved` bottom tab holding reusable Blocks, Groups, Group Types, and Block Types for both execution and management)
   - **Sets** (repetitions of a Group's internal sequence) and **Rounds** (repetitions of a Routine's `Main` zone)
 - **Numbers & Time:** Always format durations as zero-padded `MM:SS` (`01:00`, `00:42`, `28:15`).
 
@@ -350,3 +350,17 @@ Component implementations live as individual HTML sticker sheet files in
 - **Chip** → `@components/chip.html` — `chip-action`, `chip-input`, `chip-with-icon`
 - **Stepper** → `@components/stepper.html` — `stepper-standard`, `stepper-invalid`
 - **Typography** → `@components/typography.html` — `typography-display`, `typography-body`, `typography-label`
+
+## v2.0 Refinements: Saved, Tags & Editors
+
+- **Navigation:** 4-tab bottom bar (Timer / Saved / Routines / Menu). Tags (`Etiquetas`) are managed from **Menu → Tags**; the Saved tab shows items only.
+- **Saved filters:** a filter icon inline with search opens a right-side drawer with three chip groups: item type (Simple block / Group / Compound group), tags, and Quick Access (pinned). A count badge shows active filters.
+- **Item kinds:** every Saved card carries a structural chip (Simple block, Group, Compound group) plus tag chips. On touch devices tapping a card opens its editor; with a fine pointer a pencil button is shown. Pin, duplicate and delete are always visible.
+- **Editors:** Simple block, Group and Compound group all open as full pages (no breadcrumb; subgroups show the parent name as a subtitle). Groups support multiple tags, Preparation above Sets, and drag-and-drop reordering from the left handle (keyboard: Space to grab, arrows to move). Only compound groups offer "Add subgroup".
+- **Simple block icon:** Icons / Emoji / None tabs. The Emoji tab includes a native text input (mobile emoji keyboard / `Win + .` / `Cmd + Ctrl + Space`) plus an expanded quick-pick grid. Duration is a centered card with a full-width `− time +` stepper.
+- **Tags color picker:** circular swatches with a check ring (no text labels), matching Settings.
+- **Routines:** always-visible search with tag filter drawer; cards carry tag chips, a Play button and a large chevron to expand/collapse a zone-by-zone accordion summary; bottom-right actions match Saved (tap-to-edit on touch, pencil on desktop, duplicate and delete). The FAB switches from "New routine" to "Start routine" while an accordion is expanded.
+- **Routine editor:** supports multi-tag chips, an unlocked Rounds stepper (`Main sequence repetitions`), drag-and-drop zone reordering with duplicate/delete actions, and a simplified Add modal with a 4th "Add from Saved" option that opens a full-page 1-tap picker.
+- **Block types:** fixed set of five: Work, Rest, Preparation, Cool Down, General.
+- **Toasts:** dismiss with a swipe or the × button; auto-dismiss pauses while pressed or focused.
+- **Scrollbars:** horizontal chip strips hide the scrollbar on touch and show a thin themed one with a fine pointer.

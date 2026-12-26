@@ -42,6 +42,11 @@ export function resolveBlockType(
   return BUILTIN_BLOCK_TYPES[4];
 }
 
+/** A group is compound when flagged explicitly or when it already nests subgroups. */
+export function isCompoundGroup(group: WorkoutGroup): boolean {
+  return group.isCompound === true || group.items.some((c) => c.kind === 'group');
+}
+
 export function isNamedBlock(block: TimeBlockV2): boolean {
   return block.name.trim().length > 0 || Boolean(block.defaultNameKey);
 }

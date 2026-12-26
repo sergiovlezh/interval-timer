@@ -137,7 +137,7 @@ describe('workoutExpander against spec/test-vectors.v2.json', () => {
           kind: 'group',
           id: 'g1',
           name: 'L1',
-          groupTypeId: null,
+          tagIds: [],
           sets: 99,
           startBlock: null,
           items: [
@@ -180,7 +180,7 @@ describe('workoutExpander against spec/test-vectors.v2.json', () => {
       kind: 'group',
       id: 'q',
       name: '',
-      groupTypeId: null,
+      tagIds: [],
       sets: 1,
       startBlock: {
         kind: 'block',
