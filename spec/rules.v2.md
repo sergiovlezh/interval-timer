@@ -124,11 +124,17 @@ Three-zone workout sequence:
    - `startBlock` is `null`, or (`typeId === "builtin:prep"` and `name.trim() === ""`).
    - `endBlock` is `null`, or (`typeId === "builtin:cooldown"` and `name.trim() === ""`).
 2. **`isQuickAccessCompatible(item: LibraryItem): item is WorkoutGroup`** is `true` iff `item.kind === "group" && item.pinnedToQuickAccess && isQuickBuilderCompatible(item)`.
-3. **Actions on a selected Quick Access chip (`Timers` tab):**
-   - **Save (existing):** patches the `WorkoutGroup` in place, preserving `id`, `groupTypeId`, `pinnedToQuickAccess`, and existing child block IDs.
-   - **Unpin:** sets `pinnedToQuickAccess = false` while keeping the item in `Library`.
-   - **Delete:** permanently removes the item from `Library` after confirmation.
-   - **Compatibility loss on edit in Library:** if saving edits makes a previously pinned group fail `isQuickBuilderCompatible`, `pinnedToQuickAccess` is automatically cleared to `false`.
+3. **Quick Access Selection & Limits (`MAX_QUICK_ACCESS_TIMERS = 10`):**
+   - Root `LibraryItem` entries (`TimeBlock` and `WorkoutGroup`) may store an optional `lastUsedAt` epoch millisecond timestamp updated on create, edit, and start.
+   - The `Timer` tab Quick Access bar displays at most **10** compatible 5-part exercises: pinned items first (sorted by `lastUsedAt` desc), followed by the most-recent unpinned compatible items (sorted by `lastUsedAt` desc) to fill up to 10.
+   - At most **10** items may be pinned (`pinnedToQuickAccess: true`) across the entire app (enforced in both `Timer` and `Saved`).
+   - New timers saved from the `Timer` tab default to `pinnedToQuickAccess: false` (they appear immediately as recent items via `lastUsedAt`).
+4. **Actions on a selected Quick Access chip (`Timer` tab):**
+   - **Save (new):** creates a `WorkoutGroup` with `pinnedToQuickAccess: false` and `lastUsedAt: Date.now()`.
+   - **Save (existing):** patches the `WorkoutGroup` in place, preserving `id`, `groupTypeId`, `pinnedToQuickAccess`, and existing child block IDs, and updates `lastUsedAt`.
+   - **Pin / Unpin:** toggles `pinnedToQuickAccess` (subject to the 10-pin cap) with Undo support.
+   - **Delete:** removes the item from `Saved` immediately with an Undo toast (no blocking confirmation modal).
+   - **Compatibility loss on edit in Saved:** if saving edits makes a previously pinned group fail `isQuickBuilderCompatible`, `pinnedToQuickAccess` is automatically cleared to `false`.
 
 ---
 

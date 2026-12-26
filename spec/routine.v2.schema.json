@@ -110,7 +110,8 @@
         },
         "typeId": { "type": "string", "minLength": 1 },
         "durationSeconds": { "type": "integer", "minimum": 1, "maximum": 3599 },
-        "iconName": { "$ref": "#/$defs/blockIconKey" }
+        "iconName": { "$ref": "#/$defs/blockIconKey" },
+        "lastUsedAt": { "type": "number", "minimum": 0 }
       },
       "additionalProperties": false
     },
@@ -180,7 +181,8 @@
         "endBlock": {
           "oneOf": [{ "type": "null" }, { "$ref": "#/$defs/childTimeBlock" }]
         },
-        "pinnedToQuickAccess": { "type": "boolean" }
+        "pinnedToQuickAccess": { "type": "boolean" },
+        "lastUsedAt": { "type": "number", "minimum": 0 }
       },
       "additionalProperties": false
     },

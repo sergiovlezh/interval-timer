@@ -1,4 +1,4 @@
-import { useEffect, useId, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { BuilderDurationRow, StepperButton } from '../components/BuilderDurationRow.tsx';
 import { DurationPickerDialog } from '../components/DurationPickerDialog.tsx';
 import {
@@ -8,19 +8,24 @@ import {
   DeleteIcon,
   ExpandLessIcon,
   ExpandMoreIcon,
+  PinIcon,
   PlayIcon,
   RemoveIcon,
   UnpinIcon,
 } from '../components/Icons.tsx';
-import { ModalDialog } from '../components/ModalDialog.tsx';
 import { SaveTimerModal } from '../components/SaveTimerModal.tsx';
+import { UndoToast, type ToastState } from '../components/UndoToast.tsx';
 import { useApp } from '../context/AppContext.tsx';
 import { formatDurationSeconds, MAX_DURATION_SECONDS } from '../domain/formatters.ts';
-import { DEFAULT_BUILDER_VALUES, type WorkoutGroup } from '../domain/models.ts';
+import {
+  DEFAULT_BUILDER_VALUES,
+  MAX_QUICK_ACCESS_TIMERS,
+  type WorkoutGroup,
+} from '../domain/models.ts';
 import {
   groupToQuickBuilderValues,
-  isQuickAccessCompatible,
   quickBuilderValuesToGroup,
+  selectQuickAccessTimers,
 } from '../domain/quickBuilderCompat.ts';
 import { computeGroupDurationSeconds } from '../domain/treeUtils.ts';
 import { expandLibraryItem } from '../domain/workoutExpander.ts';
@@ -31,11 +36,15 @@ type DurationField = 'PREP' | 'WORK' | 'REST' | 'COOL_DOWN';
 
 interface TimersScreenProps {
   onNavigateToActiveTimer: () => void;
+  onNavigateToSaved: () => void;
 }
 
 const clamp = (value: number, min: number, max: number) => Math.min(max, Math.max(min, value));
 
-export function TimersScreen({ onNavigateToActiveTimer }: TimersScreenProps) {
+export function TimersScreen({
+  onNavigateToActiveTimer,
+  onNavigateToSaved,
+}: TimersScreenProps) {
   const { t } = useI18n();
   const {
     library,
@@ -46,9 +55,9 @@ export function TimersScreen({ onNavigateToActiveTimer }: TimersScreenProps) {
     saveLibraryItem,
     deleteLibraryItem,
     setLibraryItemPinned,
+    touchLibraryItemUsed,
     sessionController,
   } = useApp();
-  const deleteTitleId = useId();
 
   const [sets, setSets] = useState<number>(DEFAULT_BUILDER_VALUES.sets);
   const [prepSeconds, setPrepSeconds] = useState<number>(DEFAULT_BUILDER_VALUES.prepSeconds);
@@ -60,32 +69,54 @@ export function TimersScreen({ onNavigateToActiveTimer }: TimersScreenProps) {
   const [selectedTimerId, setSelectedTimerId] = useState<string | null>(null);
   const [savedExpanded, setSavedExpanded] = useState(false);
   const [showSaveModal, setShowSaveModal] = useState(false);
-  const [showDeleteModal, setShowDeleteModal] = useState(false);
   const [editingField, setEditingField] = useState<DurationField | null>(null);
-  const [snackbarMessage, setSnackbarMessage] = useState<string | null>(null);
+  const [toast, setToast] = useState<ToastState | null>(null);
+  const toastTimerRef = useRef<number | null>(null);
 
-  const quickAccessTimers = useMemo(
-    () => library.filter(isQuickAccessCompatible),
+  const showToast = useCallback((next: ToastState) => {
+    setToast(next);
+    if (toastTimerRef.current !== null) {
+      window.clearTimeout(toastTimerRef.current);
+    }
+    toastTimerRef.current = window.setTimeout(() => {
+      setToast(null);
+      toastTimerRef.current = null;
+    }, 5000);
+  }, []);
+
+  const dismissToast = useCallback(() => {
+    if (toastTimerRef.current !== null) {
+      window.clearTimeout(toastTimerRef.current);
+      toastTimerRef.current = null;
+    }
+    setToast(null);
+  }, []);
+
+  useEffect(() => {
+    return () => {
+      if (toastTimerRef.current !== null) {
+        window.clearTimeout(toastTimerRef.current);
+      }
+    };
+  }, []);
+
+  const quickAccess = useMemo(
+    () => selectQuickAccessTimers(library, MAX_QUICK_ACCESS_TIMERS),
     [library],
   );
+  const quickAccessTimers = quickAccess.visible;
 
   const selectedTimer = useMemo(
     () => quickAccessTimers.find((item) => item.id === selectedTimerId) ?? null,
     [quickAccessTimers, selectedTimerId],
   );
 
-  // Clear stale selection if the pinned item was unpinned or edited to compound in Library.
+  // Clear stale selection if the item was deleted, pushed out, or edited to compound in Saved.
   useEffect(() => {
     if (selectedTimerId && !selectedTimer) {
       setSelectedTimerId(null);
     }
   }, [selectedTimerId, selectedTimer]);
-
-  useEffect(() => {
-    if (!snackbarMessage) return;
-    const timer = setTimeout(() => setSnackbarMessage(null), 2600);
-    return () => clearTimeout(timer);
-  }, [snackbarMessage]);
 
   const defaultExerciseTypeId = useMemo(
     () => (groupTypes.some((gt) => gt.id === 'gt-exercise') ? 'gt-exercise' : null),
@@ -139,6 +170,7 @@ export function TimersScreen({ onNavigateToActiveTimer }: TimersScreenProps) {
 
   const handleSaveClick = () => {
     if (selectedTimer) {
+      const previous = structuredClone(selectedTimer);
       const updated = quickBuilderValuesToGroup(
         { sets, prepSeconds, workSeconds, restSeconds, coolDownSeconds },
         selectedTimer.name,
@@ -147,7 +179,19 @@ export function TimersScreen({ onNavigateToActiveTimer }: TimersScreenProps) {
         defaultExerciseTypeId,
       );
       saveLibraryItem(updated);
-      setSnackbarMessage(t('timer_updated_snackbar', selectedTimer.name));
+      showToast({
+        message: t('timer_updated_snackbar', selectedTimer.name),
+        onUndo: () => {
+          saveLibraryItem(previous);
+          const vals = groupToQuickBuilderValues(previous);
+          setSets(vals.sets);
+          setPrepSeconds(vals.prepSeconds);
+          setWorkSeconds(vals.workSeconds);
+          setRestSeconds(vals.restSeconds);
+          setCoolDownSeconds(vals.coolDownSeconds);
+          setSelectedTimerId(previous.id);
+        },
+      });
     } else {
       setShowSaveModal(true);
     }
@@ -164,25 +208,61 @@ export function TimersScreen({ onNavigateToActiveTimer }: TimersScreenProps) {
     saveLibraryItem(newGroup);
     setSelectedTimerId(newGroup.id);
     setShowSaveModal(false);
+    showToast({
+      message: t('timer_created_snackbar', newGroup.name),
+      onUndo: () => {
+        deleteLibraryItem(newGroup.id);
+        setSelectedTimerId((cur) => (cur === newGroup.id ? null : cur));
+      },
+    });
   };
 
-  const handleUnpin = () => {
+  const handleTogglePin = () => {
     if (!selectedTimer) return;
+    const id = selectedTimer.id;
     const name = selectedTimer.name;
-    setLibraryItemPinned(selectedTimer.id, false);
-    setSelectedTimerId(null);
-    setSnackbarMessage(t('timer_unpinned_snackbar', name));
+    const nextPinned = !selectedTimer.pinnedToQuickAccess;
+    const res = setLibraryItemPinned(id, nextPinned);
+    if (!res.ok) {
+      if (res.reason === 'limit') {
+        showToast({ message: t('timer_pin_limit_snackbar', MAX_QUICK_ACCESS_TIMERS) });
+      }
+      return;
+    }
+    showToast({
+      message: nextPinned
+        ? t('timer_pinned_snackbar', name)
+        : t('timer_unpinned_snackbar', name),
+      onUndo: () => {
+        setLibraryItemPinned(id, !nextPinned);
+      },
+    });
   };
 
-  const handleConfirmDelete = () => {
-    if (selectedTimer) {
-      deleteLibraryItem(selectedTimer.id);
-      setSelectedTimerId(null);
-    }
-    setShowDeleteModal(false);
+  const handleDelete = () => {
+    if (!selectedTimer) return;
+    const deleted = structuredClone(selectedTimer);
+    deleteLibraryItem(deleted.id);
+    setSelectedTimerId(null);
+    showToast({
+      message: t('timer_deleted_snackbar', deleted.name),
+      onUndo: () => {
+        saveLibraryItem(deleted);
+        const vals = groupToQuickBuilderValues(deleted);
+        setSets(vals.sets);
+        setPrepSeconds(vals.prepSeconds);
+        setWorkSeconds(vals.workSeconds);
+        setRestSeconds(vals.restSeconds);
+        setCoolDownSeconds(vals.coolDownSeconds);
+        setSelectedTimerId(deleted.id);
+      },
+    });
   };
 
   const handleStart = () => {
+    if (selectedTimer) {
+      touchLibraryItemUsed(selectedTimer.id);
+    }
     const group = quickBuilderValuesToGroup(
       { sets, prepSeconds, workSeconds, restSeconds, coolDownSeconds },
       selectedTimer?.name.trim() ?? '',
@@ -298,6 +378,9 @@ export function TimersScreen({ onNavigateToActiveTimer }: TimersScreenProps) {
                         : 'border-outline-variant bg-surface-container-low text-on-surface hover:bg-surface-container'
                     }`}
                   >
+                    {timer.pinnedToQuickAccess ? (
+                      <PinIcon className="h-3.5 w-3.5 shrink-0 opacity-75" />
+                    ) : null}
                     <span className="max-w-[180px] truncate">{timer.name}</span>
                     {selected ? (
                       <CloseIcon
@@ -308,7 +391,34 @@ export function TimersScreen({ onNavigateToActiveTimer }: TimersScreenProps) {
                   </button>
                 );
               })}
+              {quickAccess.hasMore ? (
+                <button
+                  type="button"
+                  aria-label={t('quick_access_more_cd')}
+                  onClick={onNavigateToSaved}
+                  className="flex min-h-10 shrink-0 items-center justify-center rounded-full border border-dashed border-outline-variant bg-surface-container-low px-4 text-sm font-semibold text-on-surface-variant hover:bg-surface-container hover:text-on-surface"
+                >
+                  …
+                </button>
+              ) : null}
             </div>
+
+            {savedExpanded ? (
+              <p className="text-xs text-on-surface-variant">
+                {quickAccess.hasMore
+                  ? t(
+                      'quick_access_caption_more',
+                      quickAccess.visible.length,
+                      quickAccess.totalCompatible,
+                      MAX_QUICK_ACCESS_TIMERS,
+                    )
+                  : t(
+                      'quick_access_caption_all',
+                      quickAccess.visible.length,
+                      MAX_QUICK_ACCESS_TIMERS,
+                    )}
+              </p>
+            ) : null}
           </section>
         ) : null}
 
@@ -329,16 +439,34 @@ export function TimersScreen({ onNavigateToActiveTimer }: TimersScreenProps) {
                 <>
                   <button
                     type="button"
-                    aria-label={t('unpin_timer_cd')}
-                    onClick={handleUnpin}
-                    className="flex h-10 w-10 items-center justify-center rounded-full text-on-surface-variant hover:bg-surface-container"
+                    aria-label={
+                      selectedTimer.pinnedToQuickAccess
+                        ? t('unpin_timer_cd')
+                        : t('pin_timer_cd')
+                    }
+                    title={
+                      !selectedTimer.pinnedToQuickAccess &&
+                      quickAccess.pinnedCount >= MAX_QUICK_ACCESS_TIMERS
+                        ? t('library_pin_limit_hint', MAX_QUICK_ACCESS_TIMERS)
+                        : undefined
+                    }
+                    onClick={handleTogglePin}
+                    className={`flex h-10 w-10 items-center justify-center rounded-full hover:bg-surface-container ${
+                      selectedTimer.pinnedToQuickAccess
+                        ? 'text-primary'
+                        : 'text-on-surface-variant'
+                    }`}
                   >
-                    <UnpinIcon className="h-5 w-5" />
+                    {selectedTimer.pinnedToQuickAccess ? (
+                      <UnpinIcon className="h-5 w-5" />
+                    ) : (
+                      <PinIcon className="h-5 w-5" />
+                    )}
                   </button>
                   <button
                     type="button"
                     aria-label={t('delete_timer_cd')}
-                    onClick={() => setShowDeleteModal(true)}
+                    onClick={handleDelete}
                     className="flex h-10 w-10 items-center justify-center rounded-full text-error hover:bg-error/10"
                   >
                     <DeleteIcon className="h-5 w-5" />
@@ -485,16 +613,12 @@ export function TimersScreen({ onNavigateToActiveTimer }: TimersScreenProps) {
         </section>
       </div>
 
-      {/* Snackbar */}
-      {snackbarMessage ? (
-        <div
-          role="status"
-          aria-live="polite"
-          className="fixed bottom-40 left-1/2 z-30 -translate-x-1/2 rounded-full bg-inverse-surface px-5 py-2.5 text-sm font-medium text-inverse-on-surface"
-        >
-          {snackbarMessage}
-        </div>
-      ) : null}
+      {/* Undo Toast */}
+      <UndoToast
+        toast={toast}
+        onDismiss={dismissToast}
+        bottomClass="bottom-[calc(9.5rem+env(safe-area-inset-bottom,0px))]"
+      />
 
       {/* Floating Start Extended FAB */}
       <div className="pointer-events-none fixed inset-x-0 bottom-[calc(5.25rem+env(safe-area-inset-bottom,0px))] z-20 mx-auto flex max-w-[520px] justify-center px-4">
@@ -520,40 +644,6 @@ export function TimersScreen({ onNavigateToActiveTimer }: TimersScreenProps) {
         onDismiss={() => setShowSaveModal(false)}
         onSave={handleSaveNew}
       />
-
-      <ModalDialog
-        open={showDeleteModal && selectedTimer !== null}
-        onClose={() => setShowDeleteModal(false)}
-        ariaLabelledBy={deleteTitleId}
-      >
-        <div className="flex flex-col gap-4 p-6">
-          <div className="flex flex-col gap-1.5">
-            <h1 id={deleteTitleId} className="text-xl font-semibold text-on-surface">
-              {t('delete_timer_title')}
-            </h1>
-            <p className="text-sm text-on-surface-variant">
-              {t('delete_timer_message', selectedTimer?.name ?? '')}
-            </p>
-          </div>
-          <div className="flex items-center justify-end gap-2">
-            <button
-              type="button"
-              autoFocus
-              onClick={() => setShowDeleteModal(false)}
-              className="min-h-12 rounded-full px-5 text-sm font-semibold text-primary hover:bg-primary/10"
-            >
-              {t('action_cancel')}
-            </button>
-            <button
-              type="button"
-              onClick={handleConfirmDelete}
-              className="min-h-12 rounded-full bg-error px-6 text-sm font-semibold text-on-error"
-            >
-              {t('action_delete')}
-            </button>
-          </div>
-        </div>
-      </ModalDialog>
 
       {pickerConfig ? (
         <DurationPickerDialog

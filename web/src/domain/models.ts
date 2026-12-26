@@ -96,6 +96,7 @@ export interface TimeBlock {
   typeId: string;
   durationSeconds: number;
   iconName: TimeBlockIconKey;
+  lastUsedAt?: number;
 }
 
 export type TimeBlockV2 = TimeBlock;
@@ -112,6 +113,7 @@ export interface WorkoutGroup {
   items: GroupChildItem[];
   endBlock: TimeBlock | null;
   pinnedToQuickAccess: boolean;
+  lastUsedAt?: number;
 }
 
 export type RoutineEntry = TimeBlock | WorkoutGroup;
@@ -219,6 +221,8 @@ export interface ExpandedWorkout {
 export type ExpandedWorkoutV2 = ExpandedWorkout;
 
 export const MAX_EXPANDED_STEPS = 5_000;
+
+export const MAX_QUICK_ACCESS_TIMERS = 10;
 
 export type CenterTapAction = 'PAUSE_RESUME' | 'NEXT_INTERVAL' | 'RESTART_INTERVAL' | 'NONE';
 

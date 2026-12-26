@@ -1,4 +1,9 @@
-import type { LibraryItem, TimeBlockV2, WorkoutGroup } from './models.ts';
+import {
+  MAX_QUICK_ACCESS_TIMERS,
+  type LibraryItem,
+  type TimeBlockV2,
+  type WorkoutGroup,
+} from './models.ts';
 
 export interface QuickBuilderValues {
   sets: number;
@@ -51,6 +56,62 @@ export function isQuickAccessCompatible(item: LibraryItem): item is WorkoutGroup
   return item.kind === 'group' && item.pinnedToQuickAccess && isQuickBuilderCompatible(item);
 }
 
+/** Counts compatible root groups currently pinned to Quick Access. */
+export function countPinnedQuickAccess(library: readonly LibraryItem[]): number {
+  let count = 0;
+  for (const item of library) {
+    if (item.kind === 'group' && item.pinnedToQuickAccess && isQuickBuilderCompatible(item)) {
+      count += 1;
+    }
+  }
+  return count;
+}
+
+export interface QuickAccessSelection {
+  visible: WorkoutGroup[];
+  totalCompatible: number;
+  pinnedCount: number;
+  hasMore: boolean;
+}
+
+/**
+ * Selects up to `limit` compatible 5-part exercises for the Timer tab Quick Access bar:
+ * pinned items first (by lastUsedAt desc), then most-recent unpinned compatible items
+ * (by lastUsedAt desc) to fill up to `limit`.
+ */
+export function selectQuickAccessTimers(
+  library: readonly LibraryItem[],
+  limit = MAX_QUICK_ACCESS_TIMERS,
+): QuickAccessSelection {
+  const indexed: Array<{ item: WorkoutGroup; index: number }> = [];
+  for (let i = 0; i < library.length; i += 1) {
+    const item = library[i];
+    if (item.kind === 'group' && isQuickBuilderCompatible(item)) {
+      indexed.push({ item, index: i });
+    }
+  }
+
+  const byRecent = (
+    a: { item: WorkoutGroup; index: number },
+    b: { item: WorkoutGroup; index: number },
+  ) => (b.item.lastUsedAt ?? 0) - (a.item.lastUsedAt ?? 0) || b.index - a.index;
+
+  const pinned = indexed.filter((e) => e.item.pinnedToQuickAccess).sort(byRecent);
+  const recent = indexed.filter((e) => !e.item.pinnedToQuickAccess).sort(byRecent);
+
+  const takePinned = pinned.slice(0, limit).map((e) => e.item);
+  const remaining = Math.max(0, limit - takePinned.length);
+  const takeRecent = recent.slice(0, remaining).map((e) => e.item);
+  const visible = [...takePinned, ...takeRecent];
+
+  return {
+    visible,
+    totalCompatible: indexed.length,
+    pinnedCount: pinned.length,
+    hasMore: indexed.length > visible.length,
+  };
+}
+
 /** Extracts 5-field Quick Builder values from a compatible WorkoutGroup. */
 export function groupToQuickBuilderValues(group: WorkoutGroup): QuickBuilderValues {
   const workBlock = group.items.find(
@@ -79,6 +140,7 @@ export function quickBuilderValuesToGroup(
   genId: () => string,
   existing?: WorkoutGroup | null,
   defaultGroupTypeId: string | null = 'gt-exercise',
+  now: number = Date.now(),
 ): WorkoutGroup {
   const existingWork = existing?.items.find(
     (c): c is TimeBlockV2 => c.kind === 'block' && c.typeId === 'builtin:work',
@@ -145,6 +207,7 @@ export function quickBuilderValuesToGroup(
     startBlock,
     items,
     endBlock,
-    pinnedToQuickAccess: existing ? existing.pinnedToQuickAccess : true,
+    pinnedToQuickAccess: existing ? existing.pinnedToQuickAccess : false,
+    lastUsedAt: now,
   };
 }

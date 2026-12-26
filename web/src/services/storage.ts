@@ -3,6 +3,7 @@ import {
   DEFAULT_BLOCK_ICON,
   DEFAULT_GROUP_TYPES,
   DEFAULT_SETTINGS,
+  MAX_QUICK_ACCESS_TIMERS,
   VALID_BLOCK_ICONS,
   VALID_SEMANTIC_COLORS,
   type AccentPalette,
@@ -396,9 +397,15 @@ function sanitizeTimeBlock(raw: unknown, requireName: boolean): TimeBlock | null
   const iconCandidate = obj.iconName as TimeBlockIconKey;
   const iconName = VALID_BLOCK_ICONS.includes(iconCandidate) ? iconCandidate : DEFAULT_BLOCK_ICON;
 
-  return defaultNameKey
+  const lastUsedAt =
+    typeof obj.lastUsedAt === 'number' && Number.isFinite(obj.lastUsedAt) && obj.lastUsedAt >= 0
+      ? obj.lastUsedAt
+      : undefined;
+
+  const base: TimeBlock = defaultNameKey
     ? { kind: 'block', id: obj.id, name, defaultNameKey, typeId, durationSeconds, iconName }
     : { kind: 'block', id: obj.id, name, typeId, durationSeconds, iconName };
+  return lastUsedAt !== undefined ? { ...base, lastUsedAt } : base;
 }
 
 function sanitizeWorkoutGroup(raw: unknown, depth: 1 | 2): WorkoutGroup | null {
@@ -433,7 +440,12 @@ function sanitizeWorkoutGroup(raw: unknown, depth: 1 | 2): WorkoutGroup | null {
   const startBlock = obj.startBlock ? sanitizeTimeBlock(obj.startBlock, false) : null;
   const endBlock = obj.endBlock ? sanitizeTimeBlock(obj.endBlock, false) : null;
 
-  return {
+  const lastUsedAt =
+    typeof obj.lastUsedAt === 'number' && Number.isFinite(obj.lastUsedAt) && obj.lastUsedAt >= 0
+      ? obj.lastUsedAt
+      : undefined;
+
+  const group: WorkoutGroup = {
     kind: 'group',
     id: obj.id,
     name,
@@ -444,6 +456,7 @@ function sanitizeWorkoutGroup(raw: unknown, depth: 1 | 2): WorkoutGroup | null {
     endBlock,
     pinnedToQuickAccess: depth === 1 && obj.pinnedToQuickAccess === true,
   };
+  return lastUsedAt !== undefined ? { ...group, lastUsedAt } : group;
 }
 
 function sanitizeRoutineEntry(raw: unknown): RoutineEntry | null {
@@ -647,7 +660,7 @@ export function migrateV1ToV2IfNeeded(): V2StorageBootstrapResult {
 
   const groupTypes: GroupTypeDefinition[] = DEFAULT_GROUP_TYPES.map((gt) => ({ ...gt }));
   const library: LibraryItem[] = hadV1Data
-    ? v1Timers.map((t) => convertV1ExerciseToGroup(t, true))
+    ? v1Timers.map((t, idx) => convertV1ExerciseToGroup(t, idx < MAX_QUICK_ACCESS_TIMERS))
     : buildCleanInstallLibrarySeeds();
 
   const routines: Routine[] = v1Groups.map((group) => {

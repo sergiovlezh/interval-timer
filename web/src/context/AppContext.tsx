@@ -12,13 +12,17 @@ import {
 import type { ActiveTimerState } from '../domain/activeTimerEngine.ts';
 import {
   BUILTIN_BLOCK_TYPES,
+  MAX_QUICK_ACCESS_TIMERS,
   type BlockTypeDefinition,
   type GroupTypeDefinition,
   type LibraryItem,
   type Routine,
   type TimerSettings,
 } from '../domain/models.ts';
-import { isQuickBuilderCompatible } from '../domain/quickBuilderCompat.ts';
+import {
+  countPinnedQuickAccess,
+  isQuickBuilderCompatible,
+} from '../domain/quickBuilderCompat.ts';
 import { TimerFeedbackManager } from '../services/feedbackManager.ts';
 import { usePwaInstall, type PwaInstallState } from '../services/pwa.ts';
 import { TimerSessionController } from '../services/sessionController.ts';
@@ -35,6 +39,18 @@ import {
   saveSettings,
 } from '../services/storage.ts';
 
+export interface CatalogSnapshot {
+  library: LibraryItem[];
+  routines: Routine[];
+  groupTypes: GroupTypeDefinition[];
+  customBlockTypes: BlockTypeDefinition[];
+}
+
+export interface PinUpdateResult {
+  ok: boolean;
+  reason?: 'limit' | 'incompatible';
+}
+
 interface AppContextValue {
   library: LibraryItem[];
   routines: Routine[];
@@ -49,7 +65,9 @@ interface AppContextValue {
   pwaInstall: PwaInstallState;
   saveLibraryItem: (item: LibraryItem) => { unpinnedForCompat: boolean };
   deleteLibraryItem: (itemId: string) => void;
-  setLibraryItemPinned: (itemId: string, pinned: boolean) => void;
+  setLibraryItemPinned: (itemId: string, pinned: boolean) => PinUpdateResult;
+  touchLibraryItemUsed: (itemId: string) => void;
+  restoreCatalogSnapshot: (snapshot: CatalogSnapshot) => void;
   saveRoutine: (routine: Routine) => void;
   deleteRoutine: (routineId: string) => void;
   saveCustomBlockType: (blockType: BlockTypeDefinition) => void;
@@ -138,14 +156,24 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
   const saveLibraryItem = useCallback((item: LibraryItem): { unpinnedForCompat: boolean } => {
     let unpinnedForCompat = false;
-    let normalized = item;
+    let normalized: LibraryItem =
+      item.lastUsedAt !== undefined ? item : { ...item, lastUsedAt: Date.now() };
     if (
-      item.kind === 'group' &&
-      item.pinnedToQuickAccess &&
-      !isQuickBuilderCompatible(item)
+      normalized.kind === 'group' &&
+      normalized.pinnedToQuickAccess &&
+      !isQuickBuilderCompatible(normalized)
     ) {
-      normalized = { ...item, pinnedToQuickAccess: false };
+      normalized = { ...normalized, pinnedToQuickAccess: false };
       unpinnedForCompat = true;
+    }
+
+    if (
+      normalized.kind === 'group' &&
+      normalized.pinnedToQuickAccess &&
+      countPinnedQuickAccess(libraryRef.current.filter((x) => x.id !== normalized.id)) >=
+        MAX_QUICK_ACCESS_TIMERS
+    ) {
+      normalized = { ...normalized, pinnedToQuickAccess: false };
     }
 
     setLibrary((prev) => {
@@ -166,16 +194,59 @@ export function AppProvider({ children }: { children: ReactNode }) {
     });
   }, []);
 
-  const setLibraryItemPinned = useCallback((itemId: string, pinned: boolean) => {
-    setLibrary((prev) => {
-      const next = prev.map((item) => {
-        if (item.id !== itemId || item.kind !== 'group') return item;
-        if (pinned && !isQuickBuilderCompatible(item)) return item;
-        return { ...item, pinnedToQuickAccess: pinned };
+  const setLibraryItemPinned = useCallback(
+    (itemId: string, pinned: boolean): PinUpdateResult => {
+      const target = libraryRef.current.find((item) => item.id === itemId);
+      if (!target || target.kind !== 'group') return { ok: false, reason: 'incompatible' };
+      if (pinned) {
+        if (!isQuickBuilderCompatible(target)) {
+          return { ok: false, reason: 'incompatible' };
+        }
+        const otherPinned = countPinnedQuickAccess(
+          libraryRef.current.filter((item) => item.id !== itemId),
+        );
+        if (otherPinned >= MAX_QUICK_ACCESS_TIMERS) {
+          return { ok: false, reason: 'limit' };
+        }
+      }
+
+      setLibrary((prev) => {
+        const next = prev.map((item) => {
+          if (item.id !== itemId || item.kind !== 'group') return item;
+          if (pinned && !isQuickBuilderCompatible(item)) return item;
+          return { ...item, pinnedToQuickAccess: pinned };
+        });
+        if (!saveLibrary(next)) setStorageWarning(true);
+        return next;
       });
+      return { ok: true };
+    },
+    [],
+  );
+
+  const touchLibraryItemUsed = useCallback((itemId: string) => {
+    const now = Date.now();
+    setLibrary((prev) => {
+      if (!prev.some((item) => item.id === itemId)) return prev;
+      const next = prev.map((item) =>
+        item.id === itemId ? { ...item, lastUsedAt: now } : item,
+      );
       if (!saveLibrary(next)) setStorageWarning(true);
       return next;
     });
+  }, []);
+
+  const restoreCatalogSnapshot = useCallback((snapshot: CatalogSnapshot) => {
+    setLibrary(snapshot.library);
+    setRoutines(snapshot.routines);
+    setGroupTypes(snapshot.groupTypes);
+    setCustomBlockTypes(snapshot.customBlockTypes);
+    const ok =
+      saveLibrary(snapshot.library) &&
+      saveRoutines(snapshot.routines) &&
+      saveGroupTypes(snapshot.groupTypes) &&
+      saveCustomBlockTypes(snapshot.customBlockTypes);
+    if (!ok) setStorageWarning(true);
   }, []);
 
   const saveRoutine = useCallback((routine: Routine) => {
@@ -278,6 +349,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
       saveLibraryItem,
       deleteLibraryItem,
       setLibraryItemPinned,
+      touchLibraryItemUsed,
+      restoreCatalogSnapshot,
       saveRoutine,
       deleteRoutine,
       saveCustomBlockType,
@@ -302,6 +375,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
       saveLibraryItem,
       deleteLibraryItem,
       setLibraryItemPinned,
+      touchLibraryItemUsed,
+      restoreCatalogSnapshot,
       saveRoutine,
       deleteRoutine,
       saveCustomBlockType,

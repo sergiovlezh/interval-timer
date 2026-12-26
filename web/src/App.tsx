@@ -102,7 +102,12 @@ function AppShell() {
   const renderScreen = () => {
     switch (current.name) {
       case 'timers':
-        return <TimersScreen onNavigateToActiveTimer={() => pushRoute({ name: 'active' })} />;
+        return (
+          <TimersScreen
+            onNavigateToActiveTimer={() => pushRoute({ name: 'active' })}
+            onNavigateToSaved={() => switchTab('saved')}
+          />
+        );
       case 'groups':
         return (
           <GroupsScreen

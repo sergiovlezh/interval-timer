@@ -1,4 +1,4 @@
-import { useId, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   AddIcon,
   CloseIcon,
@@ -10,7 +10,7 @@ import {
   SearchIcon,
   TimeBlockIcon,
 } from '../components/Icons.tsx';
-import { ModalDialog } from '../components/ModalDialog.tsx';
+import { UndoToast, type ToastState } from '../components/UndoToast.tsx';
 import { useApp } from '../context/AppContext.tsx';
 import { getSemanticColorVars } from '../domain/colorTokens.ts';
 import { formatDurationSeconds } from '../domain/formatters.ts';
@@ -56,12 +56,38 @@ export function GroupsScreen({
     deleteRoutine,
     sessionController,
   } = useApp();
-  const deleteTitleId = useId();
-
   const [searchOpen, setSearchOpen] = useState(false);
   const [query, setQuery] = useState('');
   const [menuRoutineId, setMenuRoutineId] = useState<string | null>(null);
-  const [pendingDelete, setPendingDelete] = useState<Routine | null>(null);
+  const [toast, setToast] = useState<ToastState | null>(null);
+  const toastTimerRef = useRef<number | null>(null);
+
+  const showToast = useCallback((next: ToastState) => {
+    setToast(next);
+    if (toastTimerRef.current !== null) {
+      window.clearTimeout(toastTimerRef.current);
+    }
+    toastTimerRef.current = window.setTimeout(() => {
+      setToast(null);
+      toastTimerRef.current = null;
+    }, 5000);
+  }, []);
+
+  const dismissToast = useCallback(() => {
+    if (toastTimerRef.current !== null) {
+      window.clearTimeout(toastTimerRef.current);
+      toastTimerRef.current = null;
+    }
+    setToast(null);
+  }, []);
+
+  useEffect(() => {
+    return () => {
+      if (toastTimerRef.current !== null) {
+        window.clearTimeout(toastTimerRef.current);
+      }
+    };
+  }, []);
 
   const evalOpts = useMemo(
     () => ({
@@ -102,11 +128,13 @@ export function GroupsScreen({
     });
   };
 
-  const handleConfirmDelete = () => {
-    if (pendingDelete) {
-      deleteRoutine(pendingDelete.id);
-    }
-    setPendingDelete(null);
+  const handleDeleteRoutine = (routine: Routine) => {
+    const deleted = structuredClone(routine);
+    deleteRoutine(deleted.id);
+    showToast({
+      message: t('routine_deleted_snackbar', deleted.name),
+      onUndo: () => saveRoutine(deleted),
+    });
   };
 
   return (
@@ -252,7 +280,7 @@ export function GroupsScreen({
                         type="button"
                         onClick={() => {
                           setMenuRoutineId(null);
-                          setPendingDelete(routine);
+                          handleDeleteRoutine(routine);
                         }}
                         className="flex min-h-11 items-center gap-3 px-4 text-left text-sm text-error hover:bg-error/10"
                       >
@@ -337,40 +365,8 @@ export function GroupsScreen({
         </button>
       </div>
 
-      {/* Delete Confirm Modal */}
-      <ModalDialog
-        open={pendingDelete !== null}
-        onClose={() => setPendingDelete(null)}
-        ariaLabelledBy={deleteTitleId}
-      >
-        <div className="flex flex-col gap-4 p-6">
-          <div className="flex flex-col gap-1.5">
-            <h1 id={deleteTitleId} className="text-xl font-semibold text-on-surface">
-              {t('groups_delete_title')}
-            </h1>
-            <p className="text-sm text-on-surface-variant">
-              {t('groups_delete_message', pendingDelete?.name ?? '')}
-            </p>
-          </div>
-          <div className="flex items-center justify-end gap-2">
-            <button
-              type="button"
-              autoFocus
-              onClick={() => setPendingDelete(null)}
-              className="min-h-12 rounded-full px-5 text-sm font-semibold text-primary hover:bg-primary/10"
-            >
-              {t('action_cancel')}
-            </button>
-            <button
-              type="button"
-              onClick={handleConfirmDelete}
-              className="min-h-12 rounded-full bg-error px-6 text-sm font-semibold text-on-error"
-            >
-              {t('action_delete')}
-            </button>
-          </div>
-        </div>
-      </ModalDialog>
+      {/* Undo Toast */}
+      <UndoToast toast={toast} onDismiss={dismissToast} />
     </div>
   );
 }

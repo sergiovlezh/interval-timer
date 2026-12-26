@@ -23,11 +23,13 @@ import {
   UnpinIcon,
 } from '../components/Icons.tsx';
 import { ModalDialog } from '../components/ModalDialog.tsx';
+import { UndoToast, type ToastState } from '../components/UndoToast.tsx';
 import { useApp } from '../context/AppContext.tsx';
 import { getSemanticColorVars } from '../domain/colorTokens.ts';
 import { formatDurationSeconds } from '../domain/formatters.ts';
 import {
   MAX_EXPANDED_STEPS,
+  MAX_QUICK_ACCESS_TIMERS,
   VALID_SEMANTIC_COLORS,
   type BlockRole,
   type BlockTypeDefinition,
@@ -38,7 +40,10 @@ import {
   type TimeBlock,
   type WorkoutGroup,
 } from '../domain/models.ts';
-import { isQuickBuilderCompatible } from '../domain/quickBuilderCompat.ts';
+import {
+  countPinnedQuickAccess,
+  isQuickBuilderCompatible,
+} from '../domain/quickBuilderCompat.ts';
 import {
   cloneTreeWithFreshIds,
   computeLibraryItemDurationSeconds,
@@ -107,7 +112,9 @@ export function LibraryScreen({
   const { t } = useI18n();
   const {
     library,
+    routines,
     groupTypes,
+    customBlockTypes,
     blockTypes,
     storageWarning,
     settings,
@@ -115,6 +122,8 @@ export function LibraryScreen({
     saveLibraryItem,
     deleteLibraryItem,
     setLibraryItemPinned,
+    touchLibraryItemUsed,
+    restoreCatalogSnapshot,
     saveGroupType,
     deleteGroupType,
     saveCustomBlockType,
@@ -126,28 +135,38 @@ export function LibraryScreen({
   const [searchQuery, setSearchQuery] = useState('');
   const [filter, setFilter] = useState<ItemsFilter>('ALL');
 
-  // Transient feedback banner
-  const [snackbar, setSnackbar] = useState<string | null>(null);
-  const snackbarTimerRef = useRef<number | null>(null);
+  // Transient feedback toast with optional Undo action
+  const [toast, setToast] = useState<ToastState | null>(null);
+  const toastTimerRef = useRef<number | null>(null);
 
-  const showSnackbar = useCallback((message: string) => {
-    setSnackbar(message);
-    if (snackbarTimerRef.current !== null) {
-      window.clearTimeout(snackbarTimerRef.current);
+  const showToast = useCallback((next: ToastState) => {
+    setToast(next);
+    if (toastTimerRef.current !== null) {
+      window.clearTimeout(toastTimerRef.current);
     }
-    snackbarTimerRef.current = window.setTimeout(() => {
-      setSnackbar(null);
-      snackbarTimerRef.current = null;
-    }, 3200);
+    toastTimerRef.current = window.setTimeout(() => {
+      setToast(null);
+      toastTimerRef.current = null;
+    }, 5000);
+  }, []);
+
+  const dismissToast = useCallback(() => {
+    if (toastTimerRef.current !== null) {
+      window.clearTimeout(toastTimerRef.current);
+      toastTimerRef.current = null;
+    }
+    setToast(null);
   }, []);
 
   useEffect(() => {
     return () => {
-      if (snackbarTimerRef.current !== null) {
-        window.clearTimeout(snackbarTimerRef.current);
+      if (toastTimerRef.current !== null) {
+        window.clearTimeout(toastTimerRef.current);
       }
     };
   }, []);
+
+  const pinnedCount = useMemo(() => countPinnedQuickAccess(library), [library]);
 
   // Group drill-down editor state (Level 1 / Level 2)
   const [editingGroup, setEditingGroup] = useState<WorkoutGroup | null>(null);
@@ -163,28 +182,16 @@ export function LibraryScreen({
   // New item template picker modal
   const [showNewPicker, setShowNewPicker] = useState(false);
 
-  // Delete item confirmation
-  const [pendingDeleteItem, setPendingDeleteItem] = useState<LibraryItem | null>(null);
-
-  // Group Type CRUD modals
+  // Group Type CRUD modal
   const [editingGroupType, setEditingGroupType] = useState<GroupTypeDefinition | null>(null);
   const [groupTypeModalOpen, setGroupTypeModalOpen] = useState(false);
-  const [pendingDeleteGroupType, setPendingDeleteGroupType] = useState<GroupTypeDefinition | null>(
-    null,
-  );
 
-  // Block Type CRUD modals
+  // Block Type CRUD modal
   const [editingBlockType, setEditingBlockType] = useState<BlockTypeDefinition | null>(null);
   const [blockTypeModalOpen, setBlockTypeModalOpen] = useState(false);
-  const [pendingDeleteBlockType, setPendingDeleteBlockType] = useState<BlockTypeDefinition | null>(
-    null,
-  );
 
   // Modal label IDs
   const newPickerTitleId = useId();
-  const deleteItemTitleId = useId();
-  const deleteGtTitleId = useId();
-  const deleteBtTitleId = useId();
   const gtModalTitleId = useId();
   const gtNameInputId = useId();
   const btModalTitleId = useId();
@@ -257,11 +264,77 @@ export function LibraryScreen({
   const handlePlayItem = (item: LibraryItem) => {
     try {
       const workout = expandLibraryItem(item, expanderOptions);
+      touchLibraryItemUsed(item.id);
       sessionController.startWorkout(workout, true);
       onNavigateToActiveTimer();
     } catch {
-      showSnackbar(t('routine_max_steps_error', MAX_EXPANDED_STEPS));
+      showToast({ message: t('routine_max_steps_error', MAX_EXPANDED_STEPS) });
     }
+  };
+
+  const handleDeleteItem = (item: LibraryItem) => {
+    const deleted = structuredClone(item);
+    const displayName = getItemDisplayName(deleted, t) || t('phase_time_block');
+    deleteLibraryItem(deleted.id);
+    showToast({
+      message: t('timer_deleted_snackbar', displayName),
+      onUndo: () => {
+        saveLibraryItem(deleted);
+      },
+    });
+  };
+
+  const handleTogglePin = (item: WorkoutGroup, displayName: string) => {
+    const nextPinned = !item.pinnedToQuickAccess;
+    const res = setLibraryItemPinned(item.id, nextPinned);
+    if (!res.ok) {
+      if (res.reason === 'limit') {
+        showToast({ message: t('timer_pin_limit_snackbar', MAX_QUICK_ACCESS_TIMERS) });
+      }
+      return;
+    }
+    showToast({
+      message: nextPinned
+        ? t('timer_pinned_snackbar', displayName)
+        : t('timer_unpinned_snackbar', displayName),
+      onUndo: () => {
+        setLibraryItemPinned(item.id, !nextPinned);
+      },
+    });
+  };
+
+  const handleDeleteGroupType = (gt: GroupTypeDefinition) => {
+    const snapshot = {
+      library: structuredClone(library),
+      routines: structuredClone(routines),
+      groupTypes: structuredClone(groupTypes),
+      customBlockTypes: structuredClone(customBlockTypes),
+    };
+    const label = resolveGroupTypeLabel(gt, t);
+    deleteGroupType(gt.id);
+    showToast({
+      message: t('group_type_deleted_snackbar', label),
+      onUndo: () => restoreCatalogSnapshot(snapshot),
+    });
+  };
+
+  const handleDeleteBlockType = (bt: BlockTypeDefinition) => {
+    const snapshot = {
+      library: structuredClone(library),
+      routines: structuredClone(routines),
+      groupTypes: structuredClone(groupTypes),
+      customBlockTypes: structuredClone(customBlockTypes),
+    };
+    const refCount = countBlockTypeRefs(bt.id);
+    const targetLabel = resolveBlockTypeLabel(getBuiltInForRole(bt.role), t);
+    deleteCustomBlockType(bt.id);
+    showToast({
+      message:
+        refCount > 0
+          ? t('block_type_deleted_reassigned_snackbar', bt.name, refCount, targetLabel)
+          : t('block_type_deleted_snackbar', bt.name),
+      onUndo: () => restoreCatalogSnapshot(snapshot),
+    });
   };
 
   const handleDuplicateItem = (item: LibraryItem) => {
@@ -351,22 +424,23 @@ export function LibraryScreen({
   const handleSaveRootGroup = () => {
     if (!editingGroup) return;
     if (!editingGroup.name.trim()) {
-      showSnackbar(t('group_validation_name'));
+      showToast({ message: t('group_validation_name') });
       return;
     }
     if (editingGroup.items.length === 0) {
-      showSnackbar(t('group_validation_empty'));
+      showToast({ message: t('group_validation_empty') });
       return;
     }
     const clean: WorkoutGroup = {
       ...editingGroup,
       name: editingGroup.name.trim(),
+      lastUsedAt: Date.now(),
     };
     const result = saveLibraryItem(clean);
     setEditingGroup(null);
     setDrillSubGroupId(null);
     if (result.unpinnedForCompat) {
-      showSnackbar(t('library_unpinned_compat_snackbar', clean.name));
+      showToast({ message: t('library_unpinned_compat_snackbar', clean.name) });
     }
   };
 
@@ -379,6 +453,7 @@ export function LibraryScreen({
       saveLibraryItem({
         ...saved,
         defaultNameKey: undefined,
+        lastUsedAt: Date.now(),
       });
       return;
     }
@@ -629,25 +704,10 @@ export function LibraryScreen({
           onDismiss={() => setBlockModalState(null)}
           onSave={handleSaveBlockFromModal}
         />
-        {snackbar ? (
-          <div
-            role="status"
-            aria-live="polite"
-            className="fixed inset-x-4 bottom-6 z-50 mx-auto max-w-[480px] rounded-2xl bg-surface-container-highest px-4 py-3 text-sm font-medium text-on-surface shadow-lg"
-          >
-            {snackbar}
-          </div>
-        ) : null}
+        <UndoToast toast={toast} onDismiss={dismissToast} bottomClass="bottom-6" />
       </>
     );
   }
-
-  const deleteBtRefCount = pendingDeleteBlockType
-    ? countBlockTypeRefs(pendingDeleteBlockType.id)
-    : 0;
-  const deleteBtTargetLabel = pendingDeleteBlockType
-    ? resolveBlockTypeLabel(getBuiltInForRole(pendingDeleteBlockType.role), t)
-    : '';
 
   return (
     <div className="flex flex-1 flex-col">
@@ -869,7 +929,7 @@ export function LibraryScreen({
                         <button
                           type="button"
                           aria-label={`${t('action_delete')} ${displayName}`}
-                          onClick={() => setPendingDeleteItem(item)}
+                          onClick={() => handleDeleteItem(item)}
                           className="flex h-9 w-9 items-center justify-center rounded-full text-on-surface-variant hover:bg-error/15 hover:text-error"
                         >
                           <DeleteIcon className="h-4 w-4" />
@@ -952,14 +1012,20 @@ export function LibraryScreen({
                       <button
                         type="button"
                         disabled={!canTogglePin}
-                        title={canTogglePin ? undefined : t('library_pin_disabled_hint')}
+                        title={
+                          !canTogglePin
+                            ? t('library_pin_disabled_hint')
+                            : !item.pinnedToQuickAccess && pinnedCount >= MAX_QUICK_ACCESS_TIMERS
+                              ? t('library_pin_limit_hint', MAX_QUICK_ACCESS_TIMERS)
+                              : undefined
+                        }
                         aria-label={
                           item.pinnedToQuickAccess
                             ? t('library_unpin_cd', displayName)
                             : t('library_pin_cd', displayName)
                         }
                         aria-pressed={item.pinnedToQuickAccess}
-                        onClick={() => setLibraryItemPinned(item.id, !item.pinnedToQuickAccess)}
+                        onClick={() => handleTogglePin(item, displayName)}
                         className={`flex h-9 w-9 items-center justify-center rounded-full transition-colors ${
                           item.pinnedToQuickAccess
                             ? 'bg-primary-container/60 text-primary'
@@ -994,7 +1060,7 @@ export function LibraryScreen({
                       <button
                         type="button"
                         aria-label={`${t('action_delete')} ${displayName}`}
-                        onClick={() => setPendingDeleteItem(item)}
+                        onClick={() => handleDeleteItem(item)}
                         className="flex h-9 w-9 items-center justify-center rounded-full text-on-surface-variant hover:bg-error/15 hover:text-error"
                       >
                         <DeleteIcon className="h-4 w-4" />
@@ -1067,7 +1133,7 @@ export function LibraryScreen({
                       <button
                         type="button"
                         aria-label={`${t('action_delete')} ${label}`}
-                        onClick={() => setPendingDeleteGroupType(gt)}
+                        onClick={() => handleDeleteGroupType(gt)}
                         className="flex h-9 w-9 items-center justify-center rounded-full text-on-surface-variant hover:bg-error/15 hover:text-error"
                       >
                         <DeleteIcon className="h-4 w-4" />
@@ -1148,7 +1214,7 @@ export function LibraryScreen({
                         <button
                           type="button"
                           aria-label={`${t('action_delete')} ${label}`}
-                          onClick={() => setPendingDeleteBlockType(bt)}
+                          onClick={() => handleDeleteBlockType(bt)}
                           className="flex h-9 w-9 items-center justify-center rounded-full text-on-surface-variant hover:bg-error/15 hover:text-error"
                         >
                           <DeleteIcon className="h-4 w-4" />
@@ -1239,47 +1305,6 @@ export function LibraryScreen({
         </div>
       </ModalDialog>
 
-      {/* Delete Library Item Modal */}
-      <ModalDialog
-        open={pendingDeleteItem !== null}
-        onClose={() => setPendingDeleteItem(null)}
-        ariaLabelledBy={deleteItemTitleId}
-      >
-        <div className="flex flex-col gap-4 p-6">
-          <div className="flex flex-col gap-1.5">
-            <h1 id={deleteItemTitleId} className="text-xl font-semibold text-on-surface">
-              {t('library_delete_title')}
-            </h1>
-            <p className="text-sm text-on-surface-variant">
-              {t(
-                'library_delete_message',
-                pendingDeleteItem ? getItemDisplayName(pendingDeleteItem, t) : '',
-              )}
-            </p>
-          </div>
-          <div className="flex items-center justify-end gap-2">
-            <button
-              type="button"
-              autoFocus
-              onClick={() => setPendingDeleteItem(null)}
-              className="min-h-12 rounded-full px-5 text-sm font-semibold text-primary hover:bg-primary/10"
-            >
-              {t('action_cancel')}
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                if (pendingDeleteItem) deleteLibraryItem(pendingDeleteItem.id);
-                setPendingDeleteItem(null);
-              }}
-              className="min-h-12 rounded-full bg-error px-6 text-sm font-semibold text-on-error"
-            >
-              {t('action_delete')}
-            </button>
-          </div>
-        </div>
-      </ModalDialog>
-
       {/* Group Type Add/Edit Modal */}
       <ModalDialog
         open={groupTypeModalOpen}
@@ -1324,47 +1349,6 @@ export function LibraryScreen({
               className="min-h-11 rounded-full bg-primary px-6 text-sm font-semibold text-on-primary disabled:opacity-40"
             >
               {t('action_save')}
-            </button>
-          </div>
-        </div>
-      </ModalDialog>
-
-      {/* Delete Group Type Modal */}
-      <ModalDialog
-        open={pendingDeleteGroupType !== null}
-        onClose={() => setPendingDeleteGroupType(null)}
-        ariaLabelledBy={deleteGtTitleId}
-      >
-        <div className="flex flex-col gap-4 p-6">
-          <div className="flex flex-col gap-1.5">
-            <h1 id={deleteGtTitleId} className="text-xl font-semibold text-on-surface">
-              {t('delete_group_type_title')}
-            </h1>
-            <p className="text-sm text-on-surface-variant">
-              {t(
-                'delete_group_type_message',
-                pendingDeleteGroupType ? resolveGroupTypeLabel(pendingDeleteGroupType, t) : '',
-              )}
-            </p>
-          </div>
-          <div className="flex items-center justify-end gap-2">
-            <button
-              type="button"
-              autoFocus
-              onClick={() => setPendingDeleteGroupType(null)}
-              className="min-h-12 rounded-full px-5 text-sm font-semibold text-primary hover:bg-primary/10"
-            >
-              {t('action_cancel')}
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                if (pendingDeleteGroupType) deleteGroupType(pendingDeleteGroupType.id);
-                setPendingDeleteGroupType(null);
-              }}
-              className="min-h-12 rounded-full bg-error px-6 text-sm font-semibold text-on-error"
-            >
-              {t('action_delete')}
             </button>
           </div>
         </div>
@@ -1453,59 +1437,8 @@ export function LibraryScreen({
         </div>
       </ModalDialog>
 
-      {/* Delete Block Type Modal */}
-      <ModalDialog
-        open={pendingDeleteBlockType !== null}
-        onClose={() => setPendingDeleteBlockType(null)}
-        ariaLabelledBy={deleteBtTitleId}
-      >
-        <div className="flex flex-col gap-4 p-6">
-          <div className="flex flex-col gap-1.5">
-            <h1 id={deleteBtTitleId} className="text-xl font-semibold text-on-surface">
-              {t('delete_block_type_title')}
-            </h1>
-            <p className="text-sm text-on-surface-variant">
-              {t(
-                'delete_block_type_message',
-                pendingDeleteBlockType?.name ?? '',
-                deleteBtRefCount,
-                deleteBtTargetLabel,
-              )}
-            </p>
-          </div>
-          <div className="flex items-center justify-end gap-2">
-            <button
-              type="button"
-              autoFocus
-              onClick={() => setPendingDeleteBlockType(null)}
-              className="min-h-12 rounded-full px-5 text-sm font-semibold text-primary hover:bg-primary/10"
-            >
-              {t('action_cancel')}
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                if (pendingDeleteBlockType) deleteCustomBlockType(pendingDeleteBlockType.id);
-                setPendingDeleteBlockType(null);
-              }}
-              className="min-h-12 rounded-full bg-error px-6 text-sm font-semibold text-on-error"
-            >
-              {t('action_delete')}
-            </button>
-          </div>
-        </div>
-      </ModalDialog>
-
-      {/* Snackbar */}
-      {snackbar ? (
-        <div
-          role="status"
-          aria-live="polite"
-          className="fixed inset-x-4 bottom-[calc(5.5rem+env(safe-area-inset-bottom,0px))] z-50 mx-auto max-w-[480px] rounded-2xl bg-surface-container-highest px-4 py-3 text-sm font-medium text-on-surface shadow-lg"
-        >
-          {snackbar}
-        </div>
-      ) : null}
+      {/* Undo Toast */}
+      <UndoToast toast={toast} onDismiss={dismissToast} />
     </div>
   );
 }

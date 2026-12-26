@@ -267,4 +267,30 @@ describe('storage', () => {
     saveSettings({ ...DEFAULT_SETTINGS, skipNestedPrepAndCooldown: false });
     expect(loadSettings().skipNestedPrepAndCooldown).toBe(false);
   });
+
+  it('persists lastUsedAt and caps migrated v1 pinned timers at 10', () => {
+    const legacy = Array.from({ length: 12 }, (_, i) => ({
+      kind: 'exercise',
+      id: `v1-${i}`,
+      name: `Timer ${i}`,
+      sets: 2,
+      workSeconds: 30,
+      restSeconds: 10,
+      prepSeconds: 0,
+      coolDownSeconds: 0,
+      pinnedToQuickAccess: true,
+    }));
+    localStorage.setItem(STORAGE_KEYS.timers, JSON.stringify(legacy));
+
+    const migrated = migrateV1ToV2IfNeeded();
+    expect(migrated.library).toHaveLength(12);
+    const pinnedCount = migrated.library.filter(
+      (it) => it.kind === 'group' && it.pinnedToQuickAccess,
+    ).length;
+    expect(pinnedCount).toBe(10);
+
+    const withTs = { ...migrated.library[0], lastUsedAt: 1700000000000 };
+    saveLibrary([withTs]);
+    expect(loadLibrary()[0].lastUsedAt).toBe(1700000000000);
+  });
 });
