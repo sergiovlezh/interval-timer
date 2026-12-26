@@ -1,19 +1,17 @@
 import { useEffect, useId, useMemo, useState } from 'react';
 import { getSemanticColorVars } from '../domain/colorTokens.ts';
-import { formatDurationSeconds, MAX_DURATION_SECONDS } from '../domain/formatters.ts';
+import { MAX_DURATION_SECONDS } from '../domain/formatters.ts';
 import {
-  VALID_BLOCK_ICONS,
   type BlockTypeDefinition,
   type GroupTypeDefinition,
   type LibraryItem,
   type TimeBlock,
-  type TimeBlockIconKey,
 } from '../domain/models.ts';
 import { useI18n } from '../i18n/index.tsx';
-import { BuilderDurationRow } from './BuilderDurationRow.tsx';
+import { DurationCard, IconPicker, type IconValue } from './BlockFormParts.tsx';
 import { DurationPickerDialog } from './DurationPickerDialog.tsx';
 import { resolveBlockTypeLabel, resolveGroupTypeLabel } from './GroupNodeEditor.tsx';
-import { FitnessCenterIcon, QueueIcon, TimeBlockIcon, TimerIcon } from './Icons.tsx';
+import { FitnessCenterIcon, QueueIcon, TimerIcon } from './Icons.tsx';
 import { ModalDialog } from './ModalDialog.tsx';
 
 const clamp = (v: number, min: number, max: number) => Math.min(max, Math.max(min, v));
@@ -56,7 +54,7 @@ export function QuickAddSheet({
   const filteredLibrary = useMemo(() => {
     if (filter === 'ALL') return library;
     if (filter === 'BLOCKS') return library.filter((it) => it.kind === 'block');
-    return library.filter((it) => it.kind === 'group' && it.groupTypeId === filter);
+    return library.filter((it) => it.kind === 'group' && it.tagIds.includes(filter));
   }, [library, filter]);
 
   return (
@@ -76,7 +74,7 @@ export function QuickAddSheet({
             <span className="text-xs font-medium text-on-surface-variant">
               {t('quick_add_library_section')}
             </span>
-            <div className="no-scrollbar flex gap-1.5 overflow-x-auto pb-1">
+            <div className="desktop-scrollbar flex gap-1.5 overflow-x-auto pb-1">
               <button
                 type="button"
                 aria-pressed={filter === 'ALL'}
@@ -149,6 +147,20 @@ export function QuickAddSheet({
 
           <button
             type="button"
+            onClick={() => onChooseTemplate('BLOCK')}
+            className="flex items-center gap-3 rounded-2xl bg-surface-container p-3.5 text-left hover:bg-surface-container-highest"
+          >
+            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-phase-block-container text-phase-on-block-container">
+              <TimerIcon className="h-5 w-5" />
+            </span>
+            <div>
+              <p className="text-sm font-semibold text-on-surface">{t('template_block_title')}</p>
+              <p className="text-xs text-on-surface-variant">{t('template_block_desc')}</p>
+            </div>
+          </button>
+
+          <button
+            type="button"
             onClick={() => onChooseTemplate('EXERCISE')}
             className="flex items-center gap-3 rounded-2xl bg-surface-container p-3.5 text-left hover:bg-surface-container-highest"
           >
@@ -179,19 +191,6 @@ export function QuickAddSheet({
             </div>
           </button>
 
-          <button
-            type="button"
-            onClick={() => onChooseTemplate('BLOCK')}
-            className="flex items-center gap-3 rounded-2xl bg-surface-container p-3.5 text-left hover:bg-surface-container-highest"
-          >
-            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-phase-block-container text-phase-on-block-container">
-              <TimerIcon className="h-5 w-5" />
-            </span>
-            <div>
-              <p className="text-sm font-semibold text-on-surface">{t('template_block_title')}</p>
-              <p className="text-xs text-on-surface-variant">{t('template_block_desc')}</p>
-            </div>
-          </button>
         </div>
 
         <div className="flex justify-end">
@@ -234,7 +233,7 @@ export function BlockEditorModal({
   const [name, setName] = useState('');
   const [typeId, setTypeId] = useState('builtin:work');
   const [durationSeconds, setDurationSeconds] = useState(45);
-  const [iconKey, setIconKey] = useState<TimeBlockIconKey>('timer');
+  const [icon, setIcon] = useState<IconValue>({ iconName: 'timer' });
   const [showPicker, setShowPicker] = useState(false);
 
   useEffect(() => {
@@ -245,7 +244,7 @@ export function BlockEditorModal({
       );
       setTypeId(initialBlock.typeId);
       setDurationSeconds(initialBlock.durationSeconds);
-      setIconKey(initialBlock.iconName);
+      setIcon({ iconName: initialBlock.iconName, iconEmoji: initialBlock.iconEmoji });
       setShowPicker(false);
     }
   }, [open, initialBlock, t]);
@@ -267,7 +266,7 @@ export function BlockEditorModal({
             <h1 id={titleId} className="text-xl font-semibold text-on-surface">
               {isNew ? t('add_time_block_title') : t('edit_time_block_title')}
             </h1>
-            <p className="text-xs text-on-surface-variant">{t('time_block_subtitle')}</p>
+            <p className="text-xs text-on-surface-variant">{t('simple_block_editor_desc')}</p>
           </div>
 
           <label htmlFor={nameId} className="flex flex-col gap-1.5">
@@ -325,47 +324,15 @@ export function BlockEditorModal({
             </div>
           </div>
 
-          {requireName ? (
-            <div className="flex flex-col gap-2">
-              <span className="text-xs font-medium text-on-surface-variant">{t('icon_label')}</span>
-              <div className="flex items-center justify-between gap-2">
-                {VALID_BLOCK_ICONS.map((key) => {
-                  const active = iconKey === key;
-                  return (
-                    <button
-                      key={key}
-                      type="button"
-                      aria-label={key}
-                      aria-pressed={active}
-                      onClick={() => setIconKey(key)}
-                      className={`flex h-11 w-11 items-center justify-center rounded-full transition-colors ${
-                        active
-                          ? 'bg-primary-container text-on-primary-container'
-                          : 'bg-surface-container text-on-surface hover:bg-surface-container-highest'
-                      }`}
-                    >
-                      <TimeBlockIcon iconKey={key} className="h-5 w-5" />
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-          ) : null}
+          {requireName ? <IconPicker value={icon} onChange={setIcon} /> : null}
 
-          <div className="flex flex-col rounded-2xl bg-surface-container p-3.5">
-            <BuilderDurationRow
-              dotColorVar={activeColors.accentVar}
-              valueColorVar={activeColors.accentVar}
-              title={t('duration_label')}
-              subtitle={t('single_block_subtitle')}
-              valueText={formatDurationSeconds(durationSeconds)}
-              onDecrease={() => setDurationSeconds((v) => clamp(v - 5, 1, MAX_DURATION_SECONDS))}
-              onIncrease={() => setDurationSeconds((v) => clamp(v + 5, 1, MAX_DURATION_SECONDS))}
-              onPick={() => setShowPicker(true)}
-              decreaseLabel={t('decrease_cd', t('duration_label'))}
-              increaseLabel={t('increase_cd', t('duration_label'))}
-            />
-          </div>
+          <DurationCard
+            colorVar={activeColors.accentVar}
+            seconds={durationSeconds}
+            onDecrease={() => setDurationSeconds((v) => clamp(v - 5, 1, MAX_DURATION_SECONDS))}
+            onIncrease={() => setDurationSeconds((v) => clamp(v + 5, 1, MAX_DURATION_SECONDS))}
+            onPick={() => setShowPicker(true)}
+          />
 
           <div className="flex items-center justify-end gap-2">
             <button
@@ -386,7 +353,8 @@ export function BlockEditorModal({
                   name: name.trim(),
                   typeId,
                   durationSeconds,
-                  iconName: iconKey,
+                  iconName: icon.iconName,
+                  ...(icon.iconEmoji ? { iconEmoji: icon.iconEmoji } : {}),
                 });
               }}
               className="min-h-12 rounded-full bg-primary-container px-6 text-sm font-semibold text-on-primary-container disabled:opacity-40"

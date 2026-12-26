@@ -3,6 +3,7 @@ import {
   ChevronRightIcon,
   DownloadIcon,
   HelpIcon,
+  LabelIcon,
   SettingsIcon,
   TimerIcon,
 } from '../components/Icons.tsx';
@@ -11,12 +12,13 @@ import { useApp } from '../context/AppContext.tsx';
 import { useI18n } from '../i18n/index.tsx';
 
 interface MenuScreenProps {
+  onTagsClick: () => void;
   onSettingsClick: () => void;
   onFaqClick: () => void;
   onAboutClick: () => void;
 }
 
-export function MenuScreen({ onSettingsClick, onFaqClick, onAboutClick }: MenuScreenProps) {
+export function MenuScreen({ onTagsClick, onSettingsClick, onFaqClick, onAboutClick }: MenuScreenProps) {
   const { t } = useI18n();
   const { pwaInstall } = useApp();
   const [showIosGuide, setShowIosGuide] = useState(false);
@@ -67,6 +69,14 @@ export function MenuScreen({ onSettingsClick, onFaqClick, onAboutClick }: MenuSc
             onClick={handleInstallClick}
           />
         ) : null}
+
+        <MenuHubCard
+          icon={<LabelIcon className="h-5 w-5" />}
+          iconClasses="bg-primary-container text-on-primary-container"
+          title={t('menu_tags_title')}
+          subtitle={t('menu_tags_subtitle')}
+          onClick={onTagsClick}
+        />
 
         <MenuHubCard
           icon={<SettingsIcon className="h-5 w-5" />}

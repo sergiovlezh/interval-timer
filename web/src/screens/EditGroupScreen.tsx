@@ -10,7 +10,7 @@ import {
   ExpandLessIcon,
   ExpandMoreIcon,
   RemoveIcon,
-  TimeBlockIcon,
+  BlockVisual,
 } from '../components/Icons.tsx';
 import { useApp } from '../context/AppContext.tsx';
 import { getSemanticColorVars } from '../domain/colorTokens.ts';
@@ -266,15 +266,15 @@ export function EditGroupScreen({
       return;
     }
 
-    const pickType = (preferredId: string) =>
-      groupTypes.some((gt) => gt.id === preferredId) ? preferredId : null;
+    const pickType = (preferredId: string): string[] =>
+      groupTypes.some((gt) => gt.id === preferredId) ? [preferredId] : [];
 
     if (template === 'EXERCISE') {
       const newGroup: WorkoutGroup = {
         kind: 'group',
         id: generateId(),
         name: '',
-        groupTypeId: pickType('gt-exercise'),
+        tagIds: pickType('gt-exercise'),
         sets: 3,
         startBlock: null,
         items: [
@@ -310,7 +310,8 @@ export function EditGroupScreen({
       kind: 'group',
       id: generateId(),
       name: '',
-      groupTypeId: pickType(preferredType),
+      tagIds: pickType(preferredType),
+      isCompound: true,
       sets: 1,
       startBlock: null,
       items: [],
@@ -330,12 +331,6 @@ export function EditGroupScreen({
           <GroupNodeEditor
             group={l1}
             depth={1}
-            breadcrumbs={[
-              {
-                label: name.trim() || t('new_group_title'),
-                onClick: () => stepBackDrill(),
-              },
-            ]}
             groupTypes={groupTypes}
             blockTypes={blockTypes}
             skipFinalRestOnLastSet={settings.skipFinalRestOnLastSet}
@@ -371,7 +366,7 @@ export function EditGroupScreen({
                 kind: 'group',
                 id: generateId(),
                 name: '',
-                groupTypeId: l1.groupTypeId,
+                tagIds: [],
                 sets: 1,
                 startBlock: null,
                 items: [],
@@ -446,16 +441,7 @@ export function EditGroupScreen({
           <GroupNodeEditor
             group={l2}
             depth={2}
-            breadcrumbs={[
-              {
-                label: name.trim() || t('new_group_title'),
-                onClick: () => setDrillPath({ kind: 'ROOT' }),
-              },
-              {
-                label: l1.name.trim() || t('group_name_editor_placeholder'),
-                onClick: () => stepBackDrill(),
-              },
-            ]}
+            parentLabel={l1.name.trim() || t('group_name_editor_placeholder')}
             groupTypes={groupTypes}
             blockTypes={blockTypes}
             skipFinalRestOnLastSet={settings.skipFinalRestOnLastSet}
@@ -614,8 +600,8 @@ export function EditGroupScreen({
                   >
                     <div className="flex items-center gap-2">
                       {entry.kind === 'block' ? (
-                        <TimeBlockIcon
-                          iconKey={entry.iconName}
+                        <BlockVisual
+                          block={entry}
                           className="h-4 w-4 shrink-0"
                           style={{ color: colors.accentVar }}
                         />

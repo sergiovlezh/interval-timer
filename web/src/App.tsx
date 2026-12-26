@@ -9,6 +9,7 @@ import { FaqScreen } from './screens/FaqScreen.tsx';
 import { GroupsScreen } from './screens/GroupsScreen.tsx';
 import { LibraryScreen } from './screens/LibraryScreen.tsx';
 import { MenuScreen } from './screens/MenuScreen.tsx';
+import { TagsScreen } from './screens/TagsScreen.tsx';
 import { SettingsScreen } from './screens/SettingsScreen.tsx';
 import { TimersScreen } from './screens/TimersScreen.tsx';
 
@@ -19,6 +20,7 @@ export type AppRoute =
   | { name: 'menu' }
   | { name: 'edit-group'; groupId: string | null }
   | { name: 'settings' }
+  | { name: 'tags' }
   | { name: 'faq' }
   | { name: 'about' }
   | { name: 'active' };
@@ -128,6 +130,7 @@ function AppShell() {
         return (
           <MenuScreen
             onSettingsClick={() => pushRoute({ name: 'settings' })}
+            onTagsClick={() => pushRoute({ name: 'tags' })}
             onFaqClick={() => pushRoute({ name: 'faq' })}
             onAboutClick={() => pushRoute({ name: 'about' })}
           />
@@ -142,6 +145,8 @@ function AppShell() {
         );
       case 'settings':
         return <SettingsScreen onBack={popRoute} />;
+      case 'tags':
+        return <TagsScreen onBack={popRoute} />;
       case 'faq':
         return <FaqScreen onBack={popRoute} />;
       case 'about':
