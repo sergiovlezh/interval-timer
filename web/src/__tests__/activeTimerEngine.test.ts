@@ -5,8 +5,8 @@ import {
   isTimerActive,
   type Clock,
 } from '../domain/activeTimerEngine.ts';
-import type { ExerciseTimer } from '../domain/models.ts';
-import { expandTimer } from '../domain/workoutExpander.ts';
+import type { WorkoutGroup } from '../domain/models.ts';
+import { expandLibraryItem } from '../domain/workoutExpander.ts';
 
 class FakeClock implements Clock {
   now = 1_000;
@@ -18,15 +18,92 @@ class FakeClock implements Clock {
   }
 }
 
-const sampleTimer: ExerciseTimer = {
-  kind: 'exercise',
+const sampleExercise: WorkoutGroup = {
+  kind: 'group',
   id: 't-1',
   name: 'Burpees',
+  groupTypeId: null,
   sets: 2,
-  prepSeconds: 5,
-  workSeconds: 10,
-  restSeconds: 5,
-  coolDownSeconds: 0,
+  startBlock: {
+    kind: 'block',
+    id: 't-1-prep',
+    name: '',
+    typeId: 'builtin:prep',
+    durationSeconds: 5,
+    iconName: 'timer',
+  },
+  items: [
+    {
+      kind: 'block',
+      id: 't-1-work',
+      name: '',
+      typeId: 'builtin:work',
+      durationSeconds: 10,
+      iconName: 'timer',
+    },
+    {
+      kind: 'block',
+      id: 't-1-rest',
+      name: '',
+      typeId: 'builtin:rest',
+      durationSeconds: 5,
+      iconName: 'timer',
+    },
+  ],
+  endBlock: null,
+  pinnedToQuickAccess: false,
+};
+
+const sampleCompoundGroup: WorkoutGroup = {
+  kind: 'group',
+  id: 'cg-1',
+  name: 'Warm-up',
+  groupTypeId: 'gt-warmup',
+  sets: 1,
+  startBlock: null,
+  items: [
+    {
+      kind: 'group',
+      id: 'sg-1',
+      name: 'Arm circles',
+      groupTypeId: null,
+      sets: 1,
+      startBlock: null,
+      items: [
+        {
+          kind: 'block',
+          id: 'sg-1-w',
+          name: '',
+          typeId: 'builtin:work',
+          durationSeconds: 20,
+          iconName: 'timer',
+        },
+      ],
+      endBlock: null,
+      pinnedToQuickAccess: false,
+    },
+    {
+      kind: 'group',
+      id: 'sg-2',
+      name: 'Jumping jacks',
+      groupTypeId: null,
+      sets: 1,
+      startBlock: null,
+      items: [
+        {
+          kind: 'block',
+          id: 'sg-2-w',
+          name: '',
+          typeId: 'builtin:work',
+          durationSeconds: 30,
+          iconName: 'timer',
+        },
+      ],
+      endBlock: null,
+      pinnedToQuickAccess: false,
+    },
+  ],
+  endBlock: null,
   pinnedToQuickAccess: false,
 };
 
@@ -34,7 +111,7 @@ describe('ActiveTimerEngine', () => {
   it('enforces single active session unless forceReplace is true', () => {
     const clock = new FakeClock();
     const engine = new ActiveTimerEngine(clock);
-    const workout = expandTimer(sampleTimer, true);
+    const workout = expandLibraryItem(sampleExercise, { skipFinalRestOnLastSet: true });
 
     const first = engine.start(workout);
     expect(first.ok).toBe(true);
@@ -53,7 +130,7 @@ describe('ActiveTimerEngine', () => {
   it('emits deduplicated 3-2-1 countdown beeps and advances phases without drift', () => {
     const clock = new FakeClock();
     const engine = new ActiveTimerEngine(clock);
-    engine.start(expandTimer(sampleTimer, true));
+    engine.start(expandLibraryItem(sampleExercise, { skipFinalRestOnLastSet: true }));
 
     // Remaining 2500ms -> display 3
     clock.advance(2_500);
@@ -83,7 +160,7 @@ describe('ActiveTimerEngine', () => {
   it('handles multi-step rollover catch-up after sleep', () => {
     const clock = new FakeClock();
     const engine = new ActiveTimerEngine(clock);
-    engine.start(expandTimer(sampleTimer, true)); // 5s prep + 10s work + 5s rest + 10s work = 30s
+    engine.start(expandLibraryItem(sampleExercise, { skipFinalRestOnLastSet: true })); // 5 + 10 + 5 + 10 = 30s
 
     // Jump 22s ahead straight into final WORK step (8s left)
     clock.advance(22_000);
@@ -104,7 +181,7 @@ describe('ActiveTimerEngine', () => {
   it('preserves remaining time accurately across pause and resume', () => {
     const clock = new FakeClock();
     const engine = new ActiveTimerEngine(clock);
-    engine.start(expandTimer(sampleTimer, true));
+    engine.start(expandLibraryItem(sampleExercise, { skipFinalRestOnLastSet: true }));
 
     clock.advance(2_200);
     engine.pause();
@@ -126,7 +203,7 @@ describe('ActiveTimerEngine', () => {
   it('supports next, previous, restart, jumpToStep, and center-tap actions', () => {
     const clock = new FakeClock();
     const engine = new ActiveTimerEngine(clock);
-    engine.start(expandTimer(sampleTimer, true));
+    engine.start(expandLibraryItem(sampleExercise, { skipFinalRestOnLastSet: true }));
 
     expect(engine.nextInterval()[0].type).toBe('phaseChanged');
     expect(engine.state.currentStepIndex).toBe(1);
@@ -161,5 +238,22 @@ describe('ActiveTimerEngine', () => {
 
     engine.stop();
     expect(engine.state.status).toBe('IDLE');
+  });
+
+  it('supports jumpToStep directly into a composite group sub-step', () => {
+    const clock = new FakeClock();
+    const engine = new ActiveTimerEngine(clock);
+    const workout = expandLibraryItem(sampleCompoundGroup);
+    expect(workout.hasQueue).toBe(true);
+    const subItems = workout.queue[0].items[0].subItems;
+    expect(subItems).toHaveLength(2);
+
+    engine.start(workout);
+    const jumpEvents = engine.jumpToStep(subItems[1].firstStepIndex);
+    expect(jumpEvents).toHaveLength(1);
+    expect(jumpEvents[0].type).toBe('phaseChanged');
+    expect(engine.state.currentStepIndex).toBe(subItems[1].firstStepIndex);
+    expect(engine.state.remainingInStepMs).toBe(30_000);
+    expect(workout.steps[engine.state.currentStepIndex].subGroupName).toBe('Jumping jacks');
   });
 });

@@ -1,8 +1,8 @@
-import type {
-  AlertSoundStyle,
-  AlertVolume,
-  IntervalPhase,
-  SoundCueProfile,
+import {
+  BUILTIN_BLOCK_TYPES,
+  type AlertSoundStyle,
+  type AlertVolume,
+  type SoundCueProfile,
 } from '../domain/models.ts';
 
 export const SAMPLE_RATE = 44_100;
@@ -152,7 +152,7 @@ export function synthesizeCountdownBeep(
 /** 1:1 port of Android's TimerToneSynthesizer.synthesizePhaseChanged. */
 export function synthesizePhaseChanged(
   style: AlertSoundStyle,
-  phase: IntervalPhase | SoundCueProfile,
+  phase: SoundCueProfile,
   volume: AlertVolume,
 ): Float32Array {
   if (volume === 'MUTE') return new Float32Array(0);
@@ -175,7 +175,7 @@ export function synthesizePhaseChanged(
       firstFreqs = [1318.51];
       secondFreqs = [1567.98];
     }
-  } else if (phase === 'REST' || phase === 'COOL_DOWN') {
+  } else if (phase === 'REST') {
     if (style === 'CRISP_BELL') {
       firstFreqs = [1046.5];
       secondFreqs = [783.99, 1174.66];
@@ -205,6 +205,8 @@ export function synthesizePhaseChanged(
   const second = synthesizeNote(secondFreqs, style, secondDurationMs, volume, sustain, decay);
   return concatSamples(first, gap, second);
 }
+
+export { BUILTIN_BLOCK_TYPES };
 
 /** 1:1 port of Android's TimerToneSynthesizer.synthesizeWorkoutCompleted. */
 export function synthesizeWorkoutCompleted(

@@ -137,7 +137,7 @@ export class TimerSessionController {
       } else if (event.type === 'phaseChanged') {
         this.feedback.playPhaseChanged(
           settings.alertSoundStyle,
-          event.step.phase,
+          event.step.soundProfile,
           settings.alertVolume,
         );
         if (settings.vibrationEnabled) {

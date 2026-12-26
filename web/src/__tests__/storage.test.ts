@@ -2,28 +2,22 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import {
   DEFAULT_SETTINGS,
   type BlockTypeDefinition,
-  type ExerciseTimer,
   type GroupTypeDefinition,
   type Routine,
-  type RoutineGroup,
 } from '../domain/models.ts';
 import {
   countBlockTypeReferences,
   deleteBlockTypeAndReassign,
   deleteGroupTypeAndNullify,
-  loadGroups,
   loadLanguage,
   loadLibrary,
   loadRoutines,
   loadSettings,
-  loadTimers,
   migrateV1ToV2IfNeeded,
-  saveGroups,
   saveLanguage,
   saveLibrary,
   saveRoutines,
   saveSettings,
-  saveTimers,
   STORAGE_KEYS,
   STORAGE_KEYS_V2,
 } from '../services/storage.ts';
@@ -55,36 +49,10 @@ describe('storage', () => {
     (globalThis as { localStorage?: Storage }).localStorage = new MemoryStorage();
   });
 
-  it('round-trips timers, groups, settings, and language', () => {
-    const timer: ExerciseTimer = {
-      kind: 'exercise',
-      id: 't-1',
-      name: 'HIIT',
-      sets: 4,
-      workSeconds: 40,
-      restSeconds: 20,
-      prepSeconds: 10,
-      coolDownSeconds: 30,
-      pinnedToQuickAccess: true,
-    };
-    const group: RoutineGroup = {
-      id: 'g-1',
-      name: 'Morning',
-      rounds: 2,
-      pinnedToQuickAccess: false,
-      items: [
-        { kind: 'block', id: 'b-1', name: 'Warm-up', durationSeconds: 120, iconName: 'timer' },
-        timer,
-      ],
-    };
-
-    saveTimers([timer]);
-    saveGroups([group]);
+  it('round-trips settings and language', () => {
     saveSettings({ ...DEFAULT_SETTINGS, baseTheme: 'LIGHT', alertVolume: 'NORMAL' });
     saveLanguage('es');
 
-    expect(loadTimers()).toEqual([timer]);
-    expect(loadGroups()).toEqual([group]);
     expect(loadSettings()).toEqual({
       ...DEFAULT_SETTINGS,
       baseTheme: 'LIGHT',
@@ -97,13 +65,13 @@ describe('storage', () => {
   });
 
   it('falls back safely on corrupted JSON or invalid values', () => {
-    localStorage.setItem(STORAGE_KEYS.timers, '{broken');
-    localStorage.setItem(STORAGE_KEYS.groups, '[{"id":"","name":"x","items":[]}]');
+    localStorage.setItem(STORAGE_KEYS_V2.library, '{broken');
+    localStorage.setItem(STORAGE_KEYS_V2.routines, '[{"id":"","name":"x","mainItems":[]}]');
     localStorage.setItem(STORAGE_KEYS.settings, '{"baseTheme":"INVALID","alertVolume":"LOUD"}');
     localStorage.setItem(STORAGE_KEYS.language, 'fr');
 
-    expect(loadTimers()).toEqual([]);
-    expect(loadGroups()).toEqual([]);
+    expect(loadLibrary()).toEqual([]);
+    expect(loadRoutines()).toEqual([]);
     expect(loadSettings()).toEqual({
       ...DEFAULT_SETTINGS,
       baseTheme: 'OLED_BLACK',
@@ -113,7 +81,7 @@ describe('storage', () => {
   });
 
   it('migrates v1 timers and routines losslessly and stays idempotent', () => {
-    const v1Timer: ExerciseTimer = {
+    const v1Timer = {
       kind: 'exercise',
       id: 't-legacy',
       name: 'Plank',
@@ -124,7 +92,7 @@ describe('storage', () => {
       coolDownSeconds: 10,
       pinnedToQuickAccess: false,
     };
-    const v1Group: RoutineGroup = {
+    const v1Group = {
       id: 'g-legacy',
       name: 'Legacy Circuit',
       rounds: 2,
@@ -134,8 +102,8 @@ describe('storage', () => {
         v1Timer,
       ],
     };
-    saveTimers([v1Timer]);
-    saveGroups([v1Group]);
+    localStorage.setItem(STORAGE_KEYS.timers, JSON.stringify([v1Timer]));
+    localStorage.setItem(STORAGE_KEYS.groups, JSON.stringify([v1Group]));
 
     const first = migrateV1ToV2IfNeeded();
     expect(first.storageWarning).toBe(false);
@@ -179,19 +147,22 @@ describe('storage', () => {
       origSet(k, v);
     };
     (globalThis as { localStorage?: Storage }).localStorage = backing;
-    saveTimers([
-      {
-        kind: 'exercise',
-        id: 't-keep',
-        name: 'Keep',
-        sets: 2,
-        workSeconds: 30,
-        restSeconds: 10,
-        prepSeconds: 0,
-        coolDownSeconds: 0,
-        pinnedToQuickAccess: true,
-      },
-    ]);
+    backing.setItem(
+      STORAGE_KEYS.timers,
+      JSON.stringify([
+        {
+          kind: 'exercise',
+          id: 't-keep',
+          name: 'Keep',
+          sets: 2,
+          workSeconds: 30,
+          restSeconds: 10,
+          prepSeconds: 0,
+          coolDownSeconds: 0,
+          pinnedToQuickAccess: true,
+        },
+      ]),
+    );
 
     const res = migrateV1ToV2IfNeeded();
     expect(res.storageWarning).toBe(true);

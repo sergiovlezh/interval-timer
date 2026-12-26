@@ -1,9 +1,4 @@
-import type {
-  AlertSoundStyle,
-  AlertVolume,
-  IntervalPhase,
-  SoundCueProfile,
-} from '../domain/models.ts';
+import type { AlertSoundStyle, AlertVolume, SoundCueProfile } from '../domain/models.ts';
 import {
   SAMPLE_RATE,
   synthesizeCountdownBeep,
@@ -92,13 +87,13 @@ export class TimerFeedbackManager {
 
   playPhaseChanged(
     style: AlertSoundStyle,
-    phase: IntervalPhase | SoundCueProfile,
+    profile: SoundCueProfile,
     volume: AlertVolume,
   ): void {
     if (volume === 'MUTE') return;
-    const key = `phase:${style}:${phase}:${volume}`;
+    const key = `phase:${style}:${profile}:${volume}`;
     this.playBuffer(
-      this.getOrCreateBuffer(key, () => synthesizePhaseChanged(style, phase, volume)),
+      this.getOrCreateBuffer(key, () => synthesizePhaseChanged(style, profile, volume)),
     );
   }
 

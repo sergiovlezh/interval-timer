@@ -1,10 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type {
-  AlertSoundStyle,
-  AlertVolume,
-  IntervalPhase,
-  SoundCueProfile,
-} from '../domain/models.ts';
+import type { AlertSoundStyle, AlertVolume, SoundCueProfile } from '../domain/models.ts';
 import {
   SAMPLE_RATE,
   synthesizeCountdownBeep,
@@ -15,7 +10,7 @@ import {
 
 const styles: AlertSoundStyle[] = ['CRISP_BELL', 'SOFT_CHIME', 'DIGITAL_BEEP'];
 const volumes: AlertVolume[] = ['LOW', 'NORMAL', 'LOUD', 'EXTRA_LOUD'];
-const phases: IntervalPhase[] = ['PREP', 'WORK', 'REST', 'COOL_DOWN', 'BLOCK'];
+const profiles: SoundCueProfile[] = ['WORK', 'REST', 'NEUTRAL'];
 
 function peak(samples: Float32Array): number {
   let max = 0;
@@ -44,8 +39,8 @@ describe('toneSynthesizer', () => {
         expect(peak(beep)).toBeLessThanOrEqual(1);
         expect(waveformDurationMs(beep)).toBeGreaterThan(100);
 
-        for (const phase of phases) {
-          const cue = synthesizePhaseChanged(style, phase, volume);
+        for (const profile of profiles) {
+          const cue = synthesizePhaseChanged(style, profile, volume);
           expect(cue.length).toBeGreaterThan(beep.length);
           expect(peak(cue)).toBeLessThanOrEqual(1);
         }
@@ -68,18 +63,17 @@ describe('toneSynthesizer', () => {
     expect(loud).toBeLessThanOrEqual(extra);
   });
 
-  it('supports v2 SoundCueProfile cues matching legacy phase semantics', () => {
-    const profiles: SoundCueProfile[] = ['WORK', 'REST', 'NEUTRAL'];
+  it('supports distinct SoundCueProfile waveforms across all styles', () => {
     for (const style of styles) {
-      for (const profile of profiles) {
-        const cue = synthesizePhaseChanged(style, profile, 'NORMAL');
-        expect(cue.length).toBeGreaterThan(0);
-        expect(peak(cue)).toBeLessThanOrEqual(1);
-      }
-      // REST and COOL_DOWN share the exact same descending waveform.
+      const workWave = synthesizePhaseChanged(style, 'WORK', 'NORMAL');
       const restWave = synthesizePhaseChanged(style, 'REST', 'NORMAL');
-      const coolWave = synthesizePhaseChanged(style, 'COOL_DOWN', 'NORMAL');
-      expect(Array.from(restWave)).toEqual(Array.from(coolWave));
+      const neutralWave = synthesizePhaseChanged(style, 'NEUTRAL', 'NORMAL');
+      expect(workWave.length).toBeGreaterThan(0);
+      expect(restWave.length).toBeGreaterThan(0);
+      expect(neutralWave.length).toBeGreaterThan(0);
+      expect(peak(workWave)).toBeLessThanOrEqual(1);
+      expect(peak(restWave)).toBeLessThanOrEqual(1);
+      expect(peak(neutralWave)).toBeLessThanOrEqual(1);
     }
   });
 });

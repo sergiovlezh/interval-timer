@@ -1,130 +1,211 @@
 import { describe, expect, it } from 'vitest';
-import rawVectors from '../../../spec/test-vectors.json';
-import type { ExerciseTimer, RoutineGroup } from '../domain/models.ts';
-import { expandGroup, expandTimer } from '../domain/workoutExpander.ts';
+import rawVectors from '../../../spec/test-vectors.v2.json';
+import {
+  MAX_EXPANDED_STEPS,
+  type BlockTypeDefinition,
+  type LibraryItem,
+  type Routine,
+} from '../domain/models.ts';
+import {
+  computeLibraryItemDurationSeconds,
+  computeRoutineDurationSeconds,
+} from '../domain/treeUtils.ts';
+import {
+  formatStepSubtitle,
+  formatStepTitle,
+  resolveUpNextTitle,
+} from '../domain/upNext.ts';
+import {
+  computeWorkoutSummaryCounts,
+  expandLibraryItem,
+  expandRoutine,
+} from '../domain/workoutExpander.ts';
 
-interface ExpectedPhase {
-  phase: string;
+interface ExpectedStep {
+  blockTypeId: string;
+  role: string;
+  soundProfile: string;
+  origin: string;
   durationSeconds: number;
+  title: string;
   setIndex?: number;
+  stepUnitIndex?: number;
+  zone?: string;
   roundIndex?: number;
 }
 
-interface TestVector {
+interface VectorV2 {
   id: string;
   description: string;
-  settings: { skipFinalRestOnLastSet: boolean };
+  settings: {
+    skipFinalRestOnLastSet: boolean;
+    skipNestedPrepAndCooldown: boolean;
+  };
+  blockTypes?: BlockTypeDefinition[];
   input:
-    | {
-        type: 'timer';
-        timer: Omit<ExerciseTimer, 'pinnedToQuickAccess'> & { pinnedToQuickAccess?: boolean };
-      }
-    | {
-        type: 'group';
-        group: {
-          id: string;
-          name: string;
-          rounds: number;
-          items: Array<
-            | {
-                kind: 'exercise';
-                id: string;
-                name: string;
-                sets: number;
-                workSeconds: number;
-                restSeconds: number;
-                prepSeconds?: number;
-                coolDownSeconds?: number;
-              }
-            | {
-                kind: 'block';
-                id: string;
-                name: string;
-                durationSeconds: number;
-              }
-          >;
-        };
-      };
+    | { type: 'libraryItem'; item: LibraryItem }
+    | { type: 'routine'; routine: Routine };
   expected: {
     totalDurationSeconds: number;
     stepCount: number;
-    phases: ExpectedPhase[];
+    distinctElements: number;
+    workSets: number;
+    steps: ExpectedStep[];
   };
 }
 
-interface TestVectorsFile {
-  schemaVersion: number;
-  vectors: TestVector[];
-}
+const file = rawVectors as { schemaVersion: number; vectors: VectorV2[] };
 
-const vectorsFile = rawVectors as TestVectorsFile;
+describe('workoutExpander against spec/test-vectors.v2.json', () => {
+  it('uses schemaVersion 2', () => {
+    expect(file.schemaVersion).toBe(2);
+    expect(file.vectors.length).toBeGreaterThanOrEqual(9);
+  });
 
-describe('workoutExpander against spec/test-vectors.json', () => {
-  for (const vector of vectorsFile.vectors) {
+  for (const vector of file.vectors) {
     it(vector.id, () => {
-      const skipFinalRest = vector.settings.skipFinalRestOnLastSet;
-      const workout =
-        vector.input.type === 'timer'
-          ? expandTimer({
-              ...vector.input.timer,
-              prepSeconds: vector.input.timer.prepSeconds ?? 0,
-              coolDownSeconds: vector.input.timer.coolDownSeconds ?? 0,
-              pinnedToQuickAccess: vector.input.timer.pinnedToQuickAccess ?? false,
-            }, skipFinalRest)
-          : expandGroup(
-              {
-                id: vector.input.group.id,
-                name: vector.input.group.name,
-                rounds: vector.input.group.rounds,
-                pinnedToQuickAccess: false,
-                items: vector.input.group.items.map((item) =>
-                  item.kind === 'block'
-                    ? { ...item, iconName: 'timer' }
-                    : {
-                        ...item,
-                        prepSeconds: item.prepSeconds ?? 0,
-                        coolDownSeconds: item.coolDownSeconds ?? 0,
-                        pinnedToQuickAccess: false,
-                      },
-                ),
-              } satisfies RoutineGroup,
-              skipFinalRest,
-            );
+      const options = {
+        skipFinalRestOnLastSet: vector.settings.skipFinalRestOnLastSet,
+        skipNestedPrepAndCooldown: vector.settings.skipNestedPrepAndCooldown,
+        blockTypes: vector.blockTypes ?? [],
+      };
 
+      const workout =
+        vector.input.type === 'libraryItem'
+          ? expandLibraryItem(vector.input.item, options)
+          : expandRoutine(vector.input.routine, options);
+
+      const analyticalDuration =
+        vector.input.type === 'libraryItem'
+          ? computeLibraryItemDurationSeconds(vector.input.item, options)
+          : computeRoutineDurationSeconds(vector.input.routine, options);
+
+      expect(analyticalDuration).toBe(vector.expected.totalDurationSeconds);
       expect(workout.totalDurationSeconds).toBe(vector.expected.totalDurationSeconds);
       expect(workout.totalDurationMs).toBe(vector.expected.totalDurationSeconds * 1000);
       expect(workout.steps).toHaveLength(vector.expected.stepCount);
 
-      workout.steps.forEach((step, idx) => {
-        const expected = vector.expected.phases[idx];
-        expect(step.index).toBe(idx);
-        expect(step.phase).toBe(expected.phase);
-        expect(step.durationSeconds).toBe(expected.durationSeconds);
-        if (expected.setIndex !== undefined) {
-          expect(step.setIndex).toBe(expected.setIndex);
-        }
-        if (expected.roundIndex !== undefined) {
-          expect(step.roundIndex).toBe(expected.roundIndex);
-        }
+      const counts = computeWorkoutSummaryCounts(workout);
+      expect(counts.distinctElements).toBe(vector.expected.distinctElements);
+      expect(counts.workSets).toBe(vector.expected.workSets);
+
+      vector.expected.steps.forEach((exp, idx) => {
+        const actual = workout.steps[idx];
+        expect(actual.index).toBe(idx);
+        expect(actual.blockTypeId).toBe(exp.blockTypeId);
+        expect(actual.role).toBe(exp.role);
+        expect(actual.soundProfile).toBe(exp.soundProfile);
+        expect(actual.origin).toBe(exp.origin);
+        expect(actual.durationSeconds).toBe(exp.durationSeconds);
+        expect(formatStepTitle(actual, 'Quick Timer')).toBe(exp.title);
+        if (exp.setIndex !== undefined) expect(actual.setIndex).toBe(exp.setIndex);
+        if (exp.stepUnitIndex !== undefined) expect(actual.stepUnitIndex).toBe(exp.stepUnitIndex);
+        if (exp.zone !== undefined) expect(actual.zone).toBe(exp.zone);
+        if (exp.roundIndex !== undefined) expect(actual.roundIndex).toBe(exp.roundIndex);
       });
     });
   }
 
-  it('omits rest steps when restSeconds is 0', () => {
-    const workout = expandTimer({
-      kind: 'exercise',
-      id: 't-no-rest',
-      name: 'Plank',
-      sets: 3,
-      prepSeconds: 0,
-      workSeconds: 30,
-      restSeconds: 0,
-      coolDownSeconds: 0,
+  it('builds expandable queue for standalone compound groups and routines', () => {
+    const routineVector = file.vectors.find(
+      (v) => v.id === 'routine-3-zones-multi-round-warmup-stretch',
+    )!;
+    const routineWorkout = expandRoutine(
+      (routineVector.input as { type: 'routine'; routine: Routine }).routine,
+    );
+    expect(routineWorkout.hasQueue).toBe(true);
+    expect(routineWorkout.queue.map((q) => q.zone)).toEqual(['START', 'MAIN', 'MAIN', 'END']);
+    expect(routineWorkout.queue[0].items[0].isExpandable).toBe(true);
+    expect(routineWorkout.queue[0].items[0].subItems).toHaveLength(3);
+
+    const supersetVector = file.vectors.find((v) => v.id === 'superset-3-sets-named-blocks')!;
+    const supersetWorkout = expandLibraryItem(
+      (supersetVector.input as { type: 'libraryItem'; item: LibraryItem }).item,
+    );
+    expect(supersetWorkout.hasQueue).toBe(true);
+    expect(supersetWorkout.queue[0].items[0].subItems).toHaveLength(6);
+  });
+
+  it('rejects workouts exceeding MAX_EXPANDED_STEPS instead of truncating', () => {
+    const huge: Routine = {
+      id: 'huge',
+      name: 'Huge',
+      rounds: 99,
+      startItems: [],
+      mainItems: [
+        {
+          kind: 'group',
+          id: 'g1',
+          name: 'L1',
+          groupTypeId: null,
+          sets: 99,
+          startBlock: null,
+          items: [
+            {
+              kind: 'block',
+              id: 'b1',
+              name: '',
+              typeId: 'builtin:work',
+              durationSeconds: 1,
+              iconName: 'timer',
+            },
+          ],
+          endBlock: null,
+          pinnedToQuickAccess: false,
+        },
+      ],
+      endItems: [],
+    };
+    expect(() => expandRoutine(huge)).toThrow(String(MAX_EXPANDED_STEPS));
+  });
+
+  it('formats subtitles and Up Next labels cleanly', () => {
+    const fmt = {
+      standaloneBlock: 'Standalone',
+      setOf: (i: number, n: number) => `Set ${i} of ${n}`,
+      stepOf: (i: number, n: number) => `Step ${i} of ${n}`,
+    };
+
+    const supersetVector = file.vectors.find((v) => v.id === 'superset-3-sets-named-blocks')!;
+    const superset = expandLibraryItem(
+      (supersetVector.input as { type: 'libraryItem'; item: LibraryItem }).item,
+    );
+    expect(formatStepSubtitle(superset.steps[0], 'WORK', fmt)).toBe('Set 1 of 3 • Step 1 of 2');
+    expect(resolveUpNextTitle(superset.steps[2], 'REST', (n) => `Prep - ${n}`)).toBe('REST');
+    expect(resolveUpNextTitle(superset.steps[1], 'WORK', (n) => `Prep - ${n}`)).toBe(
+      'Empuje-Tirón - Remo',
+    );
+
+    const unnamedQuick = expandLibraryItem({
+      kind: 'group',
+      id: 'q',
+      name: '',
+      groupTypeId: null,
+      sets: 1,
+      startBlock: {
+        kind: 'block',
+        id: 'qp',
+        name: '',
+        typeId: 'builtin:prep',
+        durationSeconds: 5,
+        iconName: 'timer',
+      },
+      items: [
+        {
+          kind: 'block',
+          id: 'qw',
+          name: '',
+          typeId: 'builtin:work',
+          durationSeconds: 30,
+          iconName: 'timer',
+        },
+      ],
+      endBlock: null,
       pinnedToQuickAccess: false,
     });
-
-    expect(workout.steps.map((s) => s.phase)).toEqual(['WORK', 'WORK', 'WORK']);
-    expect(workout.totalDurationSeconds).toBe(90);
-    expect(workout.isGroup).toBe(false);
+    expect(formatStepTitle(unnamedQuick.steps[1], 'Quick Timer')).toBe('Quick Timer');
+    expect(resolveUpNextTitle(unnamedQuick.steps[0], 'PREPARATION', (n) => `Prep - ${n}`)).toBe(
+      'PREPARATION',
+    );
   });
 });

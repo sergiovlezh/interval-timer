@@ -10,31 +10,53 @@ import {
   type ReactNode,
 } from 'react';
 import type { ActiveTimerState } from '../domain/activeTimerEngine.ts';
-import type { ExerciseTimer, RoutineGroup, TimerSettings } from '../domain/models.ts';
+import {
+  BUILTIN_BLOCK_TYPES,
+  type BlockTypeDefinition,
+  type GroupTypeDefinition,
+  type LibraryItem,
+  type Routine,
+  type TimerSettings,
+} from '../domain/models.ts';
+import { isQuickBuilderCompatible } from '../domain/quickBuilderCompat.ts';
 import { TimerFeedbackManager } from '../services/feedbackManager.ts';
 import { usePwaInstall, type PwaInstallState } from '../services/pwa.ts';
 import { TimerSessionController } from '../services/sessionController.ts';
 import {
-  loadGroups,
+  countBlockTypeReferences,
+  deleteBlockTypeAndReassign,
+  deleteGroupTypeAndNullify,
   loadSettings,
-  loadTimers,
-  saveGroups,
+  migrateV1ToV2IfNeeded,
+  saveCustomBlockTypes,
+  saveGroupTypes,
+  saveLibrary,
+  saveRoutines,
   saveSettings,
-  saveTimers,
 } from '../services/storage.ts';
 
 interface AppContextValue {
-  savedTimers: ExerciseTimer[];
-  groups: RoutineGroup[];
+  library: LibraryItem[];
+  routines: Routine[];
+  customBlockTypes: BlockTypeDefinition[];
+  blockTypes: BlockTypeDefinition[];
+  groupTypes: GroupTypeDefinition[];
+  storageWarning: boolean;
   settings: TimerSettings;
   activeState: ActiveTimerState;
   sessionController: TimerSessionController;
   feedbackManager: TimerFeedbackManager;
   pwaInstall: PwaInstallState;
-  saveTimer: (timer: ExerciseTimer) => void;
-  deleteTimer: (timerId: string) => void;
-  saveGroup: (group: RoutineGroup) => void;
-  deleteGroup: (groupId: string) => void;
+  saveLibraryItem: (item: LibraryItem) => { unpinnedForCompat: boolean };
+  deleteLibraryItem: (itemId: string) => void;
+  setLibraryItemPinned: (itemId: string, pinned: boolean) => void;
+  saveRoutine: (routine: Routine) => void;
+  deleteRoutine: (routineId: string) => void;
+  saveCustomBlockType: (blockType: BlockTypeDefinition) => void;
+  countBlockTypeRefs: (blockTypeId: string) => number;
+  deleteCustomBlockType: (blockTypeId: string) => void;
+  saveGroupType: (groupType: GroupTypeDefinition) => void;
+  deleteGroupType: (groupTypeId: string) => void;
   updateSettings: (patch: Partial<TimerSettings>) => void;
 }
 
@@ -61,11 +83,34 @@ function applyThemeAttributes(settings: TimerSettings): void {
 }
 
 export function AppProvider({ children }: { children: ReactNode }) {
-  const [savedTimers, setSavedTimers] = useState<ExerciseTimer[]>(() => loadTimers());
-  const [groups, setGroups] = useState<RoutineGroup[]>(() => loadGroups());
+  const initialBootstrap = useMemo(() => migrateV1ToV2IfNeeded(), []);
+
+  const [library, setLibrary] = useState<LibraryItem[]>(() => initialBootstrap.library);
+  const [routines, setRoutines] = useState<Routine[]>(() => initialBootstrap.routines);
+  const [customBlockTypes, setCustomBlockTypes] = useState<BlockTypeDefinition[]>(
+    () => initialBootstrap.customBlockTypes,
+  );
+  const [groupTypes, setGroupTypes] = useState<GroupTypeDefinition[]>(
+    () => initialBootstrap.groupTypes,
+  );
+  const [storageWarning, setStorageWarning] = useState<boolean>(initialBootstrap.storageWarning);
   const [settings, setSettings] = useState<TimerSettings>(() => loadSettings());
+
   const settingsRef = useRef(settings);
   settingsRef.current = settings;
+  const libraryRef = useRef(library);
+  libraryRef.current = library;
+  const routinesRef = useRef(routines);
+  routinesRef.current = routines;
+  const customBlockTypesRef = useRef(customBlockTypes);
+  customBlockTypesRef.current = customBlockTypes;
+  const groupTypesRef = useRef(groupTypes);
+  groupTypesRef.current = groupTypes;
+
+  const blockTypes = useMemo<BlockTypeDefinition[]>(
+    () => [...BUILTIN_BLOCK_TYPES, ...customBlockTypes],
+    [customBlockTypes],
+  );
 
   const feedbackManager = useMemo(() => new TimerFeedbackManager(), []);
   const sessionController = useMemo(
@@ -91,38 +136,122 @@ export function AppProvider({ children }: { children: ReactNode }) {
     return () => mq.removeEventListener('change', onChange);
   }, [settings, sessionController]);
 
-  const saveTimer = useCallback((timer: ExerciseTimer) => {
-    setSavedTimers((prev) => {
-      const idx = prev.findIndex((item) => item.id === timer.id);
-      const next = idx >= 0 ? prev.map((item) => (item.id === timer.id ? timer : item)) : [...prev, timer];
-      saveTimers(next);
+  const saveLibraryItem = useCallback((item: LibraryItem): { unpinnedForCompat: boolean } => {
+    let unpinnedForCompat = false;
+    let normalized = item;
+    if (
+      item.kind === 'group' &&
+      item.pinnedToQuickAccess &&
+      !isQuickBuilderCompatible(item)
+    ) {
+      normalized = { ...item, pinnedToQuickAccess: false };
+      unpinnedForCompat = true;
+    }
+
+    setLibrary((prev) => {
+      const idx = prev.findIndex((x) => x.id === normalized.id);
+      const next =
+        idx >= 0 ? prev.map((x) => (x.id === normalized.id ? normalized : x)) : [...prev, normalized];
+      if (!saveLibrary(next)) setStorageWarning(true);
+      return next;
+    });
+    return { unpinnedForCompat };
+  }, []);
+
+  const deleteLibraryItem = useCallback((itemId: string) => {
+    setLibrary((prev) => {
+      const next = prev.filter((item) => item.id !== itemId);
+      if (!saveLibrary(next)) setStorageWarning(true);
       return next;
     });
   }, []);
 
-  const deleteTimer = useCallback((timerId: string) => {
-    setSavedTimers((prev) => {
-      const next = prev.filter((item) => item.id !== timerId);
-      saveTimers(next);
+  const setLibraryItemPinned = useCallback((itemId: string, pinned: boolean) => {
+    setLibrary((prev) => {
+      const next = prev.map((item) => {
+        if (item.id !== itemId || item.kind !== 'group') return item;
+        if (pinned && !isQuickBuilderCompatible(item)) return item;
+        return { ...item, pinnedToQuickAccess: pinned };
+      });
+      if (!saveLibrary(next)) setStorageWarning(true);
       return next;
     });
   }, []);
 
-  const saveGroup = useCallback((group: RoutineGroup) => {
-    setGroups((prev) => {
-      const idx = prev.findIndex((item) => item.id === group.id);
-      const next = idx >= 0 ? prev.map((item) => (item.id === group.id ? group : item)) : [...prev, group];
-      saveGroups(next);
+  const saveRoutine = useCallback((routine: Routine) => {
+    setRoutines((prev) => {
+      const idx = prev.findIndex((item) => item.id === routine.id);
+      const next =
+        idx >= 0 ? prev.map((item) => (item.id === routine.id ? routine : item)) : [...prev, routine];
+      if (!saveRoutines(next)) setStorageWarning(true);
       return next;
     });
   }, []);
 
-  const deleteGroup = useCallback((groupId: string) => {
-    setGroups((prev) => {
-      const next = prev.filter((item) => item.id !== groupId);
-      saveGroups(next);
+  const deleteRoutine = useCallback((routineId: string) => {
+    setRoutines((prev) => {
+      const next = prev.filter((item) => item.id !== routineId);
+      if (!saveRoutines(next)) setStorageWarning(true);
       return next;
     });
+  }, []);
+
+  const saveCustomBlockType = useCallback((blockType: BlockTypeDefinition) => {
+    setCustomBlockTypes((prev) => {
+      const idx = prev.findIndex((bt) => bt.id === blockType.id);
+      const next =
+        idx >= 0 ? prev.map((bt) => (bt.id === blockType.id ? blockType : bt)) : [...prev, blockType];
+      if (!saveCustomBlockTypes(next)) setStorageWarning(true);
+      return next;
+    });
+  }, []);
+
+  const countBlockTypeRefs = useCallback((blockTypeId: string): number => {
+    return countBlockTypeReferences(blockTypeId, libraryRef.current, routinesRef.current);
+  }, []);
+
+  const deleteCustomBlockType = useCallback((blockTypeId: string) => {
+    const res = deleteBlockTypeAndReassign(
+      blockTypeId,
+      customBlockTypesRef.current,
+      libraryRef.current,
+      routinesRef.current,
+    );
+    setCustomBlockTypes(res.customBlockTypes);
+    setLibrary(res.library);
+    setRoutines(res.routines);
+    const ok =
+      saveCustomBlockTypes(res.customBlockTypes) &&
+      saveLibrary(res.library) &&
+      saveRoutines(res.routines);
+    if (!ok) setStorageWarning(true);
+  }, []);
+
+  const saveGroupType = useCallback((groupType: GroupTypeDefinition) => {
+    setGroupTypes((prev) => {
+      const idx = prev.findIndex((gt) => gt.id === groupType.id);
+      const next =
+        idx >= 0 ? prev.map((gt) => (gt.id === groupType.id ? groupType : gt)) : [...prev, groupType];
+      if (!saveGroupTypes(next)) setStorageWarning(true);
+      return next;
+    });
+  }, []);
+
+  const deleteGroupType = useCallback((groupTypeId: string) => {
+    const res = deleteGroupTypeAndNullify(
+      groupTypeId,
+      groupTypesRef.current,
+      libraryRef.current,
+      routinesRef.current,
+    );
+    setGroupTypes(res.groupTypes);
+    setLibrary(res.library);
+    setRoutines(res.routines);
+    const ok =
+      saveGroupTypes(res.groupTypes) &&
+      saveLibrary(res.library) &&
+      saveRoutines(res.routines);
+    if (!ok) setStorageWarning(true);
   }, []);
 
   const updateSettings = useCallback((patch: Partial<TimerSettings>) => {
@@ -135,31 +264,51 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
   const value = useMemo<AppContextValue>(
     () => ({
-      savedTimers,
-      groups,
+      library,
+      routines,
+      customBlockTypes,
+      blockTypes,
+      groupTypes,
+      storageWarning,
       settings,
       activeState,
       sessionController,
       feedbackManager,
       pwaInstall,
-      saveTimer,
-      deleteTimer,
-      saveGroup,
-      deleteGroup,
+      saveLibraryItem,
+      deleteLibraryItem,
+      setLibraryItemPinned,
+      saveRoutine,
+      deleteRoutine,
+      saveCustomBlockType,
+      countBlockTypeRefs,
+      deleteCustomBlockType,
+      saveGroupType,
+      deleteGroupType,
       updateSettings,
     }),
     [
-      savedTimers,
-      groups,
+      library,
+      routines,
+      customBlockTypes,
+      blockTypes,
+      groupTypes,
+      storageWarning,
       settings,
       activeState,
       sessionController,
       feedbackManager,
       pwaInstall,
-      saveTimer,
-      deleteTimer,
-      saveGroup,
-      deleteGroup,
+      saveLibraryItem,
+      deleteLibraryItem,
+      setLibraryItemPinned,
+      saveRoutine,
+      deleteRoutine,
+      saveCustomBlockType,
+      countBlockTypeRefs,
+      deleteCustomBlockType,
+      saveGroupType,
+      deleteGroupType,
       updateSettings,
     ],
   );
