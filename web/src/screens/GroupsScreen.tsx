@@ -12,9 +12,16 @@ import {
 } from '../components/Icons.tsx';
 import { ModalDialog } from '../components/ModalDialog.tsx';
 import { useApp } from '../context/AppContext.tsx';
+import { getSemanticColorVars } from '../domain/colorTokens.ts';
 import { formatDurationSeconds } from '../domain/formatters.ts';
-import type { RoutineGroup } from '../domain/models.ts';
-import { expandGroup } from '../domain/workoutExpander.ts';
+import type { LibraryItem, Routine } from '../domain/models.ts';
+import {
+  cloneRoutineWithFreshIds,
+  computeLibraryItemDurationSeconds,
+  computeRoutineDurationSeconds,
+  resolveBlockType,
+} from '../domain/treeUtils.ts';
+import { expandRoutine } from '../domain/workoutExpander.ts';
 import { useI18n } from '../i18n/index.tsx';
 import { generateId } from '../services/storage.ts';
 
@@ -24,51 +31,80 @@ interface GroupsScreenProps {
   onEditGroup: (groupId: string) => void;
 }
 
+function itemMatchesQuery(item: LibraryItem, q: string): boolean {
+  if (item.name.toLowerCase().includes(q)) return true;
+  if (item.kind === 'group') {
+    if (item.startBlock?.name.toLowerCase().includes(q)) return true;
+    if (item.endBlock?.name.toLowerCase().includes(q)) return true;
+    return item.items.some((child) => itemMatchesQuery(child, q));
+  }
+  return false;
+}
+
 export function GroupsScreen({
   onNavigateToActiveTimer,
   onCreateGroup,
   onEditGroup,
 }: GroupsScreenProps) {
   const { t } = useI18n();
-  const { groups, settings, saveGroup, deleteGroup, sessionController } = useApp();
+  const {
+    routines,
+    blockTypes,
+    settings,
+    storageWarning,
+    saveRoutine,
+    deleteRoutine,
+    sessionController,
+  } = useApp();
   const deleteTitleId = useId();
 
   const [searchOpen, setSearchOpen] = useState(false);
   const [query, setQuery] = useState('');
-  const [menuGroupId, setMenuGroupId] = useState<string | null>(null);
-  const [pendingDelete, setPendingDelete] = useState<RoutineGroup | null>(null);
+  const [menuRoutineId, setMenuRoutineId] = useState<string | null>(null);
+  const [pendingDelete, setPendingDelete] = useState<Routine | null>(null);
 
-  const filteredGroups = useMemo(() => {
+  const evalOpts = useMemo(
+    () => ({
+      skipFinalRestOnLastSet: settings.skipFinalRestOnLastSet,
+      skipNestedPrepAndCooldown: settings.skipNestedPrepAndCooldown,
+      blockTypes,
+    }),
+    [settings.skipFinalRestOnLastSet, settings.skipNestedPrepAndCooldown, blockTypes],
+  );
+
+  const filteredRoutines = useMemo(() => {
     const q = query.trim().toLowerCase();
-    if (!q) return groups;
-    return groups.filter(
-      (g) =>
-        g.name.toLowerCase().includes(q) ||
-        g.items.some((item) => item.name.toLowerCase().includes(q)),
+    if (!q) return routines;
+    return routines.filter(
+      (r) =>
+        r.name.toLowerCase().includes(q) ||
+        [...r.startItems, ...r.mainItems, ...r.endItems].some((it) => itemMatchesQuery(it, q)),
     );
-  }, [groups, query]);
+  }, [routines, query]);
 
-  const handlePlayGroup = (group: RoutineGroup) => {
-    const workout = expandGroup(group, settings.skipFinalRestOnLastSet);
+  const handlePlayRoutine = (routine: Routine) => {
+    const workout = expandRoutine(routine, {
+      ...evalOpts,
+      resolveName: (k) => t(k as Parameters<typeof t>[0]),
+    });
     const result = sessionController.startWorkout(workout, true);
     if (result.ok) {
       onNavigateToActiveTimer();
     }
   };
 
-  const handleDuplicate = (group: RoutineGroup) => {
-    setMenuGroupId(null);
-    saveGroup({
-      ...group,
-      id: generateId(),
-      name: `${group.name} (${t('groups_copy_suffix')})`,
-      items: group.items.map((item) => ({ ...item, id: generateId() })),
+  const handleDuplicate = (routine: Routine) => {
+    setMenuRoutineId(null);
+    const copy = cloneRoutineWithFreshIds(routine, generateId);
+    saveRoutine({
+      ...copy,
+      name: `${routine.name} (${t('groups_copy_suffix')})`,
     });
   };
 
   const handleConfirmDelete = () => {
     if (pendingDelete) {
-      deleteGroup(pendingDelete.id);
+      deleteRoutine(pendingDelete.id);
     }
     setPendingDelete(null);
   };
@@ -77,7 +113,7 @@ export function GroupsScreen({
     <div className="relative flex flex-1 flex-col">
       <header className="pt-safe sticky top-0 z-10 flex min-h-16 items-center justify-between bg-background px-4">
         <h1 className="text-2xl font-normal text-on-surface">{t('tab_groups')}</h1>
-        {groups.length > 0 ? (
+        {routines.length > 0 ? (
           <button
             type="button"
             aria-label={t('groups_search_cd')}
@@ -93,12 +129,22 @@ export function GroupsScreen({
       </header>
 
       <div className="flex flex-1 flex-col gap-3 px-4 pb-28 pt-1">
+        {storageWarning ? (
+          <div
+            role="alert"
+            className="rounded-2xl border border-error/40 bg-error-container px-4 py-2.5 text-xs font-medium text-on-error-container"
+          >
+            {t('storage_warning_banner')}
+          </div>
+        ) : null}
+
         {searchOpen ? (
           <div className="relative">
             <SearchIcon className="pointer-events-none absolute left-3.5 top-1/2 h-5 w-5 -translate-y-1/2 text-on-surface-variant" />
             <input
               type="search"
               autoFocus
+              aria-label={t('groups_search_cd')}
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               placeholder={t('groups_search_placeholder')}
@@ -107,54 +153,58 @@ export function GroupsScreen({
           </div>
         ) : null}
 
-        {groups.length === 0 ? (
+        {routines.length === 0 ? (
           <div className="flex flex-1 flex-col items-center justify-center gap-3 py-20 text-center">
             <h2 className="text-lg font-semibold text-on-surface">{t('groups_empty_title')}</h2>
             <p className="max-w-xs text-sm text-on-surface-variant">
               {t('groups_empty_subtitle')}
             </p>
           </div>
-        ) : filteredGroups.length === 0 ? (
+        ) : filteredRoutines.length === 0 ? (
           <p className="py-12 text-center text-sm text-on-surface-variant">
             {t('groups_no_matches', query.trim())}
           </p>
         ) : (
-          filteredGroups.map((group) => {
-            const totalDuration = expandGroup(
-              group,
-              settings.skipFinalRestOnLastSet,
-            ).totalDurationSeconds;
-            const exerciseCount = group.items.filter((i) => i.kind === 'exercise').length;
-            const blockCount = group.items.filter((i) => i.kind === 'block').length;
-            const metaText =
-              blockCount > 0
-                ? t('groups_card_meta_mixed', group.rounds, exerciseCount, blockCount)
-                : t('groups_card_meta_exercises', group.rounds, exerciseCount);
-            const previewItems = group.items.slice(0, 3);
-            const overflowCount = group.items.length - previewItems.length;
-            const isMenuOpen = menuGroupId === group.id;
+          filteredRoutines.map((routine) => {
+            const totalDuration = computeRoutineDurationSeconds(routine, evalOpts);
+            const metaParts: string[] = [];
+            if (routine.startItems.length > 0) metaParts.push(t('groups_zone_meta_start'));
+            if (routine.mainItems.length > 0) {
+              metaParts.push(t('groups_zone_meta_rounds', routine.rounds));
+            }
+            if (routine.endItems.length > 0) metaParts.push(t('groups_zone_meta_end'));
+            const allItems = [...routine.startItems, ...routine.mainItems, ...routine.endItems];
+            metaParts.push(t('groups_zone_meta_items', allItems.length));
+
+            const previewItems = allItems.slice(0, 4);
+            const overflowCount = allItems.length - previewItems.length;
+            const isMenuOpen = menuRoutineId === routine.id;
 
             return (
               <article
-                key={group.id}
+                key={routine.id}
                 className="relative flex flex-col gap-3 rounded-3xl bg-surface-container p-4"
               >
                 <div className="flex items-start justify-between gap-2">
                   <div className="min-w-0 flex-1">
-                    <h2 className="truncate text-lg font-semibold text-on-surface">{group.name}</h2>
+                    <h2 className="truncate text-lg font-semibold text-on-surface">
+                      {routine.name}
+                    </h2>
                     <div className="mt-1 flex flex-wrap items-center gap-2">
                       <span className="font-mono-tnum rounded-full bg-surface-container-high px-2.5 py-0.5 text-xs font-semibold text-primary">
                         {formatDurationSeconds(totalDuration)}
                       </span>
-                      <span className="text-xs text-on-surface-variant">{metaText}</span>
+                      <span className="text-xs text-on-surface-variant">
+                        {metaParts.join(' • ')}
+                      </span>
                     </div>
                   </div>
 
                   <div className="flex items-center gap-1">
                     <button
                       type="button"
-                      aria-label={t('groups_play_cd', group.name)}
-                      onClick={() => handlePlayGroup(group)}
+                      aria-label={t('groups_play_cd', routine.name)}
+                      onClick={() => handlePlayRoutine(routine)}
                       className="flex h-11 w-11 items-center justify-center rounded-full bg-primary-container text-on-primary-container transition-transform active:scale-95"
                     >
                       <PlayIcon className="h-5 w-5" />
@@ -163,7 +213,7 @@ export function GroupsScreen({
                       type="button"
                       aria-label={t('groups_more_cd')}
                       aria-expanded={isMenuOpen}
-                      onClick={() => setMenuGroupId(isMenuOpen ? null : group.id)}
+                      onClick={() => setMenuRoutineId(isMenuOpen ? null : routine.id)}
                       className="flex h-10 w-10 items-center justify-center rounded-full text-on-surface-variant hover:bg-surface-container-high"
                     >
                       <MoreVertIcon className="h-5 w-5" />
@@ -176,14 +226,14 @@ export function GroupsScreen({
                     <div
                       className="fixed inset-0 z-20"
                       aria-hidden="true"
-                      onClick={() => setMenuGroupId(null)}
+                      onClick={() => setMenuRoutineId(null)}
                     />
                     <div className="absolute right-4 top-16 z-30 flex min-w-44 flex-col rounded-2xl border border-outline-variant bg-surface-container-high py-1.5">
                       <button
                         type="button"
                         onClick={() => {
-                          setMenuGroupId(null);
-                          onEditGroup(group.id);
+                          setMenuRoutineId(null);
+                          onEditGroup(routine.id);
                         }}
                         className="flex min-h-11 items-center gap-3 px-4 text-left text-sm text-on-surface hover:bg-surface-container-highest"
                       >
@@ -192,7 +242,7 @@ export function GroupsScreen({
                       </button>
                       <button
                         type="button"
-                        onClick={() => handleDuplicate(group)}
+                        onClick={() => handleDuplicate(routine)}
                         className="flex min-h-11 items-center gap-3 px-4 text-left text-sm text-on-surface hover:bg-surface-container-highest"
                       >
                         <CopyIcon className="h-4 w-4 text-on-surface-variant" />
@@ -201,8 +251,8 @@ export function GroupsScreen({
                       <button
                         type="button"
                         onClick={() => {
-                          setMenuGroupId(null);
-                          setPendingDelete(group);
+                          setMenuRoutineId(null);
+                          setPendingDelete(routine);
                         }}
                         className="flex min-h-11 items-center gap-3 px-4 text-left text-sm text-error hover:bg-error/10"
                       >
@@ -215,26 +265,45 @@ export function GroupsScreen({
 
                 {/* Item preview */}
                 <ul className="flex flex-col gap-1.5 rounded-2xl bg-surface-container-low p-3">
-                  {previewItems.map((item) => (
-                    <li key={item.id} className="flex items-center justify-between gap-2 text-xs">
-                      <span className="flex min-w-0 items-center gap-2 text-on-surface">
-                        {item.kind === 'block' ? (
-                          <TimeBlockIcon
-                            iconKey={item.iconName}
-                            className="h-3.5 w-3.5 shrink-0 text-phase-block"
-                          />
-                        ) : (
-                          <span className="h-2 w-2 shrink-0 rounded-full bg-phase-work" />
-                        )}
-                        <span className="truncate">{item.name}</span>
-                      </span>
-                      <span className="font-mono-tnum shrink-0 text-on-surface-variant">
-                        {item.kind === 'block'
-                          ? formatDurationSeconds(item.durationSeconds)
-                          : `${item.sets}× ${formatDurationSeconds(item.workSeconds)}/${formatDurationSeconds(item.restSeconds)}`}
-                      </span>
-                    </li>
-                  ))}
+                  {previewItems.map((item) => {
+                    const dur = computeLibraryItemDurationSeconds(item, evalOpts);
+                    const colorKey =
+                      item.kind === 'block'
+                        ? resolveBlockType(item.typeId, blockTypes).colorKey
+                        : item.items[0]?.kind === 'block'
+                          ? resolveBlockType(item.items[0].typeId, blockTypes).colorKey
+                          : 'MINT_TEAL';
+                    const colors = getSemanticColorVars(colorKey);
+                    const displayName =
+                      item.name.trim() ||
+                      (item.kind === 'block' && item.defaultNameKey
+                        ? t(item.defaultNameKey)
+                        : '');
+
+                    return (
+                      <li key={item.id} className="flex items-center justify-between gap-2 text-xs">
+                        <span className="flex min-w-0 items-center gap-2 text-on-surface">
+                          {item.kind === 'block' ? (
+                            <TimeBlockIcon
+                              iconKey={item.iconName}
+                              className="h-3.5 w-3.5 shrink-0"
+                              style={{ color: colors.accentVar }}
+                            />
+                          ) : (
+                            <span
+                              className="h-2 w-2 shrink-0 rounded-full"
+                              style={{ backgroundColor: colors.accentVar }}
+                              aria-hidden="true"
+                            />
+                          )}
+                          <span className="truncate">{displayName}</span>
+                        </span>
+                        <span className="font-mono-tnum shrink-0 text-on-surface-variant">
+                          {formatDurationSeconds(dur)}
+                        </span>
+                      </li>
+                    );
+                  })}
                   {overflowCount > 0 ? (
                     <li className="pt-0.5 text-xs text-on-surface-variant">
                       {t('group_more_items', overflowCount)}
@@ -244,7 +313,7 @@ export function GroupsScreen({
 
                 <button
                   type="button"
-                  onClick={() => onEditGroup(group.id)}
+                  onClick={() => onEditGroup(routine.id)}
                   className="flex min-h-10 w-full items-center justify-center gap-2 rounded-full bg-surface-container-high text-xs font-semibold text-on-surface hover:bg-surface-container-highest"
                 >
                   <EditIcon className="h-4 w-4" />

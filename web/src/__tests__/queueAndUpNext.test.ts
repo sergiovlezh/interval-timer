@@ -1,80 +1,222 @@
 import { describe, expect, it } from 'vitest';
-import type { IntervalStep, RoutineGroup } from '../domain/models.ts';
-import { buildQueueRounds, computeInitialQueueScrollIndex } from '../domain/queueModel.ts';
-import { resolveUpNextTitle } from '../domain/upNext.ts';
-import { expandGroup } from '../domain/workoutExpander.ts';
+import type { IntervalStep, Routine, WorkoutGroup } from '../domain/models.ts';
+import {
+  findActiveQueueSectionPosition,
+  isQueueRangeActive,
+  isQueueRangeCompleted,
+} from '../domain/queueModel.ts';
+import { formatStepSubtitle, formatStepTitle, resolveUpNextTitle } from '../domain/upNext.ts';
+import { expandLibraryItem, expandRoutine } from '../domain/workoutExpander.ts';
 
-const sampleGroup: RoutineGroup = {
-  id: 'g-1',
+const warmupGroup: WorkoutGroup = {
+  kind: 'group',
+  id: 'g-wu',
+  name: 'Warm-up',
+  groupTypeId: 'gt-warmup',
+  sets: 1,
+  startBlock: null,
+  items: [
+    {
+      kind: 'group',
+      id: 'sg-jog',
+      name: 'Jogging in place',
+      groupTypeId: null,
+      sets: 1,
+      startBlock: null,
+      items: [
+        {
+          kind: 'block',
+          id: 'b-jog',
+          name: '',
+          typeId: 'builtin:work',
+          durationSeconds: 60,
+          iconName: 'timer',
+        },
+      ],
+      endBlock: null,
+      pinnedToQuickAccess: false,
+    },
+    {
+      kind: 'group',
+      id: 'sg-jacks',
+      name: 'Jumping jacks',
+      groupTypeId: null,
+      sets: 1,
+      startBlock: null,
+      items: [
+        {
+          kind: 'block',
+          id: 'b-jacks',
+          name: '',
+          typeId: 'builtin:work',
+          durationSeconds: 45,
+          iconName: 'timer',
+        },
+      ],
+      endBlock: null,
+      pinnedToQuickAccess: false,
+    },
+  ],
+  endBlock: null,
+  pinnedToQuickAccess: false,
+};
+
+const squatsGroup: WorkoutGroup = {
+  kind: 'group',
+  id: 'e-1',
+  name: 'Squats',
+  groupTypeId: null,
+  sets: 2,
+  startBlock: {
+    kind: 'block',
+    id: 'e-1-p',
+    name: '',
+    typeId: 'builtin:prep',
+    durationSeconds: 5,
+    iconName: 'timer',
+  },
+  items: [
+    {
+      kind: 'block',
+      id: 'e-1-w',
+      name: '',
+      typeId: 'builtin:work',
+      durationSeconds: 30,
+      iconName: 'timer',
+    },
+    {
+      kind: 'block',
+      id: 'e-1-r',
+      name: '',
+      typeId: 'builtin:rest',
+      durationSeconds: 15,
+      iconName: 'timer',
+    },
+  ],
+  endBlock: null,
+  pinnedToQuickAccess: false,
+};
+
+const sampleRoutine: Routine = {
+  id: 'r-1',
   name: 'Circuit',
   rounds: 2,
-  pinnedToQuickAccess: false,
-  items: [
-    { kind: 'block', id: 'b-1', name: 'Warm-up', durationSeconds: 60, iconName: 'timer' },
+  startItems: [warmupGroup],
+  mainItems: [squatsGroup],
+  endItems: [
     {
-      kind: 'exercise',
-      id: 'e-1',
-      name: 'Squats',
-      sets: 2,
-      workSeconds: 30,
-      restSeconds: 15,
-      prepSeconds: 5,
-      coolDownSeconds: 0,
-      pinnedToQuickAccess: false,
+      kind: 'block',
+      id: 'b-end',
+      name: 'Stretch',
+      typeId: 'builtin:cooldown',
+      durationSeconds: 90,
+      iconName: 'timer',
     },
   ],
 };
 
 describe('queueModel & upNext', () => {
-  it('groups routine steps by round and calculates scroll index', () => {
-    const workout = expandGroup(sampleGroup, true);
-    const rounds = buildQueueRounds(workout, sampleGroup);
+  it('builds START / MAIN / END queue zones with expandable compound groups', () => {
+    const workout = expandRoutine(sampleRoutine, { skipFinalRestOnLastSet: true });
 
-    expect(rounds).toHaveLength(2);
-    expect(rounds[0].items).toHaveLength(2);
-    expect(rounds[0].items[0].metadata).toEqual({ kind: 'block', durationSeconds: 60 });
-    expect(rounds[0].items[1].metadata).toEqual({
-      kind: 'exercise',
-      sets: 2,
-      workSeconds: 30,
-      restSeconds: 15,
-    });
-    expect(rounds[1].items[0].firstStepIndex).toBe(5);
-    expect(computeInitialQueueScrollIndex(rounds, 2, 0)).toBe(3);
+    expect(workout.hasQueue).toBe(true);
+    expect(workout.queue.map((q) => q.zone)).toEqual(['START', 'MAIN', 'MAIN', 'END']);
+    expect(workout.queue[0].items[0].isExpandable).toBe(true);
+    expect(workout.queue[0].items[0].subItems).toHaveLength(2);
+    expect(workout.queue[1].roundIndex).toBe(1);
+    expect(workout.queue[2].roundIndex).toBe(2);
+    expect(workout.queue[3].items[0].kind).toBe('block');
+
+    const posStart = findActiveQueueSectionPosition(workout.queue, 1);
+    expect(posStart).toEqual({ zoneIndex: 0, itemIndex: 0 });
+    expect(isQueueRangeActive(0, 1, 1)).toBe(true);
+    expect(isQueueRangeCompleted(1, 2)).toBe(true);
   });
 
-  it('resolves Up Next title with exercise names for WORK and PREP', () => {
+  it('builds a queue for a standalone compound group launched from Library', () => {
+    const workout = expandLibraryItem(warmupGroup);
+    expect(workout.hasQueue).toBe(true);
+    expect(workout.queue).toHaveLength(1);
+    expect(workout.queue[0].items[0].isExpandable).toBe(true);
+    expect(workout.queue[0].items[0].subItems).toHaveLength(2);
+  });
+
+  it('formats active titles, adaptive subtitles, and Up Next labels', () => {
     const base: IntervalStep = {
       index: 0,
-      phase: 'WORK',
+      blockTypeId: 'builtin:work',
+      role: 'WORK',
+      soundProfile: 'WORK',
+      colorKey: 'MINT_TEAL',
+      customBadgeLabel: null,
+      origin: 'GROUP_STEP',
       durationSeconds: 30,
       durationMs: 30_000,
-      label: 'Push-ups',
+      groupName: 'Push-ups',
+      subGroupName: null,
+      blockName: '',
+      zone: 'MAIN',
+      roundIndex: 1,
+      totalRounds: 2,
+      outerSetIndex: null,
+      outerTotalSets: null,
+      outerStepUnitIndex: null,
+      outerTotalStepUnits: null,
       setIndex: 1,
       totalSets: 3,
-      roundIndex: null,
-      totalRounds: null,
-      itemIndex: null,
-      totalItems: null,
-      sourceItemId: 'e-1',
+      stepUnitIndex: 1,
+      totalStepUnits: 1,
+      activityItemId: 'e-1',
+      queueSectionIndex: 0,
+      queueSubItemIndex: null,
     };
 
-    expect(resolveUpNextTitle(base, 'WORK', 'Preparation - Push-ups')).toBe('Push-ups');
-    expect(resolveUpNextTitle({ ...base, label: '  ' }, 'WORK', 'WORK')).toBe('WORK');
+    const prepFmt = (n: string) => `Preparation - ${n}`;
+    expect(formatStepTitle(base, 'Quick Timer')).toBe('Push-ups');
     expect(
-      resolveUpNextTitle({ ...base, phase: 'PREP' }, 'PREPARATION', 'Preparation - Push-ups'),
-    ).toBe('Preparation - Push-ups');
-    expect(resolveUpNextTitle({ ...base, phase: 'REST' }, 'REST', 'Preparation - Push-ups')).toBe(
-      'REST',
-    );
+      formatStepTitle(
+        { ...base, groupName: 'Warm-up', subGroupName: 'Jogging in place' },
+        'Quick Timer',
+      ),
+    ).toBe('Warm-up - Jogging in place');
     expect(
-      resolveUpNextTitle({ ...base, phase: 'COOL_DOWN' }, 'COOL DOWN', 'Preparation - Push-ups'),
-    ).toBe('COOL DOWN');
+      formatStepTitle(
+        { ...base, groupName: 'Superset', blockName: 'Remo' },
+        'Quick Timer',
+      ),
+    ).toBe('Superset - Remo');
+
+    expect(
+      formatStepSubtitle(base, 'WORK', {
+        standaloneBlock: 'Standalone',
+        setOf: (i, n) => `Set ${i} of ${n}`,
+        stepOf: (i, n) => `Step ${i} of ${n}`,
+      }),
+    ).toBe('Set 1 of 3');
+
+    expect(resolveUpNextTitle(base, 'WORK', prepFmt)).toBe('Push-ups');
+    expect(resolveUpNextTitle({ ...base, groupName: '' }, 'WORK', prepFmt)).toBe('WORK');
     expect(
       resolveUpNextTitle(
-        { ...base, phase: 'BLOCK', label: 'Hydration' },
+        { ...base, origin: 'GROUP_START', blockTypeId: 'builtin:prep', role: 'REST' },
+        'PREPARATION',
+        prepFmt,
+      ),
+    ).toBe('Preparation - Push-ups');
+    expect(
+      resolveUpNextTitle({ ...base, role: 'REST', blockName: '' }, 'REST', prepFmt),
+    ).toBe('REST');
+    expect(
+      resolveUpNextTitle(
+        {
+          ...base,
+          origin: 'STANDALONE_BLOCK',
+          role: 'REST',
+          groupName: '',
+          blockName: 'Hydration',
+        },
         'TIME BLOCK',
-        'Preparation - Hydration',
+        prepFmt,
       ),
     ).toBe('Hydration');
   });

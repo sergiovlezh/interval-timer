@@ -331,6 +331,38 @@ export function PauseCircleIcon(props: IconProps) {
   );
 }
 
+export function PinIcon(props: IconProps) {
+  return (
+    <SvgIcon {...props}>
+      <path d="M16 9V4h1c.55 0 1-.45 1-1s-.45-1-1-1H7c-.55 0-1 .45-1 1s.45 1 1 1h1v5c0 1.66-1.34 3-3 3v2h5.97v7l1 1 1-1v-7H19v-2c-1.66 0-3-1.34-3-3z" />
+    </SvgIcon>
+  );
+}
+
+export function UnpinIcon(props: IconProps) {
+  return (
+    <SvgIcon {...props}>
+      <path d="m2.27 2.27-1.41 1.41L8.18 11C7.07 11.49 6.22 12.63 6 14h4.97v7l1 1 1-1v-7h1.18l5.17 5.17 1.41-1.41L2.27 2.27zM16 9V4h1c.55 0 1-.45 1-1s-.45-1-1-1H7c-.45 0-.82.3-.95.71L16 12.66V12c1.66 0 3 1.34 3 3h-1.66L16 13.66V9z" />
+    </SvgIcon>
+  );
+}
+
+export function LockIcon(props: IconProps) {
+  return (
+    <SvgIcon {...props}>
+      <path d="M18 8h-1V6c0-2.76-2.24-5-5-5S7 3.24 7 6v2H6c-1.1 0-2 .9-2 2v10c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V10c0-1.1-.9-2-2-2zm-6 9c-1.1 0-2-.9-2-2s.9-2 2-2 2 .9 2 2-.9 2-2 2zm3.1-9H8.9V6c0-1.71 1.39-3.1 3.1-3.1 1.71 0 3.1 1.39 3.1 3.1v2z" />
+    </SvgIcon>
+  );
+}
+
+export function LibraryIcon(props: IconProps) {
+  return (
+    <SvgIcon {...props}>
+      <path d="M4 6H2v14c0 1.1.9 2 2 2h14v-2H4V6zm16-4H8c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2zm-1 9h-4v4h-2v-4H9V9h4V5h2v4h4v2z" />
+    </SvgIcon>
+  );
+}
+
 export function TimeBlockIcon({ iconKey, ...props }: IconProps & { iconKey: TimeBlockIconKey }) {
   switch (iconKey) {
     case 'water_drop':

@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { MenuGridIcon, RoutinesIcon, TimerIcon } from './components/Icons.tsx';
-import { AppProvider, useApp } from './context/AppContext.tsx';
-import { isTimerActive } from './domain/activeTimerEngine.ts';
+import { AppProvider } from './context/AppContext.tsx';
 import { I18nProvider, useI18n } from './i18n/index.tsx';
 import { AboutScreen } from './screens/AboutScreen.tsx';
 import { ActiveTimerScreen } from './screens/ActiveTimerScreen.tsx';
@@ -24,20 +23,22 @@ export type AppRoute =
 
 type TopLevelTab = 'timers' | 'groups' | 'menu';
 
+export type BackInterceptor = () => boolean;
+
 function isTopLevel(route: AppRoute): route is { name: TopLevelTab } {
   return route.name === 'timers' || route.name === 'groups' || route.name === 'menu';
 }
 
 function AppShell() {
   const { t } = useI18n();
-  const { activeState } = useApp();
   const [stack, setStack] = useState<AppRoute[]>([{ name: 'timers' }]);
-  const [activeBackNonce, setActiveBackNonce] = useState(0);
-  const current = stack[stack.length - 1];
-  const currentRef = useRef(current);
-  currentRef.current = current;
-  const activeRef = useRef(false);
-  activeRef.current = isTimerActive(activeState);
+  const backInterceptorRef = useRef<BackInterceptor | null>(null);
+  const stackRef = useRef(stack);
+  stackRef.current = stack;
+
+  const registerBackInterceptor = useCallback((handler: BackInterceptor | null) => {
+    backInterceptorRef.current = handler;
+  }, []);
 
   const pushRoute = useCallback((route: AppRoute) => {
     setStack((prev) => {
@@ -67,10 +68,10 @@ function AppShell() {
   useEffect(() => {
     window.history.replaceState({ depth: 1 }, '');
     const handlePop = () => {
-      if (currentRef.current.name === 'active' && activeRef.current) {
-        // Keep user on Active Timer and open exit confirmation modal.
-        window.history.pushState({ depth: 2, activeGuard: true }, '');
-        setActiveBackNonce((n) => n + 1);
+      // Allow the active screen (ActiveTimer, EditGroup, Library) to consume back presses
+      // for drill-down breadcrumbs or exit confirmations without discarding state.
+      if (backInterceptorRef.current && backInterceptorRef.current()) {
+        window.history.pushState({ depth: stackRef.current.length, guarded: true }, '');
         return;
       }
       setStack((prev) => (prev.length > 1 ? prev.slice(0, -1) : prev));
@@ -79,6 +80,7 @@ function AppShell() {
     return () => window.removeEventListener('popstate', handlePop);
   }, []);
 
+  const current = stack[stack.length - 1];
   const showBottomBar = isTopLevel(current);
 
   const tabs: Array<{ name: TopLevelTab; label: string; icon: typeof TimerIcon }> = [
@@ -90,11 +92,7 @@ function AppShell() {
   const renderScreen = () => {
     switch (current.name) {
       case 'timers':
-        return (
-          <TimersScreen
-            onNavigateToActiveTimer={() => pushRoute({ name: 'active' })}
-          />
-        );
+        return <TimersScreen onNavigateToActiveTimer={() => pushRoute({ name: 'active' })} />;
       case 'groups':
         return (
           <GroupsScreen
@@ -106,7 +104,8 @@ function AppShell() {
       case 'edit-group':
         return (
           <EditGroupScreen
-            groupId={current.groupId}
+            routineId={current.groupId}
+            registerBackInterceptor={registerBackInterceptor}
             onBack={popRoute}
           />
         );
@@ -127,7 +126,7 @@ function AppShell() {
       case 'active':
         return (
           <ActiveTimerScreen
-            backRequestNonce={activeBackNonce}
+            registerBackInterceptor={registerBackInterceptor}
             onExitedOrDone={() => {
               setStack((prev) => {
                 const next = prev.filter((r) => r.name !== 'active');

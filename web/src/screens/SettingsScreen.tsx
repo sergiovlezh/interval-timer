@@ -262,6 +262,13 @@ export function SettingsScreen({ onBack }: SettingsScreenProps) {
             checked={settings.skipFinalRestOnLastSet}
             onChange={(skipFinalRestOnLastSet) => updateSettings({ skipFinalRestOnLastSet })}
           />
+          <hr className="border-surface-container-high" />
+          <SwitchRow
+            label={t('settings_skip_nested_prep_cooldown')}
+            description={t('settings_skip_nested_prep_cooldown_desc')}
+            checked={settings.skipNestedPrepAndCooldown}
+            onChange={(skipNestedPrepAndCooldown) => updateSettings({ skipNestedPrepAndCooldown })}
+          />
         </SectionCard>
 
         {/* Section 5: General */}
@@ -381,10 +388,12 @@ function SegmentedGroup<T extends string>({
 
 function SwitchRow({
   label,
+  description,
   checked,
   onChange,
 }: {
   label: string;
+  description?: string;
   checked: boolean;
   onChange: (next: boolean) => void;
 }) {
@@ -396,7 +405,12 @@ function SwitchRow({
       onClick={() => onChange(!checked)}
       className="flex min-h-11 w-full items-center justify-between gap-3 py-0.5 text-left"
     >
-      <span className="flex-1 text-sm text-on-surface">{label}</span>
+      <div className="flex flex-1 flex-col gap-0.5">
+        <span className="text-sm text-on-surface">{label}</span>
+        {description ? (
+          <span className="text-xs text-on-surface-variant">{description}</span>
+        ) : null}
+      </div>
       <span
         className={`relative inline-flex h-8 w-[52px] shrink-0 items-center rounded-full border-2 transition-colors ${
           checked

@@ -1,30 +1,35 @@
-import { useEffect, useId, useMemo, useRef } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import type { ActiveTimerState } from '../domain/activeTimerEngine.ts';
+import { getSemanticColorVars } from '../domain/colorTokens.ts';
 import { formatDurationSeconds } from '../domain/formatters.ts';
-import type { ExpandedWorkout, RoutineGroup } from '../domain/models.ts';
-import { buildQueueRounds } from '../domain/queueModel.ts';
+import type { ExpandedWorkout, QueueZoneSection } from '../domain/models.ts';
+import { isQueueRangeActive, isQueueRangeCompleted } from '../domain/queueModel.ts';
 import { useI18n } from '../i18n/index.tsx';
-import { CheckCircleIcon, CloseIcon, PlayIcon } from './Icons.tsx';
+import {
+  CheckCircleIcon,
+  CloseIcon,
+  ExpandLessIcon,
+  ExpandMoreIcon,
+  PlayIcon,
+} from './Icons.tsx';
 
 interface RoutineQueueDrawerProps {
   open: boolean;
   state: ActiveTimerState;
   workout: ExpandedWorkout;
-  group: RoutineGroup | null;
   onJumpToStep: (stepIndex: number) => void;
   onDismiss: () => void;
 }
 
 /**
- * Right-aligned modal side sheet displaying the Routine Queue.
- * Uses native `<dialog>` opened via `showModal()` per Modern Web Guidance
- * (with Safari click-outside fallback and auto-scroll to the active section).
+ * Right-aligned modal side sheet displaying the precomputed workout queue.
+ * Supports 3-zone Routines (START / MAIN Rounds / END) AND standalone compound groups,
+ * with collapsible sub-items for jumping straight into any sub-exercise.
  */
 export function RoutineQueueDrawer({
   open,
   state,
   workout,
-  group,
   onJumpToStep,
   onDismiss,
 }: RoutineQueueDrawerProps) {
@@ -33,18 +38,28 @@ export function RoutineQueueDrawer({
   const dialogRef = useRef<HTMLDialogElement>(null);
   const sheetRef = useRef<HTMLDivElement>(null);
   const activeItemRef = useRef<HTMLButtonElement>(null);
+  const [expandedKeys, setExpandedKeys] = useState<Set<string>>(() => new Set());
 
-  const currentStep = workout.steps[state.currentStepIndex] ?? null;
-  const currentRound = currentStep?.roundIndex ?? 1;
-  const currentItemIdx = currentStep?.itemIndex ?? 0;
-
-  const rounds = useMemo(() => buildQueueRounds(workout, group), [workout, group]);
-  const showRoundHeaders = rounds.length > 1;
+  const currentStepIdx = state.currentStepIndex;
+  const currentStep = workout.steps[currentStepIdx] ?? null;
 
   useEffect(() => {
     const dialog = dialogRef.current;
     if (!dialog) return;
     if (open && !dialog.open) {
+      // Auto-expand the active compound group on open.
+      const autoKeys = new Set<string>();
+      workout.queue.forEach((zoneSection, zi) => {
+        zoneSection.items.forEach((item, ii) => {
+          if (
+            item.isExpandable &&
+            isQueueRangeActive(item.firstStepIndex, item.lastStepIndex, currentStepIdx)
+          ) {
+            autoKeys.add(`z${zi}_i${ii}`);
+          }
+        });
+      });
+      setExpandedKeys(autoKeys);
       dialog.showModal();
       requestAnimationFrame(() => {
         activeItemRef.current?.scrollIntoView({ block: 'center', behavior: 'instant' });
@@ -52,7 +67,7 @@ export function RoutineQueueDrawer({
     } else if (!open && dialog.open) {
       dialog.close();
     }
-  }, [open]);
+  }, [open, workout.queue, currentStepIdx]);
 
   // Light-dismiss when tapping outside the side sheet.
   useEffect(() => {
@@ -68,6 +83,33 @@ export function RoutineQueueDrawer({
     return () => dialog.removeEventListener('click', handleClick);
   }, [onDismiss]);
 
+  const toggleExpand = (key: string) => {
+    setExpandedKeys((prev) => {
+      const next = new Set(prev);
+      if (next.has(key)) next.delete(key);
+      else next.add(key);
+      return next;
+    });
+  };
+
+  const badgeText = (() => {
+    if (currentStep?.zone === 'START') return t('queue_zone_start');
+    if (currentStep?.zone === 'END') return t('queue_zone_end');
+    if (currentStep?.zone === 'MAIN' && currentStep.roundIndex !== null) {
+      return t('queue_round_badge', currentStep.roundIndex, workout.totalRounds);
+    }
+    return t('queue_standalone_steps_badge', workout.steps.length);
+  })();
+
+  const zoneHeaderLabel = (section: QueueZoneSection): string | null => {
+    if (section.zone === 'START') return t('queue_zone_start');
+    if (section.zone === 'END') return t('queue_zone_end');
+    if (section.zone === 'MAIN' && section.roundIndex !== null) {
+      return t('queue_round_header', section.roundIndex);
+    }
+    return null;
+  };
+
   return (
     <dialog
       ref={dialogRef}
@@ -82,7 +124,7 @@ export function RoutineQueueDrawer({
         <div className="flex h-full w-full justify-end">
           <div
             ref={sheetRef}
-            className="animate-drawer-in pt-safe pb-safe flex h-full w-[82vw] max-w-[360px] flex-col gap-3 rounded-l-[28px] border-y border-l border-outline-variant bg-surface-container-high p-4 text-on-surface"
+            className="animate-drawer-in pt-safe pb-safe flex h-full w-[84vw] max-w-[368px] flex-col gap-3 rounded-l-[28px] border-y border-l border-outline-variant bg-surface-container-high p-4 text-on-surface"
           >
             {/* Header */}
             <div className="flex items-start justify-between gap-2">
@@ -91,7 +133,7 @@ export function RoutineQueueDrawer({
                   {t('queue_title_suffix', workout.title)}
                 </h1>
                 <span className="inline-flex w-fit rounded-full bg-surface-container px-2.5 py-0.5 text-xs font-medium text-primary">
-                  {t('queue_round_badge', currentRound, workout.totalRounds)}
+                  {badgeText}
                 </span>
                 <p className="text-xs text-on-surface-variant">{t('queue_tap_hint')}</p>
               </div>
@@ -105,87 +147,177 @@ export function RoutineQueueDrawer({
               </button>
             </div>
 
-            {/* Scrollable Rounds List */}
+            {/* Scrollable Zones List */}
             <div className="flex flex-1 flex-col gap-2 overflow-y-auto pr-0.5">
-              {rounds.map((roundGroup, roundPos) => {
-                const isCurrentRound = roundGroup.roundIndex === currentRound;
+              {workout.queue.map((zoneSection, zi) => {
+                const header = zoneHeaderLabel(zoneSection);
+                const isActiveZone = zoneSection.items.some((it) =>
+                  isQueueRangeActive(it.firstStepIndex, it.lastStepIndex, currentStepIdx),
+                );
                 return (
-                  <div key={roundGroup.roundIndex} className="flex flex-col gap-2">
-                    {showRoundHeaders ? (
+                  <div key={`z${zi}`} className="flex flex-col gap-2">
+                    {header ? (
                       <h2
                         className={`px-1 text-xs font-medium tracking-wider uppercase ${
-                          roundPos > 0 ? 'mt-2' : ''
-                        } ${isCurrentRound ? 'text-primary' : 'text-on-surface-variant'}`}
+                          zi > 0 ? 'mt-2' : ''
+                        } ${isActiveZone ? 'text-primary' : 'text-on-surface-variant'}`}
                       >
-                        {t('queue_round_header', roundGroup.roundIndex)}
+                        {header}
                       </h2>
                     ) : null}
 
-                    {roundGroup.items.map((section) => {
-                      const isCompleted =
-                        section.roundIndex < currentRound ||
-                        (section.roundIndex === currentRound && section.itemIndex < currentItemIdx);
-                      const isActive =
-                        section.roundIndex === currentRound && section.itemIndex === currentItemIdx;
-
+                    {zoneSection.items.map((section, ii) => {
+                      const sectionKey = `z${zi}_i${ii}`;
+                      const isCompleted = isQueueRangeCompleted(
+                        section.lastStepIndex,
+                        currentStepIdx,
+                      );
+                      const isActive = isQueueRangeActive(
+                        section.firstStepIndex,
+                        section.lastStepIndex,
+                        currentStepIdx,
+                      );
+                      const isExpanded = expandedKeys.has(sectionKey);
                       const subtitle =
-                        section.metadata.kind === 'block'
+                        section.kind === 'block'
                           ? t(
                               'queue_standalone_block',
-                              formatDurationSeconds(section.metadata.durationSeconds),
+                              formatDurationSeconds(section.durationSeconds),
                             )
-                          : isActive &&
-                              currentStep?.setIndex !== null &&
-                              currentStep?.totalSets !== null
-                            ? t('active_set_subtitle', currentStep.setIndex, currentStep.totalSets)
-                            : t(
-                                'group_item_sets_summary',
-                                section.metadata.sets,
-                                formatDurationSeconds(section.metadata.workSeconds),
-                                formatDurationSeconds(section.metadata.restSeconds),
-                              );
+                          : t(
+                              'group_items_count_summary',
+                              section.subItems.length > 0 ? section.subItems.length : section.sets ?? 1,
+                              formatDurationSeconds(section.durationSeconds),
+                            );
+                      const colors = getSemanticColorVars(section.colorKey);
 
                       return (
-                        <button
-                          key={`r${section.roundIndex}_i${section.itemIndex}`}
-                          ref={isActive ? activeItemRef : undefined}
-                          type="button"
-                          onClick={() => {
-                            if (!isActive) {
-                              onJumpToStep(section.firstStepIndex);
-                            }
-                            onDismiss();
-                          }}
-                          className={`flex w-full items-center gap-2.5 rounded-2xl p-3 text-left transition-colors ${
-                            isActive
-                              ? 'bg-primary-container text-on-primary-container'
-                              : isCompleted
-                                ? 'bg-surface-container text-on-surface-variant hover:bg-surface-container-highest'
-                                : 'bg-surface-container-low text-on-surface hover:bg-surface-container'
-                          }`}
-                        >
-                          {isCompleted ? (
-                            <CheckCircleIcon className="h-[18px] w-[18px] shrink-0 text-primary" />
-                          ) : null}
-                          <div className="min-w-0 flex-1">
-                            {isActive ? (
-                              <span className="block text-[11px] font-semibold uppercase tracking-wide opacity-90">
-                                {t('queue_active_now')}
-                              </span>
-                            ) : null}
-                            <p className="truncate text-sm font-semibold">
-                              {section.itemIndex + 1}. {section.name}
-                            </p>
-                            <p
-                              className={`text-xs ${
-                                isActive ? 'opacity-85' : 'text-on-surface-variant'
-                              }`}
+                        <div key={sectionKey} className="flex flex-col gap-1.5">
+                          <div
+                            className={`flex w-full items-center gap-1 rounded-2xl p-1 transition-colors ${
+                              isActive
+                                ? 'bg-primary-container text-on-primary-container'
+                                : isCompleted
+                                  ? 'bg-surface-container text-on-surface-variant'
+                                  : 'bg-surface-container-low text-on-surface'
+                            }`}
+                          >
+                            <button
+                              ref={isActive && !isExpanded ? activeItemRef : undefined}
+                              type="button"
+                              onClick={() => {
+                                if (!isActive) {
+                                  onJumpToStep(section.firstStepIndex);
+                                }
+                                onDismiss();
+                              }}
+                              className="flex min-w-0 flex-1 items-center gap-2.5 rounded-xl p-2 text-left"
                             >
-                              {subtitle}
-                            </p>
+                              {isCompleted ? (
+                                <CheckCircleIcon className="h-[18px] w-[18px] shrink-0 text-primary" />
+                              ) : (
+                                <span
+                                  className="h-2.5 w-2.5 shrink-0 rounded-full"
+                                  style={{
+                                    backgroundColor: isActive ? 'currentColor' : colors.accentVar,
+                                  }}
+                                  aria-hidden="true"
+                                />
+                              )}
+                              <div className="min-w-0 flex-1">
+                                {isActive ? (
+                                  <span className="block text-[11px] font-semibold uppercase tracking-wide opacity-90">
+                                    {t('queue_active_now')}
+                                  </span>
+                                ) : null}
+                                <p className="truncate text-sm font-semibold">
+                                  {section.itemIndex + 1}. {section.name}
+                                </p>
+                                <p
+                                  className={`text-xs ${
+                                    isActive ? 'opacity-85' : 'text-on-surface-variant'
+                                  }`}
+                                >
+                                  {subtitle}
+                                </p>
+                              </div>
+                              {isActive && !section.isExpandable ? (
+                                <PlayIcon className="h-5 w-5 shrink-0" />
+                              ) : null}
+                            </button>
+
+                            {section.isExpandable ? (
+                              <button
+                                type="button"
+                                aria-expanded={isExpanded}
+                                aria-label={
+                                  isExpanded
+                                    ? t('queue_collapse_cd', section.name)
+                                    : t('queue_expand_cd', section.name)
+                                }
+                                onClick={() => toggleExpand(sectionKey)}
+                                className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full hover:bg-black/10"
+                              >
+                                {isExpanded ? (
+                                  <ExpandLessIcon className="h-5 w-5" />
+                                ) : (
+                                  <ExpandMoreIcon className="h-5 w-5" />
+                                )}
+                              </button>
+                            ) : null}
                           </div>
-                          {isActive ? <PlayIcon className="h-5 w-5 shrink-0" /> : null}
-                        </button>
+
+                          {section.isExpandable && isExpanded ? (
+                            <div className="ml-4 flex flex-col gap-1 border-l-2 border-outline-variant/40 pl-3">
+                              {section.subItems.map((sub) => {
+                                const subDone = isQueueRangeCompleted(
+                                  sub.lastStepIndex,
+                                  currentStepIdx,
+                                );
+                                const subActive = isQueueRangeActive(
+                                  sub.firstStepIndex,
+                                  sub.lastStepIndex,
+                                  currentStepIdx,
+                                );
+                                const subColors = getSemanticColorVars(sub.colorKey);
+                                return (
+                                  <button
+                                    key={sub.key}
+                                    ref={subActive ? activeItemRef : undefined}
+                                    type="button"
+                                    onClick={() => {
+                                      if (!subActive) {
+                                        onJumpToStep(sub.firstStepIndex);
+                                      }
+                                      onDismiss();
+                                    }}
+                                    className={`flex min-h-10 w-full items-center gap-2 rounded-xl px-2.5 py-1.5 text-left text-xs transition-colors ${
+                                      subActive
+                                        ? 'bg-primary/20 font-semibold text-primary'
+                                        : subDone
+                                          ? 'text-on-surface-variant hover:bg-surface-container'
+                                          : 'text-on-surface hover:bg-surface-container'
+                                    }`}
+                                  >
+                                    {subDone ? (
+                                      <CheckCircleIcon className="h-4 w-4 shrink-0 text-primary" />
+                                    ) : (
+                                      <span
+                                        className="h-2 w-2 shrink-0 rounded-full"
+                                        style={{ backgroundColor: subColors.accentVar }}
+                                        aria-hidden="true"
+                                      />
+                                    )}
+                                    <span className="min-w-0 flex-1 truncate">{sub.name}</span>
+                                    <span className="font-mono-tnum shrink-0 opacity-80">
+                                      {formatDurationSeconds(sub.durationSeconds)}
+                                    </span>
+                                  </button>
+                                );
+                              })}
+                            </div>
+                          ) : null}
+                        </div>
                       );
                     })}
                   </div>

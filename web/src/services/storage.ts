@@ -15,23 +15,21 @@ import {
   type CenterTapAction,
   type DefaultGroupTypeNameKey,
   type DefaultSeedBlockNameKey,
-  type ExerciseTimer,
   type GroupChildItem,
   type GroupTypeDefinition,
   type LibraryItem,
   type Routine,
   type RoutineEntry,
-  type RoutineGroup,
-  type RoutineItem,
   type SemanticColorKey,
   type SoundCueProfile,
+  type TimeBlock,
   type TimeBlockIconKey,
-  type TimeBlockV2,
   type TimerSettings,
   type WorkoutGroup,
 } from '../domain/models.ts';
 import { getBuiltInForRole, resolveBlockType } from '../domain/treeUtils.ts';
 
+/** Legacy v1 keys kept read-only for atomic migration. */
 export const STORAGE_KEYS = {
   timers: 'interval-timer:timers:v1',
   groups: 'interval-timer:groups:v1',
@@ -46,6 +44,33 @@ export const STORAGE_KEYS_V2 = {
   library: 'interval-timer:library:v2',
   routines: 'interval-timer:routines:v2',
 } as const;
+
+// Minimal internal v1 shapes used strictly for migrating existing localStorage data.
+interface V1ExerciseTimer {
+  kind: 'exercise';
+  id: string;
+  name: string;
+  sets: number;
+  workSeconds: number;
+  restSeconds: number;
+  prepSeconds: number;
+  coolDownSeconds: number;
+}
+
+interface V1TimeBlock {
+  kind: 'block';
+  id: string;
+  name: string;
+  durationSeconds: number;
+  iconName: TimeBlockIconKey;
+}
+
+interface V1RoutineGroup {
+  id: string;
+  name: string;
+  rounds: number;
+  items: Array<V1ExerciseTimer | V1TimeBlock>;
+}
 
 let requestedPersistence = false;
 
@@ -116,7 +141,7 @@ function asPositiveInt(value: unknown, fallback: number, min = 1): number {
   return Math.max(min, Math.trunc(value));
 }
 
-function sanitizeExerciseTimer(raw: unknown): ExerciseTimer | null {
+function readV1Exercise(raw: unknown): V1ExerciseTimer | null {
   if (!raw || typeof raw !== 'object') return null;
   const obj = raw as Record<string, unknown>;
   if (typeof obj.id !== 'string' || obj.id.trim().length === 0) return null;
@@ -129,65 +154,54 @@ function sanitizeExerciseTimer(raw: unknown): ExerciseTimer | null {
     restSeconds: asPositiveInt(obj.restSeconds, 60, 0),
     prepSeconds: asPositiveInt(obj.prepSeconds, 0, 0),
     coolDownSeconds: asPositiveInt(obj.coolDownSeconds, 0, 0),
-    pinnedToQuickAccess: obj.pinnedToQuickAccess === true,
   };
 }
 
-function sanitizeRoutineItem(raw: unknown): RoutineItem | null {
-  if (!raw || typeof raw !== 'object') return null;
-  const obj = raw as Record<string, unknown>;
-  if (obj.kind === 'block') {
-    if (typeof obj.id !== 'string' || !obj.id.trim()) return null;
-    if (typeof obj.name !== 'string' || !obj.name.trim()) return null;
-    const iconCandidate = obj.iconName as TimeBlockIconKey;
-    return {
-      kind: 'block',
-      id: obj.id,
-      name: obj.name,
-      durationSeconds: asPositiveInt(obj.durationSeconds, 60, 1),
-      iconName: VALID_BLOCK_ICONS.includes(iconCandidate) ? iconCandidate : DEFAULT_BLOCK_ICON,
-    };
-  }
-  return sanitizeExerciseTimer(raw);
-}
-
-export function loadTimers(): ExerciseTimer[] {
+function readV1Timers(): V1ExerciseTimer[] {
   const parsed = safeReadJson(STORAGE_KEYS.timers);
   if (!Array.isArray(parsed)) return [];
-  return parsed.map(sanitizeExerciseTimer).filter((t): t is ExerciseTimer => t !== null);
+  return parsed.map(readV1Exercise).filter((t): t is V1ExerciseTimer => t !== null);
 }
 
-export function saveTimers(timers: ExerciseTimer[]): void {
-  safeWriteRaw(STORAGE_KEYS.timers, JSON.stringify(timers));
-}
-
-export function loadGroups(): RoutineGroup[] {
+function readV1Groups(): V1RoutineGroup[] {
   const parsed = safeReadJson(STORAGE_KEYS.groups);
   if (!Array.isArray(parsed)) return [];
-  const groups: RoutineGroup[] = [];
+  const groups: V1RoutineGroup[] = [];
   for (const raw of parsed) {
     if (!raw || typeof raw !== 'object') continue;
     const obj = raw as Record<string, unknown>;
     if (typeof obj.id !== 'string' || !obj.id.trim()) continue;
     if (typeof obj.name !== 'string' || !obj.name.trim()) continue;
     if (!Array.isArray(obj.items)) continue;
-    const items = obj.items
-      .map(sanitizeRoutineItem)
-      .filter((item): item is RoutineItem => item !== null);
+    const items: Array<V1ExerciseTimer | V1TimeBlock> = [];
+    for (const rawItem of obj.items) {
+      if (!rawItem || typeof rawItem !== 'object') continue;
+      const itemObj = rawItem as Record<string, unknown>;
+      if (itemObj.kind === 'block') {
+        if (typeof itemObj.id !== 'string' || !itemObj.id.trim()) continue;
+        if (typeof itemObj.name !== 'string' || !itemObj.name.trim()) continue;
+        const iconCandidate = itemObj.iconName as TimeBlockIconKey;
+        items.push({
+          kind: 'block',
+          id: itemObj.id,
+          name: itemObj.name,
+          durationSeconds: asPositiveInt(itemObj.durationSeconds, 60, 1),
+          iconName: VALID_BLOCK_ICONS.includes(iconCandidate) ? iconCandidate : DEFAULT_BLOCK_ICON,
+        });
+      } else {
+        const ex = readV1Exercise(rawItem);
+        if (ex) items.push(ex);
+      }
+    }
     if (items.length === 0) continue;
     groups.push({
       id: obj.id,
       name: obj.name,
       rounds: asPositiveInt(obj.rounds, 1, 1),
-      pinnedToQuickAccess: obj.pinnedToQuickAccess === true,
       items,
     });
   }
   return groups;
-}
-
-export function saveGroups(groups: RoutineGroup[]): void {
-  safeWriteRaw(STORAGE_KEYS.groups, JSON.stringify(groups));
 }
 
 const VALID_TAP_ACTIONS: readonly CenterTapAction[] = [
@@ -362,7 +376,7 @@ function sanitizeGroupType(raw: unknown): GroupTypeDefinition | null {
     : { id: obj.id, name, colorKey };
 }
 
-function sanitizeTimeBlockV2(raw: unknown, requireName: boolean): TimeBlockV2 | null {
+function sanitizeTimeBlock(raw: unknown, requireName: boolean): TimeBlock | null {
   if (!raw || typeof raw !== 'object') return null;
   const obj = raw as Record<string, unknown>;
   if (obj.kind !== 'block') return null;
@@ -401,7 +415,7 @@ function sanitizeWorkoutGroup(raw: unknown, depth: 1 | 2): WorkoutGroup | null {
     if (!rawChild || typeof rawChild !== 'object') continue;
     const childObj = rawChild as Record<string, unknown>;
     if (childObj.kind === 'block') {
-      const sanitized = sanitizeTimeBlockV2(rawChild, false);
+      const sanitized = sanitizeTimeBlock(rawChild, false);
       if (sanitized) items.push(sanitized);
     } else if (childObj.kind === 'group' && depth === 1) {
       // Enforce max nesting depth of 2: drop any Level-3 groups silently.
@@ -416,8 +430,8 @@ function sanitizeWorkoutGroup(raw: unknown, depth: 1 | 2): WorkoutGroup | null {
       ? obj.groupTypeId
       : null;
   const sets = Math.min(99, asPositiveInt(obj.sets, 1, 1));
-  const startBlock = obj.startBlock ? sanitizeTimeBlockV2(obj.startBlock, false) : null;
-  const endBlock = obj.endBlock ? sanitizeTimeBlockV2(obj.endBlock, false) : null;
+  const startBlock = obj.startBlock ? sanitizeTimeBlock(obj.startBlock, false) : null;
+  const endBlock = obj.endBlock ? sanitizeTimeBlock(obj.endBlock, false) : null;
 
   return {
     kind: 'group',
@@ -435,7 +449,7 @@ function sanitizeWorkoutGroup(raw: unknown, depth: 1 | 2): WorkoutGroup | null {
 function sanitizeRoutineEntry(raw: unknown): RoutineEntry | null {
   if (!raw || typeof raw !== 'object') return null;
   const obj = raw as Record<string, unknown>;
-  if (obj.kind === 'block') return sanitizeTimeBlockV2(raw, true);
+  if (obj.kind === 'block') return sanitizeTimeBlock(raw, true);
   if (obj.kind === 'group') {
     const grp = sanitizeWorkoutGroup(raw, 1);
     return grp ? { ...grp, pinnedToQuickAccess: false } : null;
@@ -467,10 +481,10 @@ function sanitizeRoutine(raw: unknown): Routine | null {
 }
 
 function convertV1ExerciseToGroup(
-  timer: ExerciseTimer,
+  timer: V1ExerciseTimer,
   pinnedToQuickAccess: boolean,
 ): WorkoutGroup {
-  const items: TimeBlockV2[] = [
+  const items: TimeBlock[] = [
     {
       kind: 'block',
       id: generateId(),
@@ -524,7 +538,7 @@ function convertV1ExerciseToGroup(
   };
 }
 
-function buildCleanInstallLibrarySeeds(): TimeBlockV2[] {
+function buildCleanInstallLibrarySeeds(): TimeBlock[] {
   return [
     {
       kind: 'block',
@@ -577,7 +591,7 @@ export function loadLibrary(): LibraryItem[] {
     if (!raw || typeof raw !== 'object') continue;
     const obj = raw as Record<string, unknown>;
     if (obj.kind === 'block') {
-      const sanitized = sanitizeTimeBlockV2(raw, true);
+      const sanitized = sanitizeTimeBlock(raw, true);
       if (sanitized) items.push(sanitized);
     } else if (obj.kind === 'group') {
       const sanitized = sanitizeWorkoutGroup(raw, 1);
@@ -627,8 +641,8 @@ export function migrateV1ToV2IfNeeded(): V2StorageBootstrapResult {
     };
   }
 
-  const v1Timers = loadTimers();
-  const v1Groups = loadGroups();
+  const v1Timers = readV1Timers();
+  const v1Groups = readV1Groups();
   const hadV1Data = v1Timers.length > 0 || v1Groups.length > 0;
 
   const groupTypes: GroupTypeDefinition[] = DEFAULT_GROUP_TYPES.map((gt) => ({ ...gt }));
