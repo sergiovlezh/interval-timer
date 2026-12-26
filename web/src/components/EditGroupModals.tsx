@@ -1,61 +1,62 @@
-import { useEffect, useId, useMemo, useState } from 'react';
+import { useEffect, useId, useState } from 'react';
 import { getSemanticColorVars } from '../domain/colorTokens.ts';
 import { MAX_DURATION_SECONDS } from '../domain/formatters.ts';
-import {
-  type BlockTypeDefinition,
-  type GroupTypeDefinition,
-  type LibraryItem,
-  type TimeBlock,
-} from '../domain/models.ts';
+import type { BlockTypeDefinition, TimeBlock } from '../domain/models.ts';
 import { useI18n } from '../i18n/index.tsx';
 import { DurationCard, IconPicker, type IconValue } from './BlockFormParts.tsx';
 import { DurationPickerDialog } from './DurationPickerDialog.tsx';
-import { resolveBlockTypeLabel, resolveGroupTypeLabel } from './GroupNodeEditor.tsx';
-import { FitnessCenterIcon, QueueIcon, TimerIcon } from './Icons.tsx';
+import { resolveBlockTypeLabel } from './GroupNodeEditor.tsx';
+import { FitnessCenterIcon, LibraryIcon, QueueIcon, TimerIcon } from './Icons.tsx';
 import { ModalDialog } from './ModalDialog.tsx';
 
 const clamp = (v: number, min: number, max: number) => Math.min(max, Math.max(min, v));
 
 interface QuickAddSheetProps {
   open: boolean;
-  library: readonly LibraryItem[];
-  groupTypes: readonly GroupTypeDefinition[];
-  initialFilter?: string; // 'ALL' | 'BLOCKS' | groupTypeId
   onDismiss: () => void;
-  onPickLibraryItem: (item: LibraryItem) => void;
   onChooseTemplate: (template: 'EXERCISE' | 'COMPOUND' | 'BLOCK') => void;
+  onOpenPickFromSaved: () => void;
 }
 
 export function QuickAddSheet({
   open,
-  library,
-  groupTypes,
-  initialFilter = 'ALL',
   onDismiss,
-  onPickLibraryItem,
   onChooseTemplate,
+  onOpenPickFromSaved,
 }: QuickAddSheetProps) {
   const { t } = useI18n();
   const titleId = useId();
-  const [filter, setFilter] = useState(initialFilter);
 
-  useEffect(() => {
-    if (open) {
-      const validFilter =
-        initialFilter === 'ALL' ||
-        initialFilter === 'BLOCKS' ||
-        groupTypes.some((gt) => gt.id === initialFilter)
-          ? initialFilter
-          : 'ALL';
-      setFilter(validFilter);
-    }
-  }, [open, initialFilter, groupTypes]);
-
-  const filteredLibrary = useMemo(() => {
-    if (filter === 'ALL') return library;
-    if (filter === 'BLOCKS') return library.filter((it) => it.kind === 'block');
-    return library.filter((it) => it.kind === 'group' && it.tagIds.includes(filter));
-  }, [library, filter]);
+  const options = [
+    {
+      id: 'BLOCK' as const,
+      title: t('template_block_title'),
+      desc: t('template_block_desc'),
+      icon: <TimerIcon className="h-5 w-5" />,
+      onClick: () => onChooseTemplate('BLOCK'),
+    },
+    {
+      id: 'EXERCISE' as const,
+      title: t('template_exercise_title'),
+      desc: t('template_exercise_desc'),
+      icon: <FitnessCenterIcon className="h-5 w-5" />,
+      onClick: () => onChooseTemplate('EXERCISE'),
+    },
+    {
+      id: 'COMPOUND' as const,
+      title: t('template_compound_title'),
+      desc: t('template_compound_desc'),
+      icon: <QueueIcon className="h-5 w-5" />,
+      onClick: () => onChooseTemplate('COMPOUND'),
+    },
+    {
+      id: 'SAVED' as const,
+      title: t('template_from_saved_title'),
+      desc: t('template_from_saved_desc'),
+      icon: <LibraryIcon className="h-5 w-5" />,
+      onClick: onOpenPickFromSaved,
+    },
+  ];
 
   return (
     <ModalDialog
@@ -64,136 +65,29 @@ export function QuickAddSheet({
       ariaLabelledBy={titleId}
       className="max-h-[88dvh] overflow-y-auto"
     >
-      <div className="flex flex-col gap-4 p-5">
+      <div className="flex flex-col gap-3 p-5">
         <h1 id={titleId} className="text-xl font-semibold text-on-surface">
           {t('quick_add_title')}
         </h1>
 
-        {library.length > 0 ? (
-          <div className="flex flex-col gap-2">
-            <span className="text-xs font-medium text-on-surface-variant">
-              {t('quick_add_library_section')}
-            </span>
-            <div className="desktop-scrollbar flex gap-1.5 overflow-x-auto pb-1">
-              <button
-                type="button"
-                aria-pressed={filter === 'ALL'}
-                onClick={() => setFilter('ALL')}
-                className={`min-h-8 shrink-0 rounded-full border px-3 text-xs font-medium ${
-                  filter === 'ALL'
-                    ? 'border-transparent bg-primary-container text-on-primary-container'
-                    : 'border-outline-variant bg-surface-container text-on-surface'
-                }`}
-              >
-                {t('library_filter_all')}
-              </button>
-              <button
-                type="button"
-                aria-pressed={filter === 'BLOCKS'}
-                onClick={() => setFilter('BLOCKS')}
-                className={`min-h-8 shrink-0 rounded-full border px-3 text-xs font-medium ${
-                  filter === 'BLOCKS'
-                    ? 'border-transparent bg-primary-container text-on-primary-container'
-                    : 'border-outline-variant bg-surface-container text-on-surface'
-                }`}
-              >
-                {t('library_filter_blocks')}
-              </button>
-              {groupTypes.map((gt) => (
-                <button
-                  key={gt.id}
-                  type="button"
-                  aria-pressed={filter === gt.id}
-                  onClick={() => setFilter(gt.id)}
-                  className={`min-h-8 shrink-0 rounded-full border px-3 text-xs font-medium ${
-                    filter === gt.id
-                      ? 'border-transparent bg-primary-container text-on-primary-container'
-                      : 'border-outline-variant bg-surface-container text-on-surface'
-                  }`}
-                >
-                  {resolveGroupTypeLabel(gt, t)}
-                </button>
-              ))}
-            </div>
-
-            {filteredLibrary.length > 0 ? (
-              <div className="flex flex-wrap gap-2">
-                {filteredLibrary.map((item) => {
-                  const label =
-                    item.name.trim() ||
-                    (item.kind === 'block' && item.defaultNameKey
-                      ? t(item.defaultNameKey)
-                      : '');
-                  return (
-                    <button
-                      key={item.id}
-                      type="button"
-                      onClick={() => onPickLibraryItem(item)}
-                      className="min-h-9 rounded-full border border-outline-variant bg-surface-container px-3.5 text-xs font-medium text-on-surface hover:bg-surface-container-highest"
-                    >
-                      {label}
-                    </button>
-                  );
-                })}
-              </div>
-            ) : null}
-          </div>
-        ) : null}
-
-        <div className="flex flex-col gap-2">
-          <span className="text-xs font-medium text-on-surface-variant">
-            {t('quick_add_templates_section')}
-          </span>
-
+        {options.map((opt) => (
           <button
+            key={opt.id}
             type="button"
-            onClick={() => onChooseTemplate('BLOCK')}
+            onClick={opt.onClick}
             className="flex items-center gap-3 rounded-2xl bg-surface-container p-3.5 text-left hover:bg-surface-container-highest"
           >
-            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-phase-block-container text-phase-on-block-container">
-              <TimerIcon className="h-5 w-5" />
+            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-primary-container text-on-primary-container">
+              {opt.icon}
             </span>
-            <div>
-              <p className="text-sm font-semibold text-on-surface">{t('template_block_title')}</p>
-              <p className="text-xs text-on-surface-variant">{t('template_block_desc')}</p>
+            <div className="min-w-0">
+              <p className="text-sm font-semibold text-on-surface">{opt.title}</p>
+              <p className="text-xs text-on-surface-variant">{opt.desc}</p>
             </div>
           </button>
+        ))}
 
-          <button
-            type="button"
-            onClick={() => onChooseTemplate('EXERCISE')}
-            className="flex items-center gap-3 rounded-2xl bg-surface-container p-3.5 text-left hover:bg-surface-container-highest"
-          >
-            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-phase-work-container text-phase-on-work-container">
-              <FitnessCenterIcon className="h-5 w-5" />
-            </span>
-            <div>
-              <p className="text-sm font-semibold text-on-surface">
-                {t('template_exercise_title')}
-              </p>
-              <p className="text-xs text-on-surface-variant">{t('template_exercise_desc')}</p>
-            </div>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => onChooseTemplate('COMPOUND')}
-            className="flex items-center gap-3 rounded-2xl bg-surface-container p-3.5 text-left hover:bg-surface-container-highest"
-          >
-            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-phase-prep-container text-phase-on-prep-container">
-              <QueueIcon className="h-5 w-5" />
-            </span>
-            <div>
-              <p className="text-sm font-semibold text-on-surface">
-                {t('template_compound_title')}
-              </p>
-              <p className="text-xs text-on-surface-variant">{t('template_compound_desc')}</p>
-            </div>
-          </button>
-
-        </div>
-
-        <div className="flex justify-end">
+        <div className="flex justify-end pt-1">
           <button
             type="button"
             onClick={onDismiss}

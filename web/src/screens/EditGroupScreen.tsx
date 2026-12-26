@@ -1,22 +1,27 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { BackInterceptor } from '../App.tsx';
 import { BlockEditorModal, QuickAddSheet } from '../components/EditGroupModals.tsx';
-import { GroupNodeEditor } from '../components/GroupNodeEditor.tsx';
+import { GroupNodeEditor, resolveGroupTypeLabel } from '../components/GroupNodeEditor.tsx';
 import {
   AddIcon,
   ArrowBackIcon,
-  CheckIcon,
-  DeleteIcon,
-  ExpandLessIcon,
-  ExpandMoreIcon,
-  RemoveIcon,
   BlockVisual,
+  CheckIcon,
+  CopyIcon,
+  DeleteIcon,
+  DragIndicatorIcon,
+  EditIcon,
+  RemoveIcon,
 } from '../components/Icons.tsx';
+import { PickFromSavedView } from '../components/PickFromSavedView.tsx';
+import { useIsDesktopPointer } from '../components/useIsDesktopPointer.ts';
+import { usePointerReorder } from '../components/usePointerReorder.ts';
 import { useApp } from '../context/AppContext.tsx';
 import { getSemanticColorVars } from '../domain/colorTokens.ts';
 import { formatDurationSeconds } from '../domain/formatters.ts';
 import {
   MAX_EXPANDED_STEPS,
+  type BlockTypeDefinition,
   type LibraryItem,
   type Routine,
   type RoutineEntry,
@@ -32,6 +37,7 @@ import {
   resolveBlockType,
   validateRoutine,
   validateWorkoutGroup,
+  type TreeEvalOptions,
 } from '../domain/treeUtils.ts';
 import { useI18n } from '../i18n/index.tsx';
 import { generateId } from '../services/storage.ts';
@@ -59,6 +65,182 @@ function zoneKey(zone: RoutineZone): 'startItems' | 'mainItems' | 'endItems' {
   return 'mainItems';
 }
 
+function RoutineZoneList({
+  list,
+  blockTypes,
+  evalOpts,
+  isDesktop,
+  onReorder,
+  onEdit,
+  onDuplicate,
+  onRemove,
+}: {
+  list: RoutineEntry[];
+  blockTypes: readonly BlockTypeDefinition[];
+  evalOpts: TreeEvalOptions;
+  isDesktop: boolean;
+  onReorder: (from: number, to: number) => void;
+  onEdit: (entry: RoutineEntry) => void;
+  onDuplicate: (entry: RoutineEntry, index: number) => void;
+  onRemove: (entryId: string) => void;
+}) {
+  const { t } = useI18n();
+
+  const entryLabel = (entry: RoutineEntry | undefined): string => {
+    if (!entry) return '';
+    return (
+      entry.name.trim() ||
+      (entry.kind === 'block' && entry.defaultNameKey
+        ? t(entry.defaultNameKey)
+        : t('group_name_editor_placeholder'))
+    );
+  };
+
+  const reorder = usePointerReorder({
+    count: list.length,
+    onReorder,
+    announce: {
+      grabbed: (i) => t('drag_grabbed_announcement', entryLabel(list[i])),
+      moved: (i) => t('drag_reordered_announcement', entryLabel(list[i]), i + 1, list.length),
+      cancelled: () => t('drag_cancelled_announcement'),
+    },
+  });
+
+  const dropLine = (
+    <div className="pointer-events-none h-0.5 rounded-full bg-primary" aria-hidden="true" />
+  );
+  const stop = (e: React.SyntheticEvent) => e.stopPropagation();
+
+  return (
+    <div className="flex flex-col gap-2">
+      {list.map((entry, idx) => {
+        const marker = reorder.dropMarker(idx);
+        const entryDur = computeLibraryItemDurationSeconds(entry, evalOpts);
+        const entryErr = entry.kind === 'group' ? validateWorkoutGroup(entry, 1) : null;
+        const colorKey =
+          entry.kind === 'block'
+            ? resolveBlockType(entry.typeId, blockTypes).colorKey
+            : entry.items[0]?.kind === 'block'
+              ? resolveBlockType(entry.items[0].typeId, blockTypes).colorKey
+              : 'MINT_TEAL';
+        const colors = getSemanticColorVars(colorKey);
+        const displayName = entryLabel(entry);
+        const hasVisual =
+          entry.kind === 'block' ? Boolean(entry.iconEmoji) || entry.iconName !== 'none' : true;
+
+        const cardProps = !isDesktop
+          ? {
+              role: 'button' as const,
+              tabIndex: 0,
+              onClick: () => onEdit(entry),
+              onKeyDown: (e: React.KeyboardEvent) => {
+                if (e.target === e.currentTarget && (e.key === 'Enter' || e.key === ' ')) {
+                  e.preventDefault();
+                  onEdit(entry);
+                }
+              },
+            }
+          : {};
+
+        return (
+          <div key={entry.id} className="flex flex-col gap-2">
+            {marker === 'before' ? dropLine : null}
+            <div
+              ref={reorder.itemRef(idx)}
+              style={reorder.itemStyle(idx)}
+              {...cardProps}
+              className={`flex flex-col gap-2 rounded-2xl bg-surface-container p-3 ${
+                entryErr ? 'ring-1 ring-error' : ''
+              } ${!isDesktop ? 'cursor-pointer active:bg-surface-container-high' : ''}`}
+            >
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  {...reorder.handleProps(idx)}
+                  onClick={stop}
+                  aria-label={`${t('drag_handle_cd')}: ${displayName}`}
+                  className="drag-handle flex h-8 w-6 shrink-0 items-center justify-center rounded text-on-surface-variant hover:text-on-surface focus-visible:outline-2 focus-visible:outline-primary aria-pressed:bg-primary-container aria-pressed:text-on-primary-container"
+                >
+                  <DragIndicatorIcon className="h-4 w-4" />
+                </button>
+
+                <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+                  <div className="flex items-center gap-2">
+                    {hasVisual ? (
+                      entry.kind === 'block' ? (
+                        <BlockVisual
+                          block={entry}
+                          className="h-4 w-4 shrink-0 text-sm"
+                          style={{ color: colors.accentVar }}
+                        />
+                      ) : (
+                        <span
+                          className="h-2.5 w-2.5 shrink-0 rounded-full"
+                          style={{ backgroundColor: colors.accentVar }}
+                          aria-hidden="true"
+                        />
+                      )
+                    ) : null}
+                    <span className="truncate text-sm font-semibold text-on-surface">
+                      {displayName}
+                    </span>
+                  </div>
+                  <span
+                    className={`text-xs ${entryErr ? 'text-error' : 'text-on-surface-variant'}`}
+                  >
+                    {entryErr
+                      ? t(
+                          entryErr === 'EMPTY_NAME'
+                            ? 'group_validation_name'
+                            : 'group_validation_empty',
+                        )
+                      : entry.kind === 'block'
+                        ? formatDurationSeconds(entry.durationSeconds)
+                        : `${t('chip_sets_count', entry.sets)} • ${t('groups_zone_meta_items', entry.items.length)} • ${formatDurationSeconds(entryDur)}`}
+                  </span>
+                </div>
+              </div>
+
+              <div className="flex items-center justify-end gap-1" onClick={stop}>
+                {isDesktop ? (
+                  <button
+                    type="button"
+                    aria-label={`${t('action_edit')} ${displayName}`}
+                    onClick={() => onEdit(entry)}
+                    className="flex h-8 w-8 items-center justify-center rounded-full text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface"
+                  >
+                    <EditIcon className="h-4 w-4" />
+                  </button>
+                ) : null}
+                <button
+                  type="button"
+                  aria-label={`${t('action_duplicate')} ${displayName}`}
+                  onClick={() => onDuplicate(entry, idx)}
+                  className="flex h-8 w-8 items-center justify-center rounded-full text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface"
+                >
+                  <CopyIcon className="h-4 w-4" />
+                </button>
+                <button
+                  type="button"
+                  aria-label={t('remove_item_cd', displayName)}
+                  onClick={() => onRemove(entry.id)}
+                  className="flex h-8 w-8 items-center justify-center rounded-full text-on-surface-variant hover:bg-error/10 hover:text-error"
+                >
+                  <DeleteIcon className="h-4 w-4" />
+                </button>
+              </div>
+            </div>
+            {marker === 'after' ? dropLine : null}
+          </div>
+        );
+      })}
+      <div aria-live="polite" className="sr-only">
+        {reorder.announcement}
+      </div>
+    </div>
+  );
+}
+
 export function EditGroupScreen({
   routineId,
   registerBackInterceptor,
@@ -74,6 +256,7 @@ export function EditGroupScreen({
     saveRoutine,
     saveLibraryItem,
   } = useApp();
+  const isDesktop = useIsDesktopPointer();
 
   const existing = useMemo(
     () => (routineId ? routines.find((r) => r.id === routineId) ?? null : null),
@@ -83,12 +266,14 @@ export function EditGroupScreen({
   const [resolvedId] = useState(() => existing?.id ?? generateId());
   const [name, setName] = useState(() => existing?.name ?? '');
   const [rounds, setRounds] = useState(() => existing?.rounds ?? 1);
+  const [tagIds, setTagIds] = useState<string[]>(() => existing?.tagIds ?? []);
   const [startItems, setStartItems] = useState<RoutineEntry[]>(() => existing?.startItems ?? []);
   const [mainItems, setMainItems] = useState<RoutineEntry[]>(() => existing?.mainItems ?? []);
   const [endItems, setEndItems] = useState<RoutineEntry[]>(() => existing?.endItems ?? []);
 
   const [drillPath, setDrillPath] = useState<DrillPath>({ kind: 'ROOT' });
   const [quickAddZone, setQuickAddZone] = useState<RoutineZone | null>(null);
+  const [pickSavedZone, setPickSavedZone] = useState<RoutineZone | null>(null);
   const [blockEditor, setBlockEditor] = useState<{
     block: TimeBlock;
     isNew: boolean;
@@ -104,13 +289,6 @@ export function EditGroupScreen({
     return () => clearTimeout(timer);
   }, [snackbar]);
 
-  // Auto-lock rounds at 1 when Main sequence is empty.
-  useEffect(() => {
-    if (mainItems.length === 0 && rounds !== 1) {
-      setRounds(1);
-    }
-  }, [mainItems.length, rounds]);
-
   const evalOpts = useMemo(
     () => ({
       skipFinalRestOnLastSet: settings.skipFinalRestOnLastSet,
@@ -125,11 +303,12 @@ export function EditGroupScreen({
       id: resolvedId,
       name,
       rounds: mainItems.length === 0 ? 1 : rounds,
+      tagIds,
       startItems,
       mainItems,
       endItems,
     }),
-    [resolvedId, name, rounds, startItems, mainItems, endItems],
+    [resolvedId, name, rounds, tagIds, startItems, mainItems, endItems],
   );
 
   const totalDurationSeconds = useMemo(
@@ -156,11 +335,14 @@ export function EditGroupScreen({
     [startItems, mainItems, endItems],
   );
 
-  const setZoneList = useCallback((zone: RoutineZone, updater: (prev: RoutineEntry[]) => RoutineEntry[]) => {
-    if (zone === 'START') setStartItems(updater);
-    else if (zone === 'END') setEndItems(updater);
-    else setMainItems(updater);
-  }, []);
+  const setZoneList = useCallback(
+    (zone: RoutineZone, updater: (prev: RoutineEntry[]) => RoutineEntry[]) => {
+      if (zone === 'START') setStartItems(updater);
+      else if (zone === 'END') setEndItems(updater);
+      else setMainItems(updater);
+    },
+    [],
+  );
 
   const findL1Group = useCallback(
     (zone: RoutineZone, id: string): WorkoutGroup | null => {
@@ -178,6 +360,10 @@ export function EditGroupScreen({
   );
 
   const stepBackDrill = useCallback((): boolean => {
+    if (pickSavedZone !== null) {
+      setPickSavedZone(null);
+      return true;
+    }
     if (drillPath.kind === 'ROOT') return false;
     if (drillPath.kind === 'L2') {
       const l1 = findL1Group(drillPath.zone, drillPath.l1GroupId);
@@ -200,27 +386,28 @@ export function EditGroupScreen({
       return true;
     }
     const l1 = findL1Group(drillPath.zone, drillPath.groupId);
-    if (
-      drillPath.isNewDraft &&
-      l1 &&
-      l1.items.length === 0 &&
-      l1.name.trim().length === 0
-    ) {
+    if (drillPath.isNewDraft && l1 && l1.items.length === 0 && l1.name.trim().length === 0) {
       setZoneList(drillPath.zone, (prev) => prev.filter((it) => it.id !== l1.id));
     }
     setDrillPath({ kind: 'ROOT' });
     return true;
-  }, [drillPath, findL1Group, updateL1Group, setZoneList]);
+  }, [pickSavedZone, drillPath, findL1Group, updateL1Group, setZoneList]);
 
   useEffect(() => {
     registerBackInterceptor(() => {
-      if (drillPath.kind !== 'ROOT') {
+      if (pickSavedZone !== null || drillPath.kind !== 'ROOT') {
         return stepBackDrill();
       }
       return false;
     });
     return () => registerBackInterceptor(null);
-  }, [registerBackInterceptor, drillPath.kind, stepBackDrill]);
+  }, [registerBackInterceptor, pickSavedZone, drillPath.kind, stepBackDrill]);
+
+  const toggleTag = (tagId: string) => {
+    setTagIds((prev) =>
+      prev.includes(tagId) ? prev.filter((id) => id !== tagId) : [...prev, tagId],
+    );
+  };
 
   const handleSaveRoutine = () => {
     if (validationError !== null) return;
@@ -238,10 +425,10 @@ export function EditGroupScreen({
   };
 
   const handlePickLibraryItem = (item: LibraryItem) => {
-    if (!quickAddZone) return;
+    if (!pickSavedZone) return;
     const cloned = cloneTreeWithFreshIds(item, generateId);
-    setZoneList(quickAddZone, (prev) => [...prev, cloned]);
-    setQuickAddZone(null);
+    setZoneList(pickSavedZone, (prev) => [...prev, cloned]);
+    setPickSavedZone(null);
   };
 
   const handleChooseTemplate = (template: 'EXERCISE' | 'COMPOUND' | 'BLOCK') => {
@@ -321,6 +508,20 @@ export function EditGroupScreen({
     setZoneList(zone, (prev) => [...prev, newCompound]);
     setDrillPath({ kind: 'L1', zone, groupId: newCompound.id, isNewDraft: true });
   };
+
+  // --- Full-page Pick From Saved ---
+  if (pickSavedZone !== null) {
+    return (
+      <PickFromSavedView
+        library={library}
+        groupTypes={groupTypes}
+        blockTypes={blockTypes}
+        evalOptions={evalOpts}
+        onPick={handlePickLibraryItem}
+        onBack={() => setPickSavedZone(null)}
+      />
+    );
+  }
 
   // --- Render Drill-Down Level 1 or Level 2 ---
   if (drillPath.kind === 'L1') {
@@ -427,7 +628,9 @@ export function EditGroupScreen({
 
   if (drillPath.kind === 'L2') {
     const l1 = findL1Group(drillPath.zone, drillPath.l1GroupId);
-    const l2 = l1?.items.find((c): c is WorkoutGroup => c.kind === 'group' && c.id === drillPath.l2GroupId);
+    const l2 = l1?.items.find(
+      (c): c is WorkoutGroup => c.kind === 'group' && c.id === drillPath.l2GroupId,
+    );
     if (l1 && l2) {
       const updateL2 = (nextL2: WorkoutGroup) => {
         updateL1Group(drillPath.zone, {
@@ -518,6 +721,15 @@ export function EditGroupScreen({
     });
   };
 
+  const duplicateEntry = (zone: RoutineZone, entry: RoutineEntry, index: number) => {
+    const cloned = cloneTreeWithFreshIds(entry, generateId);
+    setZoneList(zone, (prev) => {
+      const next = [...prev];
+      next.splice(index + 1, 0, cloned);
+      return next;
+    });
+  };
+
   const renderZoneSection = (zone: RoutineZone, title: string) => {
     const list = draftRoutine[zoneKey(zone)];
     const zoneDuration = list.reduce(
@@ -557,113 +769,29 @@ export function EditGroupScreen({
             {t('sequence_empty_hint')}
           </div>
         ) : (
-          <div className="flex flex-col gap-2">
-            {list.map((entry, idx) => {
-              const entryDur = computeLibraryItemDurationSeconds(entry, evalOpts);
-              const entryErr =
-                entry.kind === 'group' ? validateWorkoutGroup(entry, 1) : null;
-              const colorKey =
-                entry.kind === 'block'
-                  ? resolveBlockType(entry.typeId, blockTypes).colorKey
-                  : entry.items[0]?.kind === 'block'
-                    ? resolveBlockType(entry.items[0].typeId, blockTypes).colorKey
-                    : 'MINT_TEAL';
-              const colors = getSemanticColorVars(colorKey);
-              const displayName =
-                entry.name.trim() ||
-                (entry.kind === 'block' && entry.defaultNameKey
-                  ? t(entry.defaultNameKey)
-                  : t('group_name_editor_placeholder'));
-
-              return (
-                <div
-                  key={entry.id}
-                  className={`flex items-center gap-2 rounded-2xl bg-surface-container p-3 ${
-                    entryErr ? 'ring-1 ring-error' : ''
-                  }`}
-                >
-                  <button
-                    type="button"
-                    onClick={() => {
-                      if (entry.kind === 'block') {
-                        setBlockEditor({
-                          block: entry,
-                          isNew: false,
-                          requireName: true,
-                          target: { mode: 'ZONE', zone },
-                        });
-                      } else {
-                        setDrillPath({ kind: 'L1', zone, groupId: entry.id });
-                      }
-                    }}
-                    className="flex min-w-0 flex-1 flex-col gap-1 text-left"
-                  >
-                    <div className="flex items-center gap-2">
-                      {entry.kind === 'block' ? (
-                        <BlockVisual
-                          block={entry}
-                          className="h-4 w-4 shrink-0"
-                          style={{ color: colors.accentVar }}
-                        />
-                      ) : (
-                        <span
-                          className="h-2.5 w-2.5 shrink-0 rounded-full"
-                          style={{ backgroundColor: colors.accentVar }}
-                          aria-hidden="true"
-                        />
-                      )}
-                      <span className="truncate text-sm font-semibold text-on-surface">
-                        {displayName}
-                      </span>
-                    </div>
-                    <span className={`text-xs ${entryErr ? 'text-error' : 'text-on-surface-variant'}`}>
-                      {entryErr
-                        ? t(
-                            entryErr === 'EMPTY_NAME'
-                              ? 'group_validation_name'
-                              : 'group_validation_empty',
-                          )
-                        : entry.kind === 'block'
-                          ? formatDurationSeconds(entry.durationSeconds)
-                          : `${t('chip_sets_count', entry.sets)} • ${t('groups_zone_meta_items', entry.items.length)} • ${formatDurationSeconds(entryDur)}`}
-                    </span>
-                  </button>
-
-                  <div className="flex shrink-0 flex-col">
-                    <button
-                      type="button"
-                      aria-label={t('move_up_cd')}
-                      disabled={idx === 0}
-                      onClick={() => moveEntry(zone, idx, idx - 1)}
-                      className="flex h-7 w-7 items-center justify-center rounded-full text-on-surface-variant disabled:opacity-25"
-                    >
-                      <ExpandLessIcon className="h-4 w-4" />
-                    </button>
-                    <button
-                      type="button"
-                      aria-label={t('move_down_cd')}
-                      disabled={idx === list.length - 1}
-                      onClick={() => moveEntry(zone, idx, idx + 1)}
-                      className="flex h-7 w-7 items-center justify-center rounded-full text-on-surface-variant disabled:opacity-25"
-                    >
-                      <ExpandMoreIcon className="h-4 w-4" />
-                    </button>
-                  </div>
-
-                  <button
-                    type="button"
-                    aria-label={t('remove_item_cd', displayName)}
-                    onClick={() =>
-                      setZoneList(zone, (prev) => prev.filter((it) => it.id !== entry.id))
-                    }
-                    className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-on-surface-variant hover:bg-error/10 hover:text-error"
-                  >
-                    <DeleteIcon className="h-4 w-4" />
-                  </button>
-                </div>
-              );
-            })}
-          </div>
+          <RoutineZoneList
+            list={list}
+            blockTypes={blockTypes}
+            evalOpts={evalOpts}
+            isDesktop={isDesktop}
+            onReorder={(from, to) => moveEntry(zone, from, to)}
+            onEdit={(entry) => {
+              if (entry.kind === 'block') {
+                setBlockEditor({
+                  block: entry,
+                  isNew: false,
+                  requireName: true,
+                  target: { mode: 'ZONE', zone },
+                });
+              } else {
+                setDrillPath({ kind: 'L1', zone, groupId: entry.id });
+              }
+            }}
+            onDuplicate={(entry, index) => duplicateEntry(zone, entry, index)}
+            onRemove={(entryId) =>
+              setZoneList(zone, (prev) => prev.filter((it) => it.id !== entryId))
+            }
+          />
         )}
 
         <button
@@ -735,31 +863,64 @@ export function EditGroupScreen({
           />
         </label>
 
+        {/* Multi-select Tags */}
+        {groupTypes.length > 0 ? (
+          <div className="flex flex-col gap-1.5">
+            <span className="text-xs font-medium text-on-surface-variant">
+              {t('routine_tags_label')}
+            </span>
+            <div className="flex flex-wrap gap-2">
+              {groupTypes.map((gt) => {
+                const selected = tagIds.includes(gt.id);
+                const colors = getSemanticColorVars(gt.colorKey);
+                return (
+                  <button
+                    key={gt.id}
+                    type="button"
+                    aria-pressed={selected}
+                    onClick={() => toggleTag(gt.id)}
+                    className={`flex min-h-9 items-center gap-1.5 rounded-full border px-3 text-xs font-medium ${
+                      selected
+                        ? 'border-transparent bg-primary-container text-on-primary-container'
+                        : 'border-outline-variant bg-surface-container text-on-surface'
+                    }`}
+                  >
+                    <span
+                      className="h-2 w-2 rounded-full"
+                      style={{ backgroundColor: selected ? 'currentColor' : colors.accentVar }}
+                      aria-hidden="true"
+                    />
+                    <span>{resolveGroupTypeLabel(gt, t)}</span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        ) : null}
+
         {/* Rounds Card */}
         <div className="flex items-center justify-between rounded-3xl bg-surface-container p-4">
           <div className="min-w-0 pr-2">
             <p className="text-base font-semibold text-on-surface">{t('rounds_title')}</p>
-            <p className="text-xs text-on-surface-variant">
-              {mainItems.length === 0 ? t('rounds_disabled_hint') : t('rounds_subtitle')}
-            </p>
+            <p className="text-xs text-on-surface-variant">{t('rounds_subtitle')}</p>
           </div>
           <div className="flex shrink-0 items-center gap-2">
             <button
               type="button"
               aria-label={t('decrease_cd', t('rounds_title'))}
-              disabled={mainItems.length === 0 || rounds <= 1}
+              disabled={rounds <= 1}
               onClick={() => setRounds((r) => Math.max(1, r - 1))}
               className="flex h-11 w-11 items-center justify-center rounded-full bg-surface-container-high text-on-surface disabled:opacity-35"
             >
               <RemoveIcon className="h-5 w-5" />
             </button>
             <span className="font-mono-tnum min-w-10 text-center text-2xl font-bold text-on-surface">
-              {mainItems.length === 0 ? 1 : rounds}
+              {rounds}
             </span>
             <button
               type="button"
               aria-label={t('increase_cd', t('rounds_title'))}
-              disabled={mainItems.length === 0 || rounds >= 99}
+              disabled={rounds >= 99}
               onClick={() => setRounds((r) => Math.min(99, r + 1))}
               className="flex h-11 w-11 items-center justify-center rounded-full bg-surface-container-high text-on-surface disabled:opacity-35"
             >
@@ -772,27 +933,20 @@ export function EditGroupScreen({
         {renderZoneSection('START', t('zone_start_title'))}
         {renderZoneSection(
           'MAIN',
-          draftRoutine.rounds > 1
-            ? t('zone_main_title', draftRoutine.rounds)
-            : t('zone_main_title_single'),
+          rounds > 1 ? t('zone_main_title', rounds) : t('zone_main_title_single'),
         )}
         {renderZoneSection('END', t('zone_end_title'))}
       </div>
 
       <QuickAddSheet
         open={quickAddZone !== null}
-        library={library}
-        groupTypes={groupTypes}
-        initialFilter={
-          quickAddZone === 'START'
-            ? 'gt-warmup'
-            : quickAddZone === 'END'
-              ? 'gt-stretch'
-              : 'ALL'
-        }
         onDismiss={() => setQuickAddZone(null)}
-        onPickLibraryItem={handlePickLibraryItem}
         onChooseTemplate={handleChooseTemplate}
+        onOpenPickFromSaved={() => {
+          const z = quickAddZone;
+          setQuickAddZone(null);
+          if (z) setPickSavedZone(z);
+        }}
       />
 
       <BlockEditorModal
@@ -806,7 +960,9 @@ export function EditGroupScreen({
           if (blockEditor?.target.mode === 'ZONE') {
             const z = blockEditor.target.zone;
             setZoneList(z, (prev) =>
-              blockEditor.isNew ? [...prev, saved] : prev.map((it) => (it.id === saved.id ? saved : it)),
+              blockEditor.isNew
+                ? [...prev, saved]
+                : prev.map((it) => (it.id === saved.id ? saved : it)),
             );
           }
           setBlockEditor(null);

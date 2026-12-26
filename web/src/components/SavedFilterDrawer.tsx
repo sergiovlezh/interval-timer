@@ -1,7 +1,6 @@
 import { useEffect, useId, useRef } from 'react';
 import { getSemanticColorVars } from '../domain/colorTokens.ts';
 import {
-  countActiveSavedFilters,
   EMPTY_SAVED_FILTERS,
   type SavedItemKindFilter,
   type SavedItemsFilterState,
@@ -16,6 +15,9 @@ interface SavedFilterDrawerProps {
   filters: SavedItemsFilterState;
   tags: readonly GroupTypeDefinition[];
   resultCount: number;
+  title?: string;
+  showItemTypes?: boolean;
+  showQuickAccess?: boolean;
   onChange: (next: SavedItemsFilterState) => void;
   onDismiss: () => void;
 }
@@ -35,6 +37,9 @@ export function SavedFilterDrawer({
   filters,
   tags,
   resultCount,
+  title,
+  showItemTypes = true,
+  showQuickAccess = true,
   onChange,
   onDismiss,
 }: SavedFilterDrawerProps) {
@@ -66,7 +71,10 @@ export function SavedFilterDrawer({
     { id: 'group', label: t('item_kind_group') },
     { id: 'compound', label: t('item_kind_compound') },
   ];
-  const active = countActiveSavedFilters(filters);
+  const active =
+    (showItemTypes ? filters.itemTypes.length : 0) +
+    filters.tagIds.length +
+    (showQuickAccess && filters.pinnedOnly ? 1 : 0);
 
   return (
     <dialog
@@ -83,7 +91,7 @@ export function SavedFilterDrawer({
           >
             <div className="flex items-center justify-between gap-2">
               <h1 id={titleId} className="text-lg font-semibold">
-                {t('filter_drawer_title')}
+                {title ?? t('filter_drawer_title')}
               </h1>
               <button
                 type="button"
@@ -97,29 +105,31 @@ export function SavedFilterDrawer({
             </div>
 
             <div className="flex flex-1 flex-col gap-5 overflow-y-auto">
-              <section className="flex flex-col gap-2">
-                <h2 className="text-xs font-medium text-on-surface-variant">
-                  {t('filter_section_item_type')}
-                </h2>
-                <div className="flex flex-wrap gap-2">
-                  {kinds.map((k) => {
-                    const on = filters.itemTypes.includes(k.id);
-                    return (
-                      <button
-                        key={k.id}
-                        type="button"
-                        aria-pressed={on}
-                        onClick={() =>
-                          onChange({ ...filters, itemTypes: toggle(filters.itemTypes, k.id) })
-                        }
-                        className={`${chipBase} ${on ? chipOn : chipOff}`}
-                      >
-                        {k.label}
-                      </button>
-                    );
-                  })}
-                </div>
-              </section>
+              {showItemTypes ? (
+                <section className="flex flex-col gap-2">
+                  <h2 className="text-xs font-medium text-on-surface-variant">
+                    {t('filter_section_item_type')}
+                  </h2>
+                  <div className="flex flex-wrap gap-2">
+                    {kinds.map((k) => {
+                      const on = filters.itemTypes.includes(k.id);
+                      return (
+                        <button
+                          key={k.id}
+                          type="button"
+                          aria-pressed={on}
+                          onClick={() =>
+                            onChange({ ...filters, itemTypes: toggle(filters.itemTypes, k.id) })
+                          }
+                          className={`${chipBase} ${on ? chipOn : chipOff}`}
+                        >
+                          {k.label}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </section>
+              ) : null}
 
               <section className="flex flex-col gap-2">
                 <h2 className="text-xs font-medium text-on-surface-variant">
@@ -155,21 +165,23 @@ export function SavedFilterDrawer({
                 )}
               </section>
 
-              <section className="flex flex-col gap-2">
-                <h2 className="text-xs font-medium text-on-surface-variant">
-                  {t('filter_section_quick_access')}
-                </h2>
-                <div className="flex flex-wrap gap-2">
-                  <button
-                    type="button"
-                    aria-pressed={filters.pinnedOnly}
-                    onClick={() => onChange({ ...filters, pinnedOnly: !filters.pinnedOnly })}
-                    className={`${chipBase} ${filters.pinnedOnly ? chipOn : chipOff}`}
-                  >
-                    {t('filter_pinned_quick_access')}
-                  </button>
-                </div>
-              </section>
+              {showQuickAccess ? (
+                <section className="flex flex-col gap-2">
+                  <h2 className="text-xs font-medium text-on-surface-variant">
+                    {t('filter_section_quick_access')}
+                  </h2>
+                  <div className="flex flex-wrap gap-2">
+                    <button
+                      type="button"
+                      aria-pressed={filters.pinnedOnly}
+                      onClick={() => onChange({ ...filters, pinnedOnly: !filters.pinnedOnly })}
+                      className={`${chipBase} ${filters.pinnedOnly ? chipOn : chipOff}`}
+                    >
+                      {t('filter_pinned_quick_access')}
+                    </button>
+                  </div>
+                </section>
+              ) : null}
             </div>
 
             <div className="flex items-center justify-between gap-2">

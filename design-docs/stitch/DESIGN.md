@@ -357,7 +357,10 @@ Component implementations live as individual HTML sticker sheet files in
 - **Saved filters:** a filter icon inline with search opens a right-side drawer with three chip groups: item type (Simple block / Group / Compound group), tags, and Quick Access (pinned). A count badge shows active filters.
 - **Item kinds:** every Saved card carries a structural chip (Simple block, Group, Compound group) plus tag chips. On touch devices tapping a card opens its editor; with a fine pointer a pencil button is shown. Pin, duplicate and delete are always visible.
 - **Editors:** Simple block, Group and Compound group all open as full pages (no breadcrumb; subgroups show the parent name as a subtitle). Groups support multiple tags, Preparation above Sets, and drag-and-drop reordering from the left handle (keyboard: Space to grab, arrows to move). Only compound groups offer "Add subgroup".
-- **Simple block icon:** Icons / Emoji / None tabs. Duration is a centered card with a full-width `− time +` stepper.
+- **Simple block icon:** Icons / Emoji / None tabs. The Emoji tab includes a native text input (mobile emoji keyboard / `Win + .` / `Cmd + Ctrl + Space`) plus an expanded quick-pick grid. Duration is a centered card with a full-width `− time +` stepper.
+- **Tags color picker:** circular swatches with a check ring (no text labels), matching Settings.
+- **Routines:** always-visible search with tag filter drawer; cards carry tag chips, a Play button and a large chevron to expand/collapse a zone-by-zone accordion summary; bottom-right actions match Saved (tap-to-edit on touch, pencil on desktop, duplicate and delete). The FAB switches from "New routine" to "Start routine" while an accordion is expanded.
+- **Routine editor:** supports multi-tag chips, an unlocked Rounds stepper (`Main sequence repetitions`), drag-and-drop zone reordering with duplicate/delete actions, and a simplified Add modal with a 4th "Add from Saved" option that opens a full-page 1-tap picker.
 - **Block types:** fixed set of five: Work, Rest, Preparation, Cool Down, General.
 - **Toasts:** dismiss with a swipe or the × button; auto-dismiss pauses while pressed or focused.
 - **Scrollbars:** horizontal chip strips hide the scrollbar on touch and show a thin themed one with a fine pointer.
