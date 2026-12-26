@@ -41,7 +41,7 @@ export const en = {
   action_undo: 'Undo',
 
   // Timers Quick Builder
-  quick_access: 'Saved Timers',
+  quick_access: 'Quick Access',
   timer_section_title: 'Timer',
   quick_timer_default_name: 'Quick Timer',
   sets_title: 'Sets',
@@ -78,8 +78,8 @@ export const en = {
   delete_timer_message: 'Permanently remove "{0}" from Saved?',
   timer_updated_snackbar: 'Updated "{0}"',
   deselect_item_cd: 'Deselect {0}',
-  expand_saved_timers_cd: 'Expand saved timers',
-  collapse_saved_timers_cd: 'Collapse saved timers',
+  expand_saved_timers_cd: 'Expand quick access',
+  collapse_saved_timers_cd: 'Collapse quick access',
 
   // Save Timer Modal & Duration Picker
   save_timer_title: 'Save Timer',
@@ -436,7 +436,7 @@ export const es: Record<StringKey, string> = {
   action_undo: 'Deshacer',
 
   // Constructor rápido de Timers
-  quick_access: 'Temporizadores guardados',
+  quick_access: 'Acceso rápido',
   timer_section_title: 'Temporizador',
   quick_timer_default_name: 'Temporizador rápido',
   sets_title: 'Series',
@@ -473,8 +473,8 @@ export const es: Record<StringKey, string> = {
   delete_timer_message: '¿Eliminar «{0}» permanentemente de Guardados?',
   timer_updated_snackbar: '"{0}" actualizado',
   deselect_item_cd: 'Deseleccionar {0}',
-  expand_saved_timers_cd: 'Expandir temporizadores guardados',
-  collapse_saved_timers_cd: 'Contraer temporizadores guardados',
+  expand_saved_timers_cd: 'Expandir acceso rápido',
+  collapse_saved_timers_cd: 'Contraer acceso rápido',
 
   // Modal Guardar Temporizador y Selector de Duración
   save_timer_title: 'Guardar temporizador',
