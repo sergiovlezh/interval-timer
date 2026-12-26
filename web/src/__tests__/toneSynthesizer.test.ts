@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import type { AlertSoundStyle, AlertVolume, IntervalPhase } from '../domain/models.ts';
+import type {
+  AlertSoundStyle,
+  AlertVolume,
+  IntervalPhase,
+  SoundCueProfile,
+} from '../domain/models.ts';
 import {
   SAMPLE_RATE,
   synthesizeCountdownBeep,
@@ -61,5 +66,20 @@ describe('toneSynthesizer', () => {
     expect(low).toBeLessThan(normal);
     expect(normal).toBeLessThan(loud);
     expect(loud).toBeLessThanOrEqual(extra);
+  });
+
+  it('supports v2 SoundCueProfile cues matching legacy phase semantics', () => {
+    const profiles: SoundCueProfile[] = ['WORK', 'REST', 'NEUTRAL'];
+    for (const style of styles) {
+      for (const profile of profiles) {
+        const cue = synthesizePhaseChanged(style, profile, 'NORMAL');
+        expect(cue.length).toBeGreaterThan(0);
+        expect(peak(cue)).toBeLessThanOrEqual(1);
+      }
+      // REST and COOL_DOWN share the exact same descending waveform.
+      const restWave = synthesizePhaseChanged(style, 'REST', 'NORMAL');
+      const coolWave = synthesizePhaseChanged(style, 'COOL_DOWN', 'NORMAL');
+      expect(Array.from(restWave)).toEqual(Array.from(coolWave));
+    }
   });
 });
