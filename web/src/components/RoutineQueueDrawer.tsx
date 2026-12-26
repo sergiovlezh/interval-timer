@@ -1,7 +1,7 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import type { ActiveTimerState } from '../domain/activeTimerEngine.ts';
 import { getSemanticColorVars } from '../domain/colorTokens.ts';
-import { formatDurationSeconds } from '../domain/formatters.ts';
+import { formatEstimatedDurationSeconds } from '../domain/formatters.ts';
 import type { ExpandedWorkout, QueueZoneSection } from '../domain/models.ts';
 import { isQueueRangeActive, isQueueRangeCompleted } from '../domain/queueModel.ts';
 import { useI18n } from '../i18n/index.tsx';
@@ -178,16 +178,19 @@ export function RoutineQueueDrawer({
                         currentStepIdx,
                       );
                       const isExpanded = expandedKeys.has(sectionKey);
+                      const formattedDur = formatEstimatedDurationSeconds(
+                        section.durationSeconds,
+                        Boolean(section.isEstimated),
+                      );
                       const subtitle =
                         section.kind === 'block'
-                          ? t(
-                              'queue_standalone_block',
-                              formatDurationSeconds(section.durationSeconds),
-                            )
+                          ? section.targetReps
+                            ? `${t('reps_badge', section.targetReps)} • ${formattedDur}`
+                            : t('queue_standalone_block', formattedDur)
                           : t(
                               'group_items_count_summary',
                               section.subItems.length > 0 ? section.subItems.length : section.sets ?? 1,
-                              formatDurationSeconds(section.durationSeconds),
+                              formattedDur,
                             );
                       const colors = getSemanticColorVars(section.colorKey);
 
@@ -310,7 +313,11 @@ export function RoutineQueueDrawer({
                                     )}
                                     <span className="min-w-0 flex-1 truncate">{sub.name}</span>
                                     <span className="font-mono-tnum shrink-0 opacity-80">
-                                      {formatDurationSeconds(sub.durationSeconds)}
+                                      {sub.targetReps ? `${t('reps_badge', sub.targetReps)} · ` : ''}
+                                      {formatEstimatedDurationSeconds(
+                                        sub.durationSeconds,
+                                        Boolean(sub.isEstimated),
+                                      )}
                                     </span>
                                   </button>
                                 );

@@ -1,6 +1,6 @@
-import { useState } from 'react';
+import { useId, useState } from 'react';
 import { formatDurationSeconds } from '../domain/formatters.ts';
-import { VALID_BLOCK_ICONS, type TimeBlockIconKey } from '../domain/models.ts';
+import { MAX_TARGET_REPS, VALID_BLOCK_ICONS, type TimeBlockIconKey } from '../domain/models.ts';
 import { useI18n } from '../i18n/index.tsx';
 import { AddIcon, RemoveIcon, TimeBlockIcon } from './Icons.tsx';
 
@@ -162,57 +162,183 @@ export function IconPicker({
   );
 }
 
+/** Target repetitions & manual-advance checkbox (Work and General blocks). */
+export function RepsConfigSection({
+  targetReps,
+  manualAdvance,
+  onChangeReps,
+  onChangeManual,
+  compact = false,
+}: {
+  targetReps?: number;
+  manualAdvance: boolean;
+  onChangeReps: (reps?: number) => void;
+  onChangeManual: (manual: boolean) => void;
+  compact?: boolean;
+}) {
+  const { t } = useI18n();
+  const checkId = useId();
+  const repsId = useId();
+
+  const handleInput = (raw: string) => {
+    const digits = raw.replace(/\D/g, '');
+    if (!digits) {
+      onChangeReps(undefined);
+      return;
+    }
+    const parsed = Math.min(MAX_TARGET_REPS, Math.max(1, parseInt(digits, 10)));
+    onChangeReps(parsed);
+  };
+
+  return (
+    <div
+      className={`flex flex-col gap-2.5 ${
+        compact ? 'pt-1' : 'rounded-3xl bg-surface-container p-4'
+      }`}
+    >
+      <label
+        htmlFor={checkId}
+        className="flex cursor-pointer items-start gap-2.5 text-left"
+      >
+        <input
+          id={checkId}
+          type="checkbox"
+          checked={manualAdvance}
+          onChange={(e) => onChangeManual(e.target.checked)}
+          className="mt-0.5 h-4 w-4 shrink-0 accent-primary"
+        />
+        <div className="min-w-0 flex-1">
+          <p className={`${compact ? 'text-xs' : 'text-sm'} font-semibold text-on-surface`}>
+            {t('reps_manual_toggle')}
+          </p>
+          <p className="text-[11px] leading-snug text-on-surface-variant">
+            {t('reps_manual_desc')}
+          </p>
+        </div>
+      </label>
+
+      <div className="flex items-center justify-between gap-2">
+        <label htmlFor={repsId} className="min-w-0 text-xs font-medium text-on-surface-variant">
+          <span>{t('reps_label')}</span>{' '}
+          <span className={manualAdvance && !targetReps ? 'text-error' : 'opacity-75'}>
+            ({manualAdvance ? t('reps_required_hint') : t('reps_optional_hint')})
+          </span>
+        </label>
+        <div className="flex shrink-0 items-center gap-1.5">
+          <button
+            type="button"
+            aria-label={t('decrease_cd', t('reps_label'))}
+            disabled={!targetReps || targetReps <= 1}
+            onClick={() =>
+              onChangeReps(targetReps && targetReps > 1 ? targetReps - 1 : undefined)
+            }
+            className="flex h-9 w-9 items-center justify-center rounded-full bg-surface-container-high text-on-surface disabled:opacity-35"
+          >
+            <RemoveIcon className="h-4 w-4" />
+          </button>
+          <input
+            id={repsId}
+            type="text"
+            inputMode="numeric"
+            value={targetReps ?? ''}
+            onChange={(e) => handleInput(e.target.value)}
+            placeholder={t('reps_placeholder')}
+            className={`font-mono-tnum min-h-9 w-16 rounded-full border bg-surface-container-high px-2 text-center text-sm font-bold text-on-surface placeholder:text-xs placeholder:font-normal placeholder:text-on-surface-variant/60 focus:border-primary focus:outline-none ${
+              manualAdvance && !targetReps ? 'border-error' : 'border-transparent'
+            }`}
+          />
+          <button
+            type="button"
+            aria-label={t('increase_cd', t('reps_label'))}
+            disabled={(targetReps ?? 0) >= MAX_TARGET_REPS}
+            onClick={() =>
+              onChangeReps(Math.min(MAX_TARGET_REPS, (targetReps ?? 0) + 1))
+            }
+            className="flex h-9 w-9 items-center justify-center rounded-full bg-surface-container-high text-on-surface disabled:opacity-35"
+          >
+            <AddIcon className="h-4 w-4" />
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 /** Duration card: centered title and a full-width `- time +` stepper. */
 export function DurationCard({
   colorVar,
   seconds,
+  disabled = false,
+  estimatedSeconds,
   onDecrease,
   onIncrease,
   onPick,
 }: {
   colorVar: string;
   seconds: number;
+  disabled?: boolean;
+  estimatedSeconds?: number;
   onDecrease: () => void;
   onIncrease: () => void;
   onPick: () => void;
 }) {
   const { t } = useI18n();
+  const display = disabled
+    ? estimatedSeconds !== undefined
+      ? `~${formatDurationSeconds(estimatedSeconds)}`
+      : '--:--'
+    : formatDurationSeconds(seconds);
+
   return (
-    <div className="flex flex-col items-center gap-3 rounded-3xl bg-surface-container p-4">
-      <div className="flex items-center gap-2">
-        <span
-          className="h-2.5 w-2.5 rounded-full"
-          style={{ backgroundColor: colorVar }}
-          aria-hidden="true"
-        />
-        <p className="text-base font-semibold text-on-surface">{t('duration_label')}</p>
+    <div className="flex flex-col gap-1.5">
+      <div
+        className={`flex flex-col items-center gap-3 rounded-3xl bg-surface-container p-4 transition-opacity ${
+          disabled ? 'pointer-events-none opacity-45' : ''
+        }`}
+      >
+        <div className="flex items-center gap-2">
+          <span
+            className="h-2.5 w-2.5 rounded-full"
+            style={{ backgroundColor: colorVar }}
+            aria-hidden="true"
+          />
+          <p className="text-base font-semibold text-on-surface">{t('duration_label')}</p>
+        </div>
+        <div className="flex w-full items-center gap-3">
+          <button
+            type="button"
+            disabled={disabled}
+            aria-label={t('decrease_cd', t('duration_label'))}
+            onClick={onDecrease}
+            className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-surface-container-high text-on-surface hover:bg-surface-container-highest active:scale-95"
+          >
+            <RemoveIcon className="h-5 w-5" />
+          </button>
+          <button
+            type="button"
+            disabled={disabled}
+            onClick={onPick}
+            style={{ color: colorVar }}
+            className="font-mono-tnum min-h-12 flex-1 rounded-full bg-surface-container-high text-center text-2xl font-bold hover:bg-surface-container-highest"
+          >
+            {display}
+          </button>
+          <button
+            type="button"
+            disabled={disabled}
+            aria-label={t('increase_cd', t('duration_label'))}
+            onClick={onIncrease}
+            className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-surface-container-high text-on-surface hover:bg-surface-container-highest active:scale-95"
+          >
+            <AddIcon className="h-5 w-5" />
+          </button>
+        </div>
       </div>
-      <div className="flex w-full items-center gap-3">
-        <button
-          type="button"
-          aria-label={t('decrease_cd', t('duration_label'))}
-          onClick={onDecrease}
-          className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-surface-container-high text-on-surface hover:bg-surface-container-highest active:scale-95"
-        >
-          <RemoveIcon className="h-5 w-5" />
-        </button>
-        <button
-          type="button"
-          onClick={onPick}
-          style={{ color: colorVar }}
-          className="font-mono-tnum min-h-12 flex-1 rounded-full bg-surface-container-high text-center text-2xl font-bold hover:bg-surface-container-highest"
-        >
-          {formatDurationSeconds(seconds)}
-        </button>
-        <button
-          type="button"
-          aria-label={t('increase_cd', t('duration_label'))}
-          onClick={onIncrease}
-          className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-surface-container-high text-on-surface hover:bg-surface-container-highest active:scale-95"
-        >
-          <AddIcon className="h-5 w-5" />
-        </button>
-      </div>
+      {disabled ? (
+        <p className="px-1 text-center text-[11px] text-on-surface-variant">
+          {t('reps_estimated_hint')}
+        </p>
+      ) : null}
     </div>
   );
 }

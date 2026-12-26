@@ -2,6 +2,7 @@ import { useEffect, useId, useMemo, useState } from 'react';
 import type { BackInterceptor } from '../App.tsx';
 import {
   CheckCircleIcon,
+  CheckIcon,
   CloseIcon,
   PauseIcon,
   PlayIcon,
@@ -20,10 +21,11 @@ import {
   getDisplayTotalRemainingSeconds,
   getNextStep,
   getStepRemainingFraction,
+  hasRemainingEstimatedSteps,
   isTimerActive,
 } from '../domain/activeTimerEngine.ts';
 import { getSemanticColorVars } from '../domain/colorTokens.ts';
-import { formatDurationSeconds } from '../domain/formatters.ts';
+import { formatDurationSeconds, formatEstimatedDurationSeconds } from '../domain/formatters.ts';
 import { BUILTIN_BLOCK_TYPES, type ExpandedWorkout, type IntervalStep } from '../domain/models.ts';
 import {
   formatStepSubtitle,
@@ -109,7 +111,15 @@ export function ActiveTimerScreen({
   // Smooth 60fps ring interpolation while running (respects prefers-reduced-motion).
   useEffect(() => {
     const step = getCurrentStep(activeState);
-    if (!step || step.durationMs <= 0) {
+    if (!step) {
+      setSmoothFraction(0);
+      return;
+    }
+    if (step.manualAdvance) {
+      setSmoothFraction(1);
+      return;
+    }
+    if (step.durationMs <= 0) {
       setSmoothFraction(0);
       return;
     }
@@ -237,7 +247,13 @@ export function ActiveTimerScreen({
     const nextTitle = resolveUpNextTitle(nextStep, nextBadge, (name) =>
       t('active_up_next_prep_named', name),
     );
-    nextText = t('active_up_next', nextTitle, formatDurationSeconds(nextStep.durationSeconds));
+    const nextDur = formatEstimatedDurationSeconds(
+      nextStep.durationSeconds,
+      Boolean(nextStep.manualAdvance),
+    );
+    nextText = nextStep.targetReps
+      ? t('active_up_next_reps', nextTitle, nextStep.targetReps, nextDur)
+      : t('active_up_next', nextTitle, nextDur);
   } else {
     nextText = t('active_final_interval');
   }
@@ -245,6 +261,11 @@ export function ActiveTimerScreen({
   const dashOffset = CIRCUMFERENCE * (1 - smoothFraction);
   const isPaused = activeState.status === 'PAUSED';
   const centerTapEnabled = settings.centerTapAction !== 'NONE';
+  const remainingEstimated = hasRemainingEstimatedSteps(activeState);
+  const needsManualDoneButton =
+    Boolean(currentStep.manualAdvance) &&
+    !settings.showPrevNextButtons &&
+    settings.centerTapAction !== 'NEXT_INTERVAL';
 
   return (
     <div className="pt-safe pb-safe flex min-h-dvh flex-1 flex-col justify-between bg-background px-4 py-3">
@@ -310,6 +331,11 @@ export function ActiveTimerScreen({
             {exerciseTitle}
           </h1>
           <p className="text-sm font-semibold text-on-surface-variant">{stepSubtitle}</p>
+          {currentStep.targetReps && currentStep.targetReps >= 1 ? (
+            <span className="mt-0.5 inline-flex items-center rounded-full bg-surface-container-high px-4 py-1 text-base font-bold text-primary">
+              {t('reps_badge', currentStep.targetReps)}
+            </span>
+          ) : null}
         </div>
 
         {/* Interactive Circular Countdown Ring */}
@@ -356,7 +382,10 @@ export function ActiveTimerScreen({
               {formatDurationSeconds(getDisplayStepSeconds(activeState))}
             </span>
             <span className="font-mono-tnum text-base font-semibold text-on-surface-variant">
-              {formatDurationSeconds(getDisplayTotalRemainingSeconds(activeState))}
+              {formatEstimatedDurationSeconds(
+                getDisplayTotalRemainingSeconds(activeState),
+                remainingEstimated,
+              )}
             </span>
           </div>
         </button>
@@ -369,6 +398,16 @@ export function ActiveTimerScreen({
 
       {/* 3. Customizable Transport Controls + Subtle Desktop Shortcut Hint */}
       <footer className="flex flex-col items-center gap-3 pb-2">
+        {needsManualDoneButton ? (
+          <button
+            type="button"
+            onClick={() => sessionController.nextInterval()}
+            className="flex min-h-12 items-center gap-2 rounded-full bg-primary-container px-7 text-sm font-semibold text-on-primary-container transition-transform active:scale-95"
+          >
+            <CheckIcon className="h-5 w-5" />
+            <span>{t('active_manual_done_cta')}</span>
+          </button>
+        ) : null}
         <div className="flex w-full items-center justify-center gap-3">
           {settings.showStopButton ? (
             <button
@@ -565,7 +604,10 @@ function WorkoutCompleteView({
         <div className="grid w-full grid-cols-3 divide-x divide-surface-container-high rounded-3xl bg-surface-container p-4 text-center">
           <div>
             <p className="font-mono-tnum text-xl font-bold text-primary">
-              {formatDurationSeconds(workout.totalDurationSeconds)}
+              {formatEstimatedDurationSeconds(
+                workout.totalDurationSeconds,
+                workout.hasEstimatedDuration,
+              )}
             </p>
             <p className="mt-0.5 text-xs text-on-surface-variant">
               {t('workout_complete_total_time')}
@@ -605,6 +647,9 @@ function WorkoutCompleteView({
             );
           })}
         </div>
+        {workout.hasEstimatedDuration ? (
+          <p className="text-center text-xs text-on-surface-variant">{t('reps_estimated_hint')}</p>
+        ) : null}
       </div>
 
       <div className="flex flex-col gap-2 pb-2">

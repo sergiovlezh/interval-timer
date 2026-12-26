@@ -29,7 +29,7 @@ import { UndoToast, useUndoToast } from '../components/UndoToast.tsx';
 import { useIsDesktopPointer } from '../components/useIsDesktopPointer.ts';
 import { useApp } from '../context/AppContext.tsx';
 import { getSemanticColorVars } from '../domain/colorTokens.ts';
-import { formatDurationSeconds } from '../domain/formatters.ts';
+import { formatEstimatedDurationSeconds } from '../domain/formatters.ts';
 import {
   countActiveSavedFilters,
   EMPTY_SAVED_FILTERS,
@@ -50,6 +50,7 @@ import {
 import {
   cloneTreeWithFreshIds,
   computeLibraryItemDurationSeconds,
+  hasEstimatedLibraryItemDuration,
   isCompoundGroup,
   resolveBlockType,
 } from '../domain/treeUtils.ts';
@@ -550,6 +551,7 @@ export function LibraryScreen({
             {filteredItems.map((item) => {
               const displayName = getItemDisplayName(item, t) || t('phase_time_block');
               const duration = computeLibraryItemDurationSeconds(item, expanderOptions);
+              const isEstimated = hasEstimatedLibraryItemDuration(item, expanderOptions);
               const cardProps = !isDesktop
                 ? {
                     role: 'button' as const,
@@ -658,7 +660,14 @@ export function LibraryScreen({
                             >
                               {resolveBlockTypeLabel(bt, t)}
                             </span>
-                            <span className="font-mono-tnum">{formatDurationSeconds(duration)}</span>
+                            <span className="font-mono-tnum">
+                              {formatEstimatedDurationSeconds(duration, isEstimated)}
+                            </span>
+                            {item.targetReps && item.targetReps >= 1 ? (
+                              <span className="rounded-full bg-surface-container-high px-2 py-0.5 text-[11px] font-semibold text-primary">
+                                {t('reps_badge', item.targetReps)}
+                              </span>
+                            ) : null}
                           </div>
                         </div>
                       </div>
@@ -718,7 +727,9 @@ export function LibraryScreen({
                               </span>
                             );
                           })}
-                          <span className="font-mono-tnum">{formatDurationSeconds(duration)}</span>
+                          <span className="font-mono-tnum">
+                            {formatEstimatedDurationSeconds(duration, isEstimated)}
+                          </span>
                           <span>
                             {item.sets}× · {t('groups_zone_meta_items', item.items.length)}
                           </span>

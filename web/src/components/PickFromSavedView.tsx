@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { getSemanticColorVars } from '../domain/colorTokens.ts';
-import { formatDurationSeconds } from '../domain/formatters.ts';
+import { formatEstimatedDurationSeconds } from '../domain/formatters.ts';
 import {
   countActiveSavedFilters,
   EMPTY_SAVED_FILTERS,
@@ -14,6 +14,7 @@ import type {
 } from '../domain/models.ts';
 import {
   computeLibraryItemDurationSeconds,
+  hasEstimatedLibraryItemDuration,
   isCompoundGroup,
   resolveBlockType,
   type TreeEvalOptions,
@@ -142,6 +143,7 @@ export function PickFromSavedView({
             {filteredItems.map((item) => {
               const displayName = getDisplayName(item) || t('phase_time_block');
               const duration = computeLibraryItemDurationSeconds(item, evalOptions);
+              const isEstimated = hasEstimatedLibraryItemDuration(item, evalOptions);
 
               if (item.kind === 'block') {
                 const bt = resolveBlockType(item.typeId, blockTypes);
@@ -182,7 +184,14 @@ export function PickFromSavedView({
                         >
                           {resolveBlockTypeLabel(bt, t)}
                         </span>
-                        <span className="font-mono-tnum">{formatDurationSeconds(duration)}</span>
+                        <span className="font-mono-tnum">
+                          {formatEstimatedDurationSeconds(duration, isEstimated)}
+                        </span>
+                        {item.targetReps && item.targetReps >= 1 ? (
+                          <span className="rounded-full bg-surface-container-high px-2 py-0.5 text-[11px] font-semibold text-primary">
+                            {t('reps_badge', item.targetReps)}
+                          </span>
+                        ) : null}
                       </div>
                     </div>
                   </button>
@@ -239,7 +248,9 @@ export function PickFromSavedView({
                           </span>
                         );
                       })}
-                      <span className="font-mono-tnum">{formatDurationSeconds(duration)}</span>
+                      <span className="font-mono-tnum">
+                        {formatEstimatedDurationSeconds(duration, isEstimated)}
+                      </span>
                       <span>
                         {item.sets}× · {t('groups_zone_meta_items', item.items.length)}
                       </span>

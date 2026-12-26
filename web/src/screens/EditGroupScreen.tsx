@@ -18,7 +18,7 @@ import { useIsDesktopPointer } from '../components/useIsDesktopPointer.ts';
 import { usePointerReorder } from '../components/usePointerReorder.ts';
 import { useApp } from '../context/AppContext.tsx';
 import { getSemanticColorVars } from '../domain/colorTokens.ts';
-import { formatDurationSeconds } from '../domain/formatters.ts';
+import { formatEstimatedDurationSeconds } from '../domain/formatters.ts';
 import {
   MAX_EXPANDED_STEPS,
   type BlockTypeDefinition,
@@ -34,6 +34,8 @@ import {
   computeLibraryItemDurationSeconds,
   computeRoutineDurationSeconds,
   computeRoutineExpandedStepCount,
+  hasEstimatedLibraryItemDuration,
+  hasEstimatedRoutineDuration,
   resolveBlockType,
   validateRoutine,
   validateWorkoutGroup,
@@ -116,6 +118,7 @@ function RoutineZoneList({
       {list.map((entry, idx) => {
         const marker = reorder.dropMarker(idx);
         const entryDur = computeLibraryItemDurationSeconds(entry, evalOpts);
+        const entryEst = hasEstimatedLibraryItemDuration(entry, evalOpts);
         const entryErr = entry.kind === 'group' ? validateWorkoutGroup(entry, 1) : null;
         const colorKey =
           entry.kind === 'block'
@@ -195,8 +198,8 @@ function RoutineZoneList({
                             : 'group_validation_empty',
                         )
                       : entry.kind === 'block'
-                        ? formatDurationSeconds(entry.durationSeconds)
-                        : `${t('chip_sets_count', entry.sets)} • ${t('groups_zone_meta_items', entry.items.length)} • ${formatDurationSeconds(entryDur)}`}
+                        ? `${entry.targetReps ? `${t('reps_badge', entry.targetReps)} • ` : ''}${formatEstimatedDurationSeconds(entryDur, entryEst)}`
+                        : `${t('chip_sets_count', entry.sets)} • ${t('groups_zone_meta_items', entry.items.length)} • ${formatEstimatedDurationSeconds(entryDur, entryEst)}`}
                   </span>
                 </div>
               </div>
@@ -319,6 +322,10 @@ export function EditGroupScreen({
 
   const totalDurationSeconds = useMemo(
     () => computeRoutineDurationSeconds(draftRoutine, evalOpts),
+    [draftRoutine, evalOpts],
+  );
+  const totalDurationEstimated = useMemo(
+    () => hasEstimatedRoutineDuration(draftRoutine, evalOpts),
     [draftRoutine, evalOpts],
   );
 
@@ -742,6 +749,7 @@ export function EditGroupScreen({
       (sum, it) => sum + computeLibraryItemDurationSeconds(it, evalOpts),
       0,
     );
+    const zoneEst = list.some((it) => hasEstimatedLibraryItemDuration(it, evalOpts));
 
     if (list.length === 0 && (zone === 'START' || zone === 'END')) {
       return (
@@ -765,7 +773,10 @@ export function EditGroupScreen({
           </h2>
           {list.length > 0 ? (
             <span className="font-mono-tnum rounded-full bg-surface-container-high px-2.5 py-0.5 text-xs font-semibold text-primary">
-              {formatDurationSeconds(zoneDuration * (zone === 'MAIN' ? draftRoutine.rounds : 1))}
+              {formatEstimatedDurationSeconds(
+                zoneDuration * (zone === 'MAIN' ? draftRoutine.rounds : 1),
+                zoneEst,
+              )}
             </span>
           ) : null}
         </div>
@@ -831,7 +842,7 @@ export function EditGroupScreen({
 
         <div className="mr-2 flex shrink-0 items-center gap-2">
           <span className="font-mono-tnum rounded-full bg-surface-container-high px-2.5 py-1 text-xs font-semibold text-primary">
-            {formatDurationSeconds(totalDurationSeconds)}
+            {formatEstimatedDurationSeconds(totalDurationSeconds, totalDurationEstimated)}
           </span>
           <button
             type="button"
