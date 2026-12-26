@@ -507,8 +507,15 @@ function sanitizeRoutine(raw: unknown): Routine | null {
 
   if (startItems.length + mainItems.length + endItems.length === 0) return null;
   const rounds = mainItems.length === 0 ? 1 : Math.min(99, asPositiveInt(obj.rounds, 1, 1));
+  const tagIds = Array.isArray(obj.tagIds)
+    ? Array.from(
+        new Set(
+          obj.tagIds.filter((x): x is string => typeof x === 'string' && x.trim().length > 0),
+        ),
+      )
+    : [];
 
-  return { id: obj.id, name, rounds, startItems, mainItems, endItems };
+  return { id: obj.id, name, rounds, tagIds, startItems, mainItems, endItems };
 }
 
 function convertV1ExerciseToGroup(
@@ -841,6 +848,7 @@ export function deleteGroupTypeAndNullify(
     library: library.map((item) => nullifyGroupTypeInNode(item, removedId)),
     routines: routines.map((routine) => ({
       ...routine,
+      tagIds: (routine.tagIds ?? []).filter((id) => id !== removedId),
       startItems: routine.startItems.map((e) => nullifyGroupTypeInNode(e, removedId)),
       mainItems: routine.mainItems.map((e) => nullifyGroupTypeInNode(e, removedId)),
       endItems: routine.endItems.map((e) => nullifyGroupTypeInNode(e, removedId)),

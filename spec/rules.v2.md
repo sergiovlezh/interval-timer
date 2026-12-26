@@ -97,6 +97,7 @@ Three-zone workout sequence:
 - `id`: unique non-empty string.
 - `name`: string (`>= 1` char).
 - `rounds`: integer `1..99` (repeats **only** `mainItems`).
+- `tagIds` (optional): `GroupTypeDefinition.id[]` (unique; may be empty). Deleting a tag removes its ID from `routine.tagIds` as well as from nested groups.
 - `startItems`: `Array<TimeBlock | WorkoutGroup(Level 1)>` (runs **once** before Round 1).
 - `mainItems`: `Array<TimeBlock | WorkoutGroup(Level 1)>` (runs `rounds` times).
 - `endItems`: `Array<TimeBlock | WorkoutGroup(Level 1)>` (runs **once** after the final round).

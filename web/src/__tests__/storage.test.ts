@@ -310,6 +310,33 @@ describe('storage', () => {
     expect(m2.kind === 'group' && m2.tagIds).toEqual(['gt-b']);
   });
 
+  it('persists routine tagIds (deduped) and strips only deleted tag', () => {
+    const routine: Routine = {
+      id: 'r-tags',
+      name: 'Upper',
+      rounds: 2,
+      tagIds: ['gt-a', 'gt-b', 'gt-a'],
+      startItems: [],
+      mainItems: [
+        {
+          kind: 'block',
+          id: 'b-1',
+          name: 'Work',
+          typeId: 'builtin:work',
+          durationSeconds: 30,
+          iconName: 'timer',
+        },
+      ],
+      endItems: [],
+    };
+    saveRoutines([routine]);
+    const loaded = loadRoutines();
+    expect(loaded[0].tagIds).toEqual(['gt-a', 'gt-b']);
+
+    const after = deleteGroupTypeAndNullify('gt-a', [], [], loaded);
+    expect(after.routines[0].tagIds).toEqual(['gt-b']);
+  });
+
   it('defaults skipNestedPrepAndCooldown to true and persists updates', () => {
     expect(loadSettings().skipNestedPrepAndCooldown).toBe(true);
     saveSettings({ ...DEFAULT_SETTINGS, skipNestedPrepAndCooldown: false });

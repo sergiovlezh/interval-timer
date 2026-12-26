@@ -127,6 +127,7 @@ export interface Routine {
   id: string;
   name: string;
   rounds: number;
+  tagIds?: string[];
   startItems: RoutineEntry[];
   mainItems: RoutineEntry[];
   endItems: RoutineEntry[];

@@ -7,7 +7,22 @@ import { AddIcon, RemoveIcon, TimeBlockIcon } from './Icons.tsx';
 const EMOJIS = [
   '⏱️', '💧', '🧘', '🏋️', '⚡', '⏸️', '🏃', '🔥', '💪', '🤸', '🚴', '🥊',
   '🫁', '🧠', '☕', '🍅', '🎯', '🔔', '🎵', '🧊', '🩹', '⭐', '🏁', '✅',
+  '🧘‍♀️', '🏊', '🧗', '🚶', '🫀', '🥤', '🍎', '📚', '💻', '✍️', '🌿', '🔄',
 ];
+
+function extractLastEmojiGrapheme(raw: string): string | null {
+  const trimmed = raw.trim();
+  if (!trimmed) return null;
+  const SegmenterCtor = (Intl as { Segmenter?: new (loc?: string, opts?: { granularity: string }) => { segment: (s: string) => Iterable<{ segment: string }> } }).Segmenter;
+  const segments = SegmenterCtor
+    ? Array.from(new SegmenterCtor(undefined, { granularity: 'grapheme' }).segment(trimmed), (x) => x.segment)
+    : Array.from(trimmed);
+  for (let i = segments.length - 1; i >= 0; i -= 1) {
+    const seg = segments[i];
+    if (seg.trim().length > 0) return seg.slice(0, 8);
+  }
+  return null;
+}
 
 type IconTab = 'icons' | 'emoji' | 'none';
 
@@ -89,26 +104,52 @@ export function IconPicker({
       ) : null}
 
       {tab === 'emoji' ? (
-        <div className="grid grid-cols-6 gap-2">
-          {EMOJIS.map((emoji) => {
-            const active = value.iconEmoji === emoji;
-            return (
-              <button
-                key={emoji}
-                type="button"
-                aria-label={emoji}
-                aria-pressed={active}
-                onClick={() => onChange({ iconName: 'timer', iconEmoji: emoji })}
-                className={`flex h-11 items-center justify-center rounded-2xl text-xl transition-colors ${
-                  active
-                    ? 'bg-primary-container ring-2 ring-primary'
-                    : 'bg-surface-container hover:bg-surface-container-highest'
+        <div className="flex flex-col gap-3">
+          <div className="flex flex-col gap-1.5">
+            <div className="flex items-center gap-2">
+              <span
+                className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-surface-container-high text-2xl ${
+                  value.iconEmoji ? '' : 'opacity-50'
                 }`}
+                aria-hidden="true"
               >
-                {emoji}
-              </button>
-            );
-          })}
+                {value.iconEmoji || '😀'}
+              </span>
+              <input
+                type="text"
+                aria-label={t('emoji_input_label')}
+                placeholder={t('emoji_input_placeholder')}
+                value={value.iconEmoji ?? ''}
+                onChange={(e) => {
+                  const picked = extractLastEmojiGrapheme(e.target.value);
+                  onChange(picked ? { iconName: 'timer', iconEmoji: picked } : { iconName: 'timer' });
+                }}
+                className="min-h-11 min-w-0 flex-1 rounded-xl border border-outline bg-surface-container px-3.5 text-sm text-on-surface placeholder:text-on-surface-variant/60 focus:border-primary focus:outline-none"
+              />
+            </div>
+            <p className="text-[11px] text-on-surface-variant">{t('emoji_input_hint')}</p>
+          </div>
+          <div className="grid grid-cols-6 gap-2">
+            {EMOJIS.map((emoji) => {
+              const active = value.iconEmoji === emoji;
+              return (
+                <button
+                  key={emoji}
+                  type="button"
+                  aria-label={emoji}
+                  aria-pressed={active}
+                  onClick={() => onChange({ iconName: 'timer', iconEmoji: emoji })}
+                  className={`flex h-11 items-center justify-center rounded-2xl text-xl transition-colors ${
+                    active
+                      ? 'bg-primary-container ring-2 ring-primary'
+                      : 'bg-surface-container hover:bg-surface-container-highest'
+                  }`}
+                >
+                  {emoji}
+                </button>
+              );
+            })}
+          </div>
         </div>
       ) : null}
 

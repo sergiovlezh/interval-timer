@@ -1,7 +1,7 @@
 import { useId, useState } from 'react';
 import { ModalDialog } from '../components/ModalDialog.tsx';
 import { resolveGroupTypeLabel } from '../components/GroupNodeEditor.tsx';
-import { AddIcon, ArrowBackIcon, DeleteIcon, EditIcon } from '../components/Icons.tsx';
+import { AddIcon, ArrowBackIcon, CheckIcon, DeleteIcon, EditIcon } from '../components/Icons.tsx';
 import { UndoToast, useUndoToast } from '../components/UndoToast.tsx';
 import { useIsDesktopPointer } from '../components/useIsDesktopPointer.ts';
 import { useApp } from '../context/AppContext.tsx';
@@ -172,9 +172,9 @@ export function TagsScreen({ onBack }: { onBack: () => void }) {
             />
           </label>
 
-          <div className="flex flex-col gap-2">
+          <div className="flex flex-col gap-2.5">
             <span className="text-xs font-medium text-on-surface-variant">{t('color_label')}</span>
-            <div className="grid grid-cols-4 gap-2">
+            <div className="grid grid-cols-4 justify-items-center gap-3">
               {VALID_SEMANTIC_COLORS.map((key) => {
                 const colors = getSemanticColorVars(key);
                 const selected = key === color;
@@ -182,20 +182,20 @@ export function TagsScreen({ onBack }: { onBack: () => void }) {
                   <button
                     key={key}
                     type="button"
+                    aria-label={t(COLOR_LABEL_KEYS[key])}
                     aria-pressed={selected}
                     onClick={() => setColor(key)}
-                    className={`flex min-h-10 items-center justify-center gap-1.5 rounded-xl border px-2 text-[11px] font-semibold transition-colors ${
-                      selected
-                        ? 'border-primary bg-surface-container-high text-on-surface'
-                        : 'border-outline-variant bg-surface-container text-on-surface-variant'
+                    style={{ backgroundColor: colors.accentVar }}
+                    className={`flex h-11 w-11 items-center justify-center rounded-full transition-transform active:scale-95 ${
+                      selected ? 'ring-3 ring-on-surface' : ''
                     }`}
                   >
-                    <span
-                      className="h-3.5 w-3.5 shrink-0 rounded-full"
-                      style={{ backgroundColor: colors.accentVar }}
-                      aria-hidden="true"
-                    />
-                    <span className="truncate">{t(COLOR_LABEL_KEYS[key])}</span>
+                    {selected ? (
+                      <CheckIcon
+                        className="h-5 w-5"
+                        style={{ color: 'var(--color-background)' }}
+                      />
+                    ) : null}
                   </button>
                 );
               })}
