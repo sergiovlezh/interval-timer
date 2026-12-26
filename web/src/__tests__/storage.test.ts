@@ -192,7 +192,7 @@ describe('storage', () => {
           kind: 'group',
           id: 'l1',
           name: 'L1',
-          groupTypeId: 'gt-core',
+          tagIds: ['gt-core'],
           sets: 1,
           startBlock: null,
           items: [
@@ -200,7 +200,7 @@ describe('storage', () => {
               kind: 'group',
               id: 'l2',
               name: 'L2',
-              groupTypeId: 'gt-core',
+              tagIds: ['gt-core'],
               sets: 1,
               startBlock: null,
               items: [
@@ -216,7 +216,7 @@ describe('storage', () => {
                   kind: 'group',
                   id: 'l3-drop',
                   name: 'ShouldDrop',
-                  groupTypeId: null,
+                  tagIds: [],
                   sets: 1,
                   startBlock: null,
                   items: [
@@ -258,8 +258,56 @@ describe('storage', () => {
     const afterGt = deleteGroupTypeAndNullify('gt-core', [customGt], [], afterBt.routines);
     expect(afterGt.groupTypes).toEqual([]);
     const g1 = afterGt.routines[0].mainItems[0];
-    expect(g1.kind === 'group' && g1.groupTypeId).toBeNull();
+    expect(g1.kind === 'group' && g1.tagIds).toEqual([]);
     expect(loadLibrary()).toEqual([]);
+  });
+
+  it('migrates legacy groupTypeId to tagIds and keeps other tags on tag delete', () => {
+    localStorage.setItem(
+      STORAGE_KEYS_V2.library,
+      JSON.stringify([
+        {
+          kind: 'group',
+          id: 'legacy',
+          name: 'Legacy',
+          groupTypeId: 'gt-warmup',
+          sets: 1,
+          startBlock: null,
+          items: [{ kind: 'block', id: 'a', name: '', typeId: 'builtin:work', durationSeconds: 10, iconName: 'timer' }],
+          endBlock: null,
+          pinnedToQuickAccess: false,
+        },
+        {
+          kind: 'group',
+          id: 'multi',
+          name: 'Multi',
+          tagIds: ['gt-a', 'gt-b', 'gt-a'],
+          isCompound: true,
+          sets: 1,
+          startBlock: null,
+          items: [
+            { kind: 'block', id: 'b', name: 'Emoji', typeId: 'builtin:work', durationSeconds: 10, iconName: 'none', iconEmoji: '🔥' },
+          ],
+          endBlock: null,
+          pinnedToQuickAccess: false,
+        },
+      ]),
+    );
+    const lib = loadLibrary();
+    const legacy = lib[0];
+    const multi = lib[1];
+    expect(legacy.kind === 'group' && legacy.tagIds).toEqual(['gt-warmup']);
+    expect(legacy.kind === 'group' && legacy.isCompound).toBeUndefined();
+    expect(multi.kind === 'group' && multi.tagIds).toEqual(['gt-a', 'gt-b']);
+    expect(multi.kind === 'group' && multi.isCompound).toBe(true);
+    if (multi.kind === 'group') {
+      const block = multi.items[0];
+      expect(block.kind === 'block' && block.iconName).toBe('none');
+      expect(block.kind === 'block' && block.iconEmoji).toBe('🔥');
+    }
+    const after = deleteGroupTypeAndNullify('gt-a', [], lib, []);
+    const m2 = after.library[1];
+    expect(m2.kind === 'group' && m2.tagIds).toEqual(['gt-b']);
   });
 
   it('defaults skipNestedPrepAndCooldown to true and persists updates', () => {

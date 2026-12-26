@@ -27,12 +27,9 @@ import { TimerFeedbackManager } from '../services/feedbackManager.ts';
 import { usePwaInstall, type PwaInstallState } from '../services/pwa.ts';
 import { TimerSessionController } from '../services/sessionController.ts';
 import {
-  countBlockTypeReferences,
-  deleteBlockTypeAndReassign,
   deleteGroupTypeAndNullify,
   loadSettings,
   migrateV1ToV2IfNeeded,
-  saveCustomBlockTypes,
   saveGroupTypes,
   saveLibrary,
   saveRoutines,
@@ -43,7 +40,6 @@ export interface CatalogSnapshot {
   library: LibraryItem[];
   routines: Routine[];
   groupTypes: GroupTypeDefinition[];
-  customBlockTypes: BlockTypeDefinition[];
 }
 
 export interface PinUpdateResult {
@@ -54,7 +50,6 @@ export interface PinUpdateResult {
 interface AppContextValue {
   library: LibraryItem[];
   routines: Routine[];
-  customBlockTypes: BlockTypeDefinition[];
   blockTypes: BlockTypeDefinition[];
   groupTypes: GroupTypeDefinition[];
   storageWarning: boolean;
@@ -70,9 +65,6 @@ interface AppContextValue {
   restoreCatalogSnapshot: (snapshot: CatalogSnapshot) => void;
   saveRoutine: (routine: Routine) => void;
   deleteRoutine: (routineId: string) => void;
-  saveCustomBlockType: (blockType: BlockTypeDefinition) => void;
-  countBlockTypeRefs: (blockTypeId: string) => number;
-  deleteCustomBlockType: (blockTypeId: string) => void;
   saveGroupType: (groupType: GroupTypeDefinition) => void;
   deleteGroupType: (groupTypeId: string) => void;
   updateSettings: (patch: Partial<TimerSettings>) => void;
@@ -105,9 +97,6 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
   const [library, setLibrary] = useState<LibraryItem[]>(() => initialBootstrap.library);
   const [routines, setRoutines] = useState<Routine[]>(() => initialBootstrap.routines);
-  const [customBlockTypes, setCustomBlockTypes] = useState<BlockTypeDefinition[]>(
-    () => initialBootstrap.customBlockTypes,
-  );
   const [groupTypes, setGroupTypes] = useState<GroupTypeDefinition[]>(
     () => initialBootstrap.groupTypes,
   );
@@ -120,15 +109,11 @@ export function AppProvider({ children }: { children: ReactNode }) {
   libraryRef.current = library;
   const routinesRef = useRef(routines);
   routinesRef.current = routines;
-  const customBlockTypesRef = useRef(customBlockTypes);
-  customBlockTypesRef.current = customBlockTypes;
   const groupTypesRef = useRef(groupTypes);
   groupTypesRef.current = groupTypes;
 
-  const blockTypes = useMemo<BlockTypeDefinition[]>(
-    () => [...BUILTIN_BLOCK_TYPES, ...customBlockTypes],
-    [customBlockTypes],
-  );
+  // Block types are fixed (5 built-ins). Legacy custom ids resolve by role prefix.
+  const blockTypes = useMemo<BlockTypeDefinition[]>(() => [...BUILTIN_BLOCK_TYPES], []);
 
   const feedbackManager = useMemo(() => new TimerFeedbackManager(), []);
   const sessionController = useMemo(
@@ -240,12 +225,10 @@ export function AppProvider({ children }: { children: ReactNode }) {
     setLibrary(snapshot.library);
     setRoutines(snapshot.routines);
     setGroupTypes(snapshot.groupTypes);
-    setCustomBlockTypes(snapshot.customBlockTypes);
     const ok =
       saveLibrary(snapshot.library) &&
       saveRoutines(snapshot.routines) &&
-      saveGroupTypes(snapshot.groupTypes) &&
-      saveCustomBlockTypes(snapshot.customBlockTypes);
+      saveGroupTypes(snapshot.groupTypes);
     if (!ok) setStorageWarning(true);
   }, []);
 
@@ -265,37 +248,6 @@ export function AppProvider({ children }: { children: ReactNode }) {
       if (!saveRoutines(next)) setStorageWarning(true);
       return next;
     });
-  }, []);
-
-  const saveCustomBlockType = useCallback((blockType: BlockTypeDefinition) => {
-    setCustomBlockTypes((prev) => {
-      const idx = prev.findIndex((bt) => bt.id === blockType.id);
-      const next =
-        idx >= 0 ? prev.map((bt) => (bt.id === blockType.id ? blockType : bt)) : [...prev, blockType];
-      if (!saveCustomBlockTypes(next)) setStorageWarning(true);
-      return next;
-    });
-  }, []);
-
-  const countBlockTypeRefs = useCallback((blockTypeId: string): number => {
-    return countBlockTypeReferences(blockTypeId, libraryRef.current, routinesRef.current);
-  }, []);
-
-  const deleteCustomBlockType = useCallback((blockTypeId: string) => {
-    const res = deleteBlockTypeAndReassign(
-      blockTypeId,
-      customBlockTypesRef.current,
-      libraryRef.current,
-      routinesRef.current,
-    );
-    setCustomBlockTypes(res.customBlockTypes);
-    setLibrary(res.library);
-    setRoutines(res.routines);
-    const ok =
-      saveCustomBlockTypes(res.customBlockTypes) &&
-      saveLibrary(res.library) &&
-      saveRoutines(res.routines);
-    if (!ok) setStorageWarning(true);
   }, []);
 
   const saveGroupType = useCallback((groupType: GroupTypeDefinition) => {
@@ -337,7 +289,6 @@ export function AppProvider({ children }: { children: ReactNode }) {
     () => ({
       library,
       routines,
-      customBlockTypes,
       blockTypes,
       groupTypes,
       storageWarning,
@@ -353,9 +304,6 @@ export function AppProvider({ children }: { children: ReactNode }) {
       restoreCatalogSnapshot,
       saveRoutine,
       deleteRoutine,
-      saveCustomBlockType,
-      countBlockTypeRefs,
-      deleteCustomBlockType,
       saveGroupType,
       deleteGroupType,
       updateSettings,
@@ -363,7 +311,6 @@ export function AppProvider({ children }: { children: ReactNode }) {
     [
       library,
       routines,
-      customBlockTypes,
       blockTypes,
       groupTypes,
       storageWarning,
@@ -379,9 +326,6 @@ export function AppProvider({ children }: { children: ReactNode }) {
       restoreCatalogSnapshot,
       saveRoutine,
       deleteRoutine,
-      saveCustomBlockType,
-      countBlockTypeRefs,
-      deleteCustomBlockType,
       saveGroupType,
       deleteGroupType,
       updateSettings,

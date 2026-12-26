@@ -19,7 +19,7 @@ describe('quickBuilderCompat', () => {
       'Swings',
       nextId,
       null,
-      'gt-exercise',
+      ['gt-exercise'],
       1000,
     );
 
@@ -41,12 +41,12 @@ describe('quickBuilderCompat', () => {
       { sets: 4, prepSeconds: 0, workSeconds: 60, restSeconds: 0, coolDownSeconds: 0 },
       'Swings',
       nextId,
-      { ...created, groupTypeId: 'gt-custom', pinnedToQuickAccess: true },
-      'gt-exercise',
+      { ...created, tagIds: ['gt-custom'], pinnedToQuickAccess: true },
+      ['gt-exercise'],
       2000,
     );
     expect(patched.id).toBe(created.id);
-    expect(patched.groupTypeId).toBe('gt-custom');
+    expect(patched.tagIds).toEqual(['gt-custom']);
     expect(patched.pinnedToQuickAccess).toBe(true);
     expect(patched.lastUsedAt).toBe(2000);
     expect(patched.items).toHaveLength(1);
@@ -61,7 +61,7 @@ describe('quickBuilderCompat', () => {
       kind: 'group',
       id: 'g1',
       name: 'Base',
-      groupTypeId: 'gt-exercise',
+      tagIds: ['gt-exercise'],
       sets: 1,
       startBlock: null,
       items: [
@@ -114,7 +114,7 @@ describe('quickBuilderCompat', () => {
       kind: 'group',
       id,
       name: id,
-      groupTypeId: 'gt-exercise',
+      tagIds: ['gt-exercise'],
       sets: 1,
       startBlock: null,
       items: [

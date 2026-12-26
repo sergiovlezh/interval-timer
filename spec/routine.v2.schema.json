@@ -62,7 +62,8 @@
         "self_improvement",
         "fitness_center",
         "bolt",
-        "pause_circle"
+        "pause_circle",
+        "none"
       ]
     },
     "blockTypeDefinition": {
@@ -111,6 +112,7 @@
         "typeId": { "type": "string", "minLength": 1 },
         "durationSeconds": { "type": "integer", "minimum": 1, "maximum": 3599 },
         "iconName": { "$ref": "#/$defs/blockIconKey" },
+        "iconEmoji": { "type": "string", "minLength": 1, "maxLength": 8 },
         "lastUsedAt": { "type": "number", "minimum": 0 }
       },
       "additionalProperties": false
@@ -128,18 +130,19 @@
         },
         "typeId": { "type": "string", "minLength": 1 },
         "durationSeconds": { "type": "integer", "minimum": 1, "maximum": 3599 },
-        "iconName": { "$ref": "#/$defs/blockIconKey" }
+        "iconName": { "$ref": "#/$defs/blockIconKey" },
+        "iconEmoji": { "type": "string", "minLength": 1, "maxLength": 8 }
       },
       "additionalProperties": false
     },
     "level2WorkoutGroup": {
       "type": "object",
-      "required": ["kind", "id", "name", "groupTypeId", "sets", "startBlock", "items", "endBlock", "pinnedToQuickAccess"],
+      "required": ["kind", "id", "name", "tagIds", "sets", "startBlock", "items", "endBlock", "pinnedToQuickAccess"],
       "properties": {
         "kind": { "type": "string", "const": "group" },
         "id": { "type": "string", "minLength": 1 },
         "name": { "type": "string" },
-        "groupTypeId": { "type": ["string", "null"] },
+        "tagIds": { "type": "array", "items": { "type": "string", "minLength": 1 }, "uniqueItems": true },
         "sets": { "type": "integer", "minimum": 1, "maximum": 99 },
         "startBlock": {
           "oneOf": [{ "type": "null" }, { "$ref": "#/$defs/childTimeBlock" }]
@@ -158,12 +161,12 @@
     },
     "level1WorkoutGroup": {
       "type": "object",
-      "required": ["kind", "id", "name", "groupTypeId", "sets", "startBlock", "items", "endBlock", "pinnedToQuickAccess"],
+      "required": ["kind", "id", "name", "tagIds", "sets", "startBlock", "items", "endBlock", "pinnedToQuickAccess"],
       "properties": {
         "kind": { "type": "string", "const": "group" },
         "id": { "type": "string", "minLength": 1 },
         "name": { "type": "string" },
-        "groupTypeId": { "type": ["string", "null"] },
+        "tagIds": { "type": "array", "items": { "type": "string", "minLength": 1 }, "uniqueItems": true },
         "sets": { "type": "integer", "minimum": 1, "maximum": 99 },
         "startBlock": {
           "oneOf": [{ "type": "null" }, { "$ref": "#/$defs/childTimeBlock" }]
@@ -182,6 +185,7 @@
           "oneOf": [{ "type": "null" }, { "$ref": "#/$defs/childTimeBlock" }]
         },
         "pinnedToQuickAccess": { "type": "boolean" },
+        "isCompound": { "type": "boolean" },
         "lastUsedAt": { "type": "number", "minimum": 0 }
       },
       "additionalProperties": false

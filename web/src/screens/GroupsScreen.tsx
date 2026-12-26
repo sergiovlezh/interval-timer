@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useMemo, useState } from 'react';
 import {
   AddIcon,
   CloseIcon,
@@ -8,9 +8,9 @@ import {
   MoreVertIcon,
   PlayIcon,
   SearchIcon,
-  TimeBlockIcon,
+  BlockVisual,
 } from '../components/Icons.tsx';
-import { UndoToast, type ToastState } from '../components/UndoToast.tsx';
+import { UndoToast, useUndoToast } from '../components/UndoToast.tsx';
 import { useApp } from '../context/AppContext.tsx';
 import { getSemanticColorVars } from '../domain/colorTokens.ts';
 import { formatDurationSeconds } from '../domain/formatters.ts';
@@ -59,35 +59,7 @@ export function GroupsScreen({
   const [searchOpen, setSearchOpen] = useState(false);
   const [query, setQuery] = useState('');
   const [menuRoutineId, setMenuRoutineId] = useState<string | null>(null);
-  const [toast, setToast] = useState<ToastState | null>(null);
-  const toastTimerRef = useRef<number | null>(null);
-
-  const showToast = useCallback((next: ToastState) => {
-    setToast(next);
-    if (toastTimerRef.current !== null) {
-      window.clearTimeout(toastTimerRef.current);
-    }
-    toastTimerRef.current = window.setTimeout(() => {
-      setToast(null);
-      toastTimerRef.current = null;
-    }, 5000);
-  }, []);
-
-  const dismissToast = useCallback(() => {
-    if (toastTimerRef.current !== null) {
-      window.clearTimeout(toastTimerRef.current);
-      toastTimerRef.current = null;
-    }
-    setToast(null);
-  }, []);
-
-  useEffect(() => {
-    return () => {
-      if (toastTimerRef.current !== null) {
-        window.clearTimeout(toastTimerRef.current);
-      }
-    };
-  }, []);
+  const { toast, showToast, dismissToast, pauseToast, resumeToast } = useUndoToast();
 
   const evalOpts = useMemo(
     () => ({
@@ -312,8 +284,8 @@ export function GroupsScreen({
                       <li key={item.id} className="flex items-center justify-between gap-2 text-xs">
                         <span className="flex min-w-0 items-center gap-2 text-on-surface">
                           {item.kind === 'block' ? (
-                            <TimeBlockIcon
-                              iconKey={item.iconName}
+                            <BlockVisual
+                              block={item}
                               className="h-3.5 w-3.5 shrink-0"
                               style={{ color: colors.accentVar }}
                             />
@@ -366,7 +338,7 @@ export function GroupsScreen({
       </div>
 
       {/* Undo Toast */}
-      <UndoToast toast={toast} onDismiss={dismissToast} />
+      <UndoToast toast={toast} onDismiss={dismissToast} onPause={pauseToast} onResume={resumeToast} />
     </div>
   );
 }

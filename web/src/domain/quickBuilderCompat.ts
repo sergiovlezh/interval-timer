@@ -19,6 +19,7 @@ export interface QuickBuilderValues {
  * optional unnamed COOL_DOWN, no nested groups).
  */
 export function isQuickBuilderCompatible(group: WorkoutGroup): boolean {
+  if (group.isCompound === true) return false;
   if (group.items.length < 1 || group.items.length > 2) return false;
   for (const child of group.items) {
     if (child.kind !== 'block') return false;
@@ -139,7 +140,7 @@ export function quickBuilderValuesToGroup(
   name: string,
   genId: () => string,
   existing?: WorkoutGroup | null,
-  defaultGroupTypeId: string | null = 'gt-exercise',
+  defaultTagIds: string[] = ['gt-exercise'],
   now: number = Date.now(),
 ): WorkoutGroup {
   const existingWork = existing?.items.find(
@@ -202,7 +203,7 @@ export function quickBuilderValuesToGroup(
     kind: 'group',
     id: existing?.id ?? genId(),
     name: name.trim(),
-    groupTypeId: existing ? existing.groupTypeId : defaultGroupTypeId,
+    tagIds: existing ? existing.tagIds : defaultTagIds,
     sets: Math.max(1, Math.trunc(values.sets)),
     startBlock,
     items,

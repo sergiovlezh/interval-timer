@@ -1,32 +1,115 @@
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useI18n } from '../i18n/index.tsx';
+import { CloseIcon } from './Icons.tsx';
 
 export interface ToastState {
   message: string;
   onUndo?: () => void;
 }
 
+/** Shared toast state with auto-dismiss that can be paused (pointer down / focus inside). */
+export function useUndoToast(durationMs = 5000) {
+  const [toast, setToast] = useState<ToastState | null>(null);
+  const timerRef = useRef<number | null>(null);
+
+  const clearTimer = useCallback(() => {
+    if (timerRef.current !== null) {
+      window.clearTimeout(timerRef.current);
+      timerRef.current = null;
+    }
+  }, []);
+
+  const dismissToast = useCallback(() => {
+    clearTimer();
+    setToast(null);
+  }, [clearTimer]);
+
+  const startTimer = useCallback(() => {
+    clearTimer();
+    timerRef.current = window.setTimeout(() => {
+      timerRef.current = null;
+      setToast(null);
+    }, durationMs);
+  }, [clearTimer, durationMs]);
+
+  const showToast = useCallback(
+    (next: ToastState) => {
+      setToast(next);
+      startTimer();
+    },
+    [startTimer],
+  );
+
+  useEffect(() => clearTimer, [clearTimer]);
+
+  return { toast, showToast, dismissToast, pauseToast: clearTimer, resumeToast: startTimer };
+}
+
 interface UndoToastProps {
   toast: ToastState | null;
   onDismiss: () => void;
+  onPause?: () => void;
+  onResume?: () => void;
   bottomClass?: string;
 }
+
+const SWIPE_DISMISS_PX = 72;
 
 export function UndoToast({
   toast,
   onDismiss,
+  onPause,
+  onResume,
   bottomClass = 'bottom-[calc(5.5rem+env(safe-area-inset-bottom,0px))]',
 }: UndoToastProps) {
   const { t } = useI18n();
+  const [dx, setDx] = useState(0);
+  const dragRef = useRef<{ id: number; startX: number } | null>(null);
 
   if (!toast) return null;
+
+  const onPointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
+    if ((e.target as HTMLElement).closest('button')) return;
+    dragRef.current = { id: e.pointerId, startX: e.clientX };
+    e.currentTarget.setPointerCapture(e.pointerId);
+    onPause?.();
+  };
+  const onPointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
+    const d = dragRef.current;
+    if (!d || d.id !== e.pointerId) return;
+    setDx(e.clientX - d.startX);
+  };
+  const endDrag = (e: React.PointerEvent<HTMLDivElement>, cancelled: boolean) => {
+    const d = dragRef.current;
+    if (!d || d.id !== e.pointerId) return;
+    dragRef.current = null;
+    const finalDx = e.clientX - d.startX;
+    setDx(0);
+    if (!cancelled && Math.abs(finalDx) >= SWIPE_DISMISS_PX) {
+      onDismiss();
+    } else {
+      onResume?.();
+    }
+  };
 
   return (
     <div
       role="status"
       aria-live="polite"
-      className={`fixed inset-x-4 ${bottomClass} z-50 mx-auto flex max-w-[480px] items-center justify-between gap-3 rounded-2xl bg-surface-container-highest px-4 py-3 text-sm font-medium text-on-surface shadow-lg`}
+      onPointerDown={onPointerDown}
+      onPointerMove={onPointerMove}
+      onPointerUp={(e) => endDrag(e, false)}
+      onPointerCancel={(e) => endDrag(e, true)}
+      onFocusCapture={onPause}
+      onBlurCapture={onResume}
+      style={{
+        transform: dx !== 0 ? `translateX(${dx}px)` : undefined,
+        opacity: dx !== 0 ? Math.max(0.2, 1 - Math.abs(dx) / 240) : undefined,
+        touchAction: 'pan-y',
+      }}
+      className={`fixed inset-x-4 ${bottomClass} z-50 mx-auto flex max-w-[480px] items-center justify-between gap-2 rounded-2xl bg-surface-container-highest py-2 pl-4 pr-2 text-sm font-medium text-on-surface shadow-lg`}
     >
-      <span className="min-w-0 flex-1">{toast.message}</span>
+      <span className="min-w-0 flex-1 py-1">{toast.message}</span>
       {toast.onUndo ? (
         <button
           type="button"
@@ -40,6 +123,14 @@ export function UndoToast({
           {t('action_undo')}
         </button>
       ) : null}
+      <button
+        type="button"
+        aria-label={t('action_dismiss')}
+        onClick={onDismiss}
+        className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-on-surface-variant hover:bg-surface-container-high"
+      >
+        <CloseIcon className="h-4 w-4" />
+      </button>
     </div>
   );
 }

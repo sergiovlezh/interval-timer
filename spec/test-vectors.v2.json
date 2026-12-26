@@ -14,7 +14,7 @@
           "kind": "group",
           "id": "t-default",
           "name": "Quick Timer",
-          "groupTypeId": "gt-exercise",
+          "tagIds": ["gt-exercise"],
           "sets": 3,
           "startBlock": { "kind": "block", "id": "b-prep", "name": "", "typeId": "builtin:prep", "durationSeconds": 5, "iconName": "timer" },
           "items": [
@@ -53,7 +53,7 @@
           "kind": "group",
           "id": "t-hiit",
           "name": "HIIT",
-          "groupTypeId": "gt-exercise",
+          "tagIds": ["gt-exercise"],
           "sets": 2,
           "startBlock": { "kind": "block", "id": "b-p", "name": "", "typeId": "builtin:prep", "durationSeconds": 10, "iconName": "timer" },
           "items": [
@@ -99,7 +99,7 @@
               "kind": "group",
               "id": "e-pushups",
               "name": "Push-ups",
-              "groupTypeId": "gt-exercise",
+              "tagIds": ["gt-exercise"],
               "sets": 2,
               "startBlock": null,
               "items": [
@@ -148,7 +148,7 @@
               "kind": "group",
               "id": "g-warmup",
               "name": "Calentamiento",
-              "groupTypeId": "gt-warmup",
+              "tagIds": ["gt-warmup"],
               "sets": 1,
               "startBlock": null,
               "items": [
@@ -165,7 +165,7 @@
               "kind": "group",
               "id": "g-push",
               "name": "Flexiones",
-              "groupTypeId": "gt-exercise",
+              "tagIds": ["gt-exercise"],
               "sets": 2,
               "startBlock": null,
               "items": [
@@ -181,7 +181,7 @@
               "kind": "group",
               "id": "g-stretch",
               "name": "Estiramiento",
-              "groupTypeId": "gt-stretch",
+              "tagIds": ["gt-stretch"],
               "sets": 1,
               "startBlock": null,
               "items": [
@@ -229,7 +229,7 @@
           "kind": "group",
           "id": "g-l1",
           "name": "Estiramiento",
-          "groupTypeId": "gt-stretch",
+          "tagIds": ["gt-stretch"],
           "sets": 1,
           "startBlock": { "kind": "block", "id": "l1-p", "name": "", "typeId": "builtin:prep", "durationSeconds": 5, "iconName": "timer" },
           "items": [
@@ -237,7 +237,7 @@
               "kind": "group",
               "id": "g-l2",
               "name": "Estiramiento lateral",
-              "groupTypeId": "gt-stretch",
+              "tagIds": ["gt-stretch"],
               "sets": 1,
               "startBlock": { "kind": "block", "id": "l2-p", "name": "", "typeId": "builtin:prep", "durationSeconds": 5, "iconName": "timer" },
               "items": [
@@ -278,7 +278,7 @@
           "kind": "group",
           "id": "g-l1",
           "name": "Estiramiento",
-          "groupTypeId": "gt-stretch",
+          "tagIds": ["gt-stretch"],
           "sets": 1,
           "startBlock": { "kind": "block", "id": "l1-p", "name": "", "typeId": "builtin:prep", "durationSeconds": 5, "iconName": "timer" },
           "items": [
@@ -286,7 +286,7 @@
               "kind": "group",
               "id": "g-l2",
               "name": "Estiramiento lateral",
-              "groupTypeId": "gt-stretch",
+              "tagIds": ["gt-stretch"],
               "sets": 1,
               "startBlock": { "kind": "block", "id": "l2-p", "name": "", "typeId": "builtin:prep", "durationSeconds": 5, "iconName": "timer" },
               "items": [
@@ -329,7 +329,7 @@
           "kind": "group",
           "id": "g-sup",
           "name": "Empuje-Tirón",
-          "groupTypeId": "gt-superset",
+          "tagIds": ["gt-superset"],
           "sets": 3,
           "startBlock": null,
           "items": [
@@ -377,7 +377,7 @@
               "kind": "group",
               "id": "g-only-rest",
               "name": "Pausa",
-              "groupTypeId": null,
+              "tagIds": [],
               "sets": 1,
               "startBlock": null,
               "items": [
@@ -390,7 +390,7 @@
               "kind": "group",
               "id": "g-named-rest",
               "name": "Calentamiento",
-              "groupTypeId": "gt-warmup",
+              "tagIds": ["gt-warmup"],
               "sets": 1,
               "startBlock": null,
               "items": [
@@ -439,7 +439,7 @@
           "kind": "group",
           "id": "g-custom",
           "name": "Core",
-          "groupTypeId": "gt-exercise",
+          "tagIds": ["gt-exercise"],
           "sets": 2,
           "startBlock": null,
           "items": [

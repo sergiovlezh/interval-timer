@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { BuilderDurationRow, StepperButton } from '../components/BuilderDurationRow.tsx';
 import { DurationPickerDialog } from '../components/DurationPickerDialog.tsx';
 import {
@@ -14,7 +14,7 @@ import {
   UnpinIcon,
 } from '../components/Icons.tsx';
 import { SaveTimerModal } from '../components/SaveTimerModal.tsx';
-import { UndoToast, type ToastState } from '../components/UndoToast.tsx';
+import { UndoToast, useUndoToast } from '../components/UndoToast.tsx';
 import { useApp } from '../context/AppContext.tsx';
 import { formatDurationSeconds, MAX_DURATION_SECONDS } from '../domain/formatters.ts';
 import {
@@ -70,35 +70,7 @@ export function TimersScreen({
   const [savedExpanded, setSavedExpanded] = useState(false);
   const [showSaveModal, setShowSaveModal] = useState(false);
   const [editingField, setEditingField] = useState<DurationField | null>(null);
-  const [toast, setToast] = useState<ToastState | null>(null);
-  const toastTimerRef = useRef<number | null>(null);
-
-  const showToast = useCallback((next: ToastState) => {
-    setToast(next);
-    if (toastTimerRef.current !== null) {
-      window.clearTimeout(toastTimerRef.current);
-    }
-    toastTimerRef.current = window.setTimeout(() => {
-      setToast(null);
-      toastTimerRef.current = null;
-    }, 5000);
-  }, []);
-
-  const dismissToast = useCallback(() => {
-    if (toastTimerRef.current !== null) {
-      window.clearTimeout(toastTimerRef.current);
-      toastTimerRef.current = null;
-    }
-    setToast(null);
-  }, []);
-
-  useEffect(() => {
-    return () => {
-      if (toastTimerRef.current !== null) {
-        window.clearTimeout(toastTimerRef.current);
-      }
-    };
-  }, []);
+  const { toast, showToast, dismissToast, pauseToast, resumeToast } = useUndoToast();
 
   const quickAccess = useMemo(
     () => selectQuickAccessTimers(library, MAX_QUICK_ACCESS_TIMERS),
@@ -119,7 +91,7 @@ export function TimersScreen({
   }, [selectedTimerId, selectedTimer]);
 
   const defaultExerciseTypeId = useMemo(
-    () => (groupTypes.some((gt) => gt.id === 'gt-exercise') ? 'gt-exercise' : null),
+    () => (groupTypes.some((gt) => gt.id === 'gt-exercise') ? ['gt-exercise'] : []),
     [groupTypes],
   );
 
@@ -361,7 +333,7 @@ export function TimersScreen({
               className={
                 savedExpanded
                   ? 'flex flex-wrap gap-2'
-                  : 'no-scrollbar -mx-4 flex gap-2 overflow-x-auto px-4 pb-1'
+                  : 'desktop-scrollbar -mx-4 flex gap-2 overflow-x-auto px-4 pb-1'
               }
             >
               {quickAccessTimers.map((timer) => {
@@ -617,6 +589,8 @@ export function TimersScreen({
       <UndoToast
         toast={toast}
         onDismiss={dismissToast}
+        onPause={pauseToast}
+        onResume={resumeToast}
         bottomClass="bottom-[calc(9.5rem+env(safe-area-inset-bottom,0px))]"
       />
 

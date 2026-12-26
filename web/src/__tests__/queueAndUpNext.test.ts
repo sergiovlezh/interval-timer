@@ -12,7 +12,7 @@ const warmupGroup: WorkoutGroup = {
   kind: 'group',
   id: 'g-wu',
   name: 'Warm-up',
-  groupTypeId: 'gt-warmup',
+  tagIds: ['gt-warmup'],
   sets: 1,
   startBlock: null,
   items: [
@@ -20,7 +20,7 @@ const warmupGroup: WorkoutGroup = {
       kind: 'group',
       id: 'sg-jog',
       name: 'Jogging in place',
-      groupTypeId: null,
+      tagIds: [],
       sets: 1,
       startBlock: null,
       items: [
@@ -40,7 +40,7 @@ const warmupGroup: WorkoutGroup = {
       kind: 'group',
       id: 'sg-jacks',
       name: 'Jumping jacks',
-      groupTypeId: null,
+      tagIds: [],
       sets: 1,
       startBlock: null,
       items: [
@@ -65,7 +65,7 @@ const squatsGroup: WorkoutGroup = {
   kind: 'group',
   id: 'e-1',
   name: 'Squats',
-  groupTypeId: null,
+  tagIds: [],
   sets: 2,
   startBlock: {
     kind: 'block',

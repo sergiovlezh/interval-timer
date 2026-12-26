@@ -44,9 +44,9 @@ Defines the semantic badge, audio cue, skip rule, and color of a `TimeBlock`.
 | `builtin:rest` | `phase_rest` | `REST` | `REST` | `SKY_BLUE` |
 | `builtin:prep` | `phase_preparation` | `TRANSITION` | `NEUTRAL` | `AMBER` |
 | `builtin:cooldown` | `phase_cool_down` | `TRANSITION` | `REST` | `LAVENDER` |
-| `builtin:transition` | `phase_transition` | `TRANSITION` | `NEUTRAL` | `SLATE` |
+| `builtin:transition` | `phase_transition` (displayed as **General**) | `TRANSITION` | `NEUTRAL` | `SLATE` |
 
-**Custom block types (`isBuiltIn: false`):**
+**Custom block types (legacy, no longer creatable):** The app exposes only the 5 fixed built-ins above. Previously stored `bt:*` IDs remain valid and resolve as described below. Historical definition:
 - `id`: self-describing role-prefixed ID: `bt:work:<uuid>`, `bt:rest:<uuid>`, or `bt:transition:<uuid>`.
 - `name`: string (`1..32` chars trimmed).
 - `role`: `"WORK" | "REST" | "TRANSITION"`.
@@ -55,8 +55,8 @@ Defines the semantic badge, audio cue, skip rule, and color of a `TimeBlock`.
 - **Deletion cascade:** Deleting a custom block type counts every reference across `library` and `routines` (including `startBlock`, `endBlock`, and Level-2 subgroups) and reassigns them to the built-in matching its `role` (`WORK → builtin:work`, `REST → builtin:rest`, `TRANSITION → builtin:transition`).
 - **Orphan fallback:** If `resolveBlockType(typeId)` encounters an unknown `typeId`, it inspects the `bt:<role>:` prefix (`bt:work: → builtin:work`, `bt:rest: → builtin:rest`, `bt:transition: → builtin:transition`), defaulting to `builtin:transition`.
 
-### 2.2 `GroupTypeDefinition`
-Editable, deletable organizational label for `WorkoutGroup`.
+### 2.2 `GroupTypeDefinition` (user-facing name: **Tag**)
+Editable, deletable organizational label (managed in Menu → Tags) that can be attached, many per group, to a `WorkoutGroup`.
 - `id`: string (`gt-exercise`, `gt-warmup`, `gt-stretch`, `gt-superset`, or UUID).
 - `name`: string (`1..32` chars trimmed).
 - `defaultNameKey` (optional): dynamic localization key for unmodified seeded types; cleared when the user renames the type.
@@ -66,7 +66,7 @@ Editable, deletable organizational label for `WorkoutGroup`.
   - `gt-warmup`: Warm-up (`AMBER`)
   - `gt-stretch`: Stretch (`LAVENDER`)
   - `gt-superset`: Superset (`CORAL`)
-- **Deletion cascade:** All references across `library` and `routines` (Level 1 and Level 2) are set to `groupTypeId: null`.
+- **Deletion cascade:** All references across `library` and `routines` (Level 1 and Level 2) have that tag ID removed from `tagIds` (other tags on the same group are preserved).
 
 ### 2.3 `TimeBlock` (`kind: "block"`)
 Atomic single-duration interval unit:
@@ -75,13 +75,15 @@ Atomic single-duration interval unit:
 - `defaultNameKey` (optional): dynamic localization key for unmodified seeded Library blocks (`preset_hydration_name`, `preset_transition_name`).
 - `typeId`: `BlockTypeDefinition.id`.
 - `durationSeconds`: integer `1..3599`.
-- `iconName`: `"timer" | "water_drop" | "self_improvement" | "fitness_center" | "bolt" | "pause_circle"` (default `"timer"`).
+- `iconName`: `"timer" | "water_drop" | "self_improvement" | "fitness_center" | "bolt" | "pause_circle" | "none"` (default `"timer"`; `"none"` shows no icon).
+- `iconEmoji` (optional): non-empty string up to 8 code units. When present it takes precedence over `iconName` for display.
 
 ### 2.4 `WorkoutGroup` (`kind: "group"`)
 Repeatable container with optional one-shot `startBlock` / `endBlock` and up to **2 nesting levels** under a `Routine`:
 - `id`: unique non-empty string.
 - `name`: string (required `>= 1` char in `Routine` and `Library`; may be `""` only for an unsaved Quick Timer launch).
-- `groupTypeId`: `GroupTypeDefinition.id | null`.
+- `tagIds`: `GroupTypeDefinition.id[]` (unique; may be empty). Legacy documents with a single `groupTypeId` migrate to `tagIds: [groupTypeId]` (or `[]` if null).
+- `isCompound` (optional, Level 1 only): `true` for a Compound Group. A Level-1 group is compound when `isCompound === true` **or** it already contains subgroups. Only compound groups offer "Add subgroup"; a compound group is never Quick Builder compatible.
 - `sets`: integer `1..99`.
 - `startBlock`: `TimeBlock | null` (runs once before Set 1).
 - `items`: non-empty ordered array:
@@ -131,7 +133,7 @@ Three-zone workout sequence:
    - New timers saved from the `Timer` tab default to `pinnedToQuickAccess: false` (they appear immediately as recent items via `lastUsedAt`).
 4. **Actions on a selected Quick Access chip (`Timer` tab):**
    - **Save (new):** creates a `WorkoutGroup` with `pinnedToQuickAccess: false` and `lastUsedAt: Date.now()`.
-   - **Save (existing):** patches the `WorkoutGroup` in place, preserving `id`, `groupTypeId`, `pinnedToQuickAccess`, and existing child block IDs, and updates `lastUsedAt`.
+   - **Save (existing):** patches the `WorkoutGroup` in place, preserving `id`, `tagIds`, `pinnedToQuickAccess`, and existing child block IDs, and updates `lastUsedAt`.
    - **Pin / Unpin:** toggles `pinnedToQuickAccess` (subject to the 10-pin cap) with Undo support.
    - **Delete:** removes the item from `Saved` immediately with an Undo toast (no blocking confirmation modal).
    - **Compatibility loss on edit in Saved:** if saving edits makes a previously pinned group fail `isQuickBuilderCompatible`, `pinnedToQuickAccess` is automatically cleared to `false`.
@@ -201,7 +203,7 @@ Each emitted `IntervalStep` includes:
 1. **Web (`localStorage`):**
    - Keeps `interval-timer:settings:v1` and `interval-timer:lang:v1` (with `skipNestedPrepAndCooldown` defaulting to `true`).
    - Writes `interval-timer:group-types:v2`, `interval-timer:library:v2`, and `interval-timer:routines:v2` and read-verifies them **before** committing `interval-timer:meta:v2`. On write failure (e.g., `QuotaExceededError`), partial `:v2` keys are rolled back, `:v1` remains untouched, and the app runs with the migrated in-memory snapshot plus a non-blocking warning.
-   - `timers:v1` (`ExerciseTimer[]`) → `WorkoutGroup[]` in `library` with `groupTypeId: "gt-exercise"` and `pinnedToQuickAccess: true`.
+   - `timers:v1` (`ExerciseTimer[]`) → `WorkoutGroup[]` in `library` with `tagIds: ["gt-exercise"]` and `pinnedToQuickAccess: true`.
    - `groups:v1` (`RoutineGroup[]`) → `Routine[]` with `startItems: []`, `endItems: []`, and `mainItems` converting `TimeBlock v1 → TimeBlock v2` with `typeId: "builtin:transition"`.
    - Clean install (no `:v1` timers/groups): seeds 2 `TimeBlock` items with `typeId: "builtin:transition"` and `defaultNameKey` (`preset_hydration_name` `90s` `water_drop`, `preset_transition_name` `60s` `fitness_center`).
 2. **Android (Etapa 2, planned):**

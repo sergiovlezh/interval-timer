@@ -347,6 +347,56 @@ dialog::backdrop {
   display: none;
 }
 
+/* Horizontal chip strips: hidden scrollbar on touch (clipped chips hint scrollability),
+   thin themed scrollbar with a fine pointer (desktop). */
+.desktop-scrollbar {
+  --scrollbar-thumb: var(--color-outline);
+  --scrollbar-track: transparent;
+}
+@media (hover: none), (pointer: coarse) {
+  .desktop-scrollbar {
+    scrollbar-width: none;
+  }
+  .desktop-scrollbar::-webkit-scrollbar {
+    display: none;
+  }
+}
+@media (hover: hover) and (pointer: fine) {
+  .desktop-scrollbar {
+    scrollbar-width: thin;
+    scrollbar-color: var(--scrollbar-thumb) var(--scrollbar-track);
+    padding-bottom: 0.5rem;
+  }
+  @supports not (scrollbar-color: auto) {
+    .desktop-scrollbar {
+      scrollbar-width: auto;
+    }
+    .desktop-scrollbar::-webkit-scrollbar {
+      height: 6px;
+      width: 6px;
+    }
+    .desktop-scrollbar::-webkit-scrollbar-thumb {
+      background: var(--scrollbar-thumb);
+      border-radius: 9999px;
+    }
+    .desktop-scrollbar::-webkit-scrollbar-track {
+      background: var(--scrollbar-track);
+    }
+  }
+}
+
+/* Drag handle for reorderable lists */
+.drag-handle {
+  cursor: grab;
+  touch-action: none;
+  -webkit-user-select: none;
+  user-select: none;
+}
+.is-dragging,
+.is-dragging * {
+  cursor: grabbing !important;
+}
+
 /* Scroll-snap wheel picker helpers */
 .wheel-scroller {
   scroll-snap-type: y mandatory;

@@ -4,7 +4,8 @@ export type TimeBlockIconKey =
   | 'self_improvement'
   | 'fitness_center'
   | 'bolt'
-  | 'pause_circle';
+  | 'pause_circle'
+  | 'none';
 
 export const DEFAULT_BLOCK_ICON: TimeBlockIconKey = 'timer';
 
@@ -96,6 +97,7 @@ export interface TimeBlock {
   typeId: string;
   durationSeconds: number;
   iconName: TimeBlockIconKey;
+  iconEmoji?: string;
   lastUsedAt?: number;
 }
 
@@ -107,7 +109,8 @@ export interface WorkoutGroup {
   kind: 'group';
   id: string;
   name: string;
-  groupTypeId: string | null;
+  tagIds: string[];
+  isCompound?: boolean;
   sets: number;
   startBlock: TimeBlock | null;
   items: GroupChildItem[];
