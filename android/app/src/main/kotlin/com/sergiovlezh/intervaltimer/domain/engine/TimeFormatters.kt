@@ -17,6 +17,10 @@ fun formatDurationSeconds(totalSeconds: Int): String {
   }
 }
 
+/** Formats a duration, prefixing `~` when the duration is an estimate (manual-advance reps). */
+fun formatEstimatedDurationSeconds(totalSeconds: Int, isEstimated: Boolean): String =
+  if (isEstimated) "~${formatDurationSeconds(totalSeconds)}" else formatDurationSeconds(totalSeconds)
+
 /** Converts remaining milliseconds to display seconds (ceiling without float drift) and formats it. */
 fun formatRemainingMs(remainingMs: Long): String {
   val seconds = millisToDisplaySeconds(remainingMs)
