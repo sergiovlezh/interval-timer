@@ -124,8 +124,9 @@ Three-zone workout sequence:
 ## 3. Quick Builder Compatibility & Actions
 
 1. **`isQuickBuilderCompatible(group: WorkoutGroup): boolean`** is `true` iff:
+   - `group.isCompound !== true`.
    - `group.items.length` is `1` or `2`, and every child is a `TimeBlock` with `name.trim() === ""` and no `defaultNameKey`.
-   - `group.items[0].typeId === "builtin:work"` and, if present, `group.items[1].typeId === "builtin:rest"`.
+   - `group.items[0].typeId === "builtin:work"` (may include optional `targetReps` / `manualAdvance`) and, if present, `group.items[1].typeId === "builtin:rest"`.
    - `startBlock` is `null`, or (`typeId === "builtin:prep"` and `name.trim() === ""`).
    - `endBlock` is `null`, or (`typeId === "builtin:cooldown"` and `name.trim() === ""`).
 2. **`isQuickAccessCompatible(item: LibraryItem): item is WorkoutGroup`** is `true` iff `item.kind === "group" && item.pinnedToQuickAccess && isQuickBuilderCompatible(item)`.
@@ -173,8 +174,9 @@ Each emitted `IntervalStep` includes:
 - Structural names: `groupName`, `subGroupName`, `blockName`
 - Progress counters: `setIndex`, `totalSets`, `outerSetIndex`, `outerTotalSets`, `stepUnitIndex`, `totalStepUnits`, `outerStepUnitIndex`, `outerTotalStepUnits`
 - Queue context: `zone` (`"START" | "MAIN" | "END" | null`), `roundIndex`, `totalRounds`, `activityItemId`, `queueSectionIndex`, `queueSubItemIndex`
+- Repetitions (optional): `targetReps`, `manualAdvance`
 
-`ExpandedWorkout` carries `queue: QueueZoneSection[]` built during the single expansion pass and `hasQueue: boolean` (`true` for every `Routine` and for every standalone `LibraryItem` whose queue has more than 1 navigable step).
+`ExpandedWorkout` carries `queue: QueueZoneSection[]` built during the single expansion pass, `hasQueue: boolean` (`true` for every `Routine` and for every standalone `LibraryItem` whose queue has more than 1 navigable step), and `hasEstimatedDuration: boolean` (`true` when any step has `manualAdvance === true`).
 
 ### 4.5 Presentation Formulas
 - **`formatStepTitle(step, fallbackTitle)`:**
@@ -206,7 +208,7 @@ Each emitted `IntervalStep` includes:
 1. **Web (`localStorage`):**
    - Keeps `interval-timer:settings:v1` and `interval-timer:lang:v1` (with `skipNestedPrepAndCooldown` defaulting to `true`).
    - Writes `interval-timer:group-types:v2`, `interval-timer:library:v2`, and `interval-timer:routines:v2` and read-verifies them **before** committing `interval-timer:meta:v2`. On write failure (e.g., `QuotaExceededError`), partial `:v2` keys are rolled back, `:v1` remains untouched, and the app runs with the migrated in-memory snapshot plus a non-blocking warning.
-   - `timers:v1` (`ExerciseTimer[]`) → `WorkoutGroup[]` in `library` with `tagIds: ["gt-exercise"]` and `pinnedToQuickAccess: true`.
+   - `timers:v1` (`ExerciseTimer[]`) → `WorkoutGroup[]` in `library` with `tagIds: ["gt-exercise"]` and `pinnedToQuickAccess: true` for the first `MAX_QUICK_ACCESS_TIMERS` (10) items.
    - `groups:v1` (`RoutineGroup[]`) → `Routine[]` with `startItems: []`, `endItems: []`, and `mainItems` converting `TimeBlock v1 → TimeBlock v2` with `typeId: "builtin:transition"`.
    - Clean install (no `:v1` timers/groups): seeds 2 `TimeBlock` items with `typeId: "builtin:transition"` and `defaultNameKey` (`preset_hydration_name` `90s` `water_drop`, `preset_transition_name` `60s` `fitness_center`).
 2. **Android (Etapa 2, planned):**
