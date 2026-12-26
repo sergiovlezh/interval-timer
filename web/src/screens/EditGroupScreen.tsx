@@ -201,7 +201,7 @@ function RoutineZoneList({
                 </div>
               </div>
 
-              <div className="flex items-center justify-end gap-1" onClick={stop}>
+              <div className="flex items-center justify-end gap-1">
                 {isDesktop ? (
                   <button
                     type="button"
@@ -215,7 +215,10 @@ function RoutineZoneList({
                 <button
                   type="button"
                   aria-label={`${t('action_duplicate')} ${displayName}`}
-                  onClick={() => onDuplicate(entry, idx)}
+                  onClick={(e) => {
+                    stop(e);
+                    onDuplicate(entry, idx);
+                  }}
                   className="flex h-8 w-8 items-center justify-center rounded-full text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface"
                 >
                   <CopyIcon className="h-4 w-4" />
@@ -223,7 +226,10 @@ function RoutineZoneList({
                 <button
                   type="button"
                   aria-label={t('remove_item_cd', displayName)}
-                  onClick={() => onRemove(entry.id)}
+                  onClick={(e) => {
+                    stop(e);
+                    onRemove(entry.id);
+                  }}
                   className="flex h-8 w-8 items-center justify-center rounded-full text-on-surface-variant hover:bg-error/10 hover:text-error"
                 >
                   <DeleteIcon className="h-4 w-4" />

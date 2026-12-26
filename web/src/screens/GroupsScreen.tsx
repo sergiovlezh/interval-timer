@@ -336,11 +336,14 @@ export function GroupsScreen({
                     </div>
                   </div>
 
-                  <div className="flex shrink-0 items-center gap-1" onClick={stop}>
+                  <div className="flex shrink-0 items-center gap-1">
                     <button
                       type="button"
                       aria-label={t('groups_play_cd', routine.name)}
-                      onClick={() => handlePlayRoutine(routine)}
+                      onClick={(e) => {
+                        stop(e);
+                        handlePlayRoutine(routine);
+                      }}
                       className="flex h-11 w-11 items-center justify-center rounded-full bg-primary-container text-on-primary-container transition-transform active:scale-95"
                     >
                       <PlayIcon className="h-5 w-5" />
@@ -353,7 +356,10 @@ export function GroupsScreen({
                           : t('routine_expand_cd', routine.name)
                       }
                       aria-expanded={isExpanded}
-                      onClick={() => setExpandedRoutineId(isExpanded ? null : routine.id)}
+                      onClick={(e) => {
+                        stop(e);
+                        setExpandedRoutineId(isExpanded ? null : routine.id);
+                      }}
                       className="flex h-11 w-11 items-center justify-center rounded-full text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface"
                     >
                       {isExpanded ? (
@@ -367,10 +373,7 @@ export function GroupsScreen({
 
                 {/* Accordion summary */}
                 {isExpanded ? (
-                  <div
-                    className="flex flex-col gap-3 rounded-2xl bg-surface-container-low p-3"
-                    onClick={stop}
-                  >
+                  <div className="flex flex-col gap-3 rounded-2xl bg-surface-container-low p-3">
                     {renderZoneSummary(t('zone_start_title'), routine.startItems)}
                     {renderZoneSummary(
                       routine.rounds > 1
@@ -383,7 +386,7 @@ export function GroupsScreen({
                 ) : null}
 
                 {/* Bottom-right actions (matching Saved cards) */}
-                <div className="flex items-center justify-end gap-1" onClick={stop}>
+                <div className="flex items-center justify-end gap-1">
                   {isDesktop ? (
                     <button
                       type="button"
@@ -397,7 +400,10 @@ export function GroupsScreen({
                   <button
                     type="button"
                     aria-label={`${t('action_duplicate')} ${routine.name}`}
-                    onClick={() => handleDuplicate(routine)}
+                    onClick={(e) => {
+                      stop(e);
+                      handleDuplicate(routine);
+                    }}
                     className="flex h-9 w-9 items-center justify-center rounded-full text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface"
                   >
                     <CopyIcon className="h-4 w-4" />
@@ -405,7 +411,10 @@ export function GroupsScreen({
                   <button
                     type="button"
                     aria-label={`${t('action_delete')} ${routine.name}`}
-                    onClick={() => handleDeleteRoutine(routine)}
+                    onClick={(e) => {
+                      stop(e);
+                      handleDeleteRoutine(routine);
+                    }}
                     className="flex h-9 w-9 items-center justify-center rounded-full text-on-surface-variant hover:bg-error/15 hover:text-error"
                   >
                     <DeleteIcon className="h-4 w-4" />

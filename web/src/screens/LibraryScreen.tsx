@@ -664,7 +664,7 @@ export function LibraryScreen({
                       </div>
                       {playButton}
                     </div>
-                    <div className="flex items-center justify-end gap-1" onClick={stop}>
+                    <div className="flex items-center justify-end gap-1">
                       {commonActions}
                     </div>
                   </article>
@@ -727,7 +727,7 @@ export function LibraryScreen({
                     </div>
                     {playButton}
                   </div>
-                  <div className="flex items-center justify-end gap-1" onClick={stop}>
+                  <div className="flex items-center justify-end gap-1">
                     <button
                       type="button"
                       disabled={!canTogglePin}
@@ -744,7 +744,10 @@ export function LibraryScreen({
                           : t('library_pin_cd', displayName)
                       }
                       aria-pressed={item.pinnedToQuickAccess}
-                      onClick={() => handleTogglePin(item, displayName)}
+                      onClick={(e) => {
+                        stop(e);
+                        handleTogglePin(item, displayName);
+                      }}
                       className={`flex h-9 w-9 items-center justify-center rounded-full transition-colors ${
                         item.pinnedToQuickAccess
                           ? 'bg-primary-container/60 text-primary'
