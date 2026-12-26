@@ -172,4 +172,25 @@ describe('quickBuilderCompat', () => {
       'r-2',
     ]);
   });
+
+  it('round-trips workTargetReps and workManualAdvance in Quick Builder', () => {
+    const g = quickBuilderValuesToGroup(
+      {
+        sets: 3,
+        prepSeconds: 0,
+        workSeconds: 45,
+        restSeconds: 60,
+        coolDownSeconds: 0,
+        workTargetReps: 12,
+        workManualAdvance: true,
+      },
+      'Squat',
+      nextId,
+    );
+    expect(isQuickBuilderCompatible(g)).toBe(true);
+    expect(groupToQuickBuilderValues(g)).toMatchObject({
+      workTargetReps: 12,
+      workManualAdvance: true,
+    });
+  });
 });

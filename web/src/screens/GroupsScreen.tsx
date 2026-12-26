@@ -18,7 +18,7 @@ import { UndoToast, useUndoToast } from '../components/UndoToast.tsx';
 import { useIsDesktopPointer } from '../components/useIsDesktopPointer.ts';
 import { useApp } from '../context/AppContext.tsx';
 import { getSemanticColorVars } from '../domain/colorTokens.ts';
-import { formatDurationSeconds } from '../domain/formatters.ts';
+import { formatEstimatedDurationSeconds } from '../domain/formatters.ts';
 import {
   EMPTY_SAVED_FILTERS,
   type SavedItemsFilterState,
@@ -28,6 +28,8 @@ import {
   cloneRoutineWithFreshIds,
   computeLibraryItemDurationSeconds,
   computeRoutineDurationSeconds,
+  hasEstimatedLibraryItemDuration,
+  hasEstimatedRoutineDuration,
   resolveBlockType,
 } from '../domain/treeUtils.ts';
 import { expandRoutine } from '../domain/workoutExpander.ts';
@@ -150,6 +152,7 @@ export function GroupsScreen({
         <ul className="flex flex-col gap-1.5">
           {items.map((item) => {
             const dur = computeLibraryItemDurationSeconds(item, evalOpts);
+            const itemEst = hasEstimatedLibraryItemDuration(item, evalOpts);
             const colorKey =
               item.kind === 'block'
                 ? resolveBlockType(item.typeId, blockTypes).colorKey
@@ -182,12 +185,17 @@ export function GroupsScreen({
                     )
                   ) : null}
                   <span className="truncate">{displayName}</span>
+                  {item.kind === 'block' && item.targetReps && item.targetReps >= 1 ? (
+                    <span className="shrink-0 text-primary">
+                      ({t('reps_badge', item.targetReps)})
+                    </span>
+                  ) : null}
                   {item.kind === 'group' && item.sets > 1 ? (
                     <span className="shrink-0 text-on-surface-variant">({item.sets}×)</span>
                   ) : null}
                 </span>
                 <span className="font-mono-tnum shrink-0 text-on-surface-variant">
-                  {formatDurationSeconds(dur)}
+                  {formatEstimatedDurationSeconds(dur, itemEst)}
                 </span>
               </li>
             );
@@ -272,6 +280,7 @@ export function GroupsScreen({
         ) : (
           filteredRoutines.map((routine) => {
             const totalDuration = computeRoutineDurationSeconds(routine, evalOpts);
+            const routineEst = hasEstimatedRoutineDuration(routine, evalOpts);
             const metaParts: string[] = [];
             if (routine.startItems.length > 0) metaParts.push(t('groups_zone_meta_start'));
             if (routine.mainItems.length > 0) {
@@ -316,7 +325,7 @@ export function GroupsScreen({
                     </h2>
                     <div className="mt-1 flex flex-wrap items-center gap-2">
                       <span className="font-mono-tnum rounded-full bg-surface-container-high px-2.5 py-0.5 text-xs font-semibold text-primary">
-                        {formatDurationSeconds(totalDuration)}
+                        {formatEstimatedDurationSeconds(totalDuration, routineEst)}
                       </span>
                       {tags.map((tag) => {
                         const c = getSemanticColorVars(tag.colorKey);

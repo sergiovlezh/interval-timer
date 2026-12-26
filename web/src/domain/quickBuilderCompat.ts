@@ -1,5 +1,6 @@
 import {
   MAX_QUICK_ACCESS_TIMERS,
+  MAX_TARGET_REPS,
   type LibraryItem,
   type TimeBlockV2,
   type WorkoutGroup,
@@ -11,6 +12,8 @@ export interface QuickBuilderValues {
   workSeconds: number;
   restSeconds: number;
   coolDownSeconds: number;
+  workTargetReps?: number;
+  workManualAdvance?: boolean;
 }
 
 /**
@@ -122,12 +125,15 @@ export function groupToQuickBuilderValues(group: WorkoutGroup): QuickBuilderValu
     (c): c is TimeBlockV2 => c.kind === 'block' && c.typeId === 'builtin:rest',
   );
 
+  const manual = Boolean(workBlock?.manualAdvance && workBlock?.targetReps);
   return {
     sets: group.sets,
     prepSeconds: group.startBlock?.durationSeconds ?? 0,
     workSeconds: workBlock?.durationSeconds ?? 60,
     restSeconds: restBlock?.durationSeconds ?? 0,
     coolDownSeconds: group.endBlock?.durationSeconds ?? 0,
+    ...(workBlock?.targetReps !== undefined ? { workTargetReps: workBlock.targetReps } : {}),
+    ...(manual ? { workManualAdvance: true } : {}),
   };
 }
 
@@ -150,6 +156,14 @@ export function quickBuilderValuesToGroup(
     (c): c is TimeBlockV2 => c.kind === 'block' && c.typeId === 'builtin:rest',
   );
 
+  const targetReps =
+    values.workTargetReps !== undefined &&
+    Number.isFinite(values.workTargetReps) &&
+    Math.trunc(values.workTargetReps) >= 1
+      ? Math.min(MAX_TARGET_REPS, Math.trunc(values.workTargetReps))
+      : undefined;
+  const manualAdvance = Boolean(values.workManualAdvance && targetReps !== undefined);
+
   const items: TimeBlockV2[] = [
     {
       kind: 'block',
@@ -158,6 +172,8 @@ export function quickBuilderValuesToGroup(
       typeId: 'builtin:work',
       durationSeconds: Math.max(1, Math.trunc(values.workSeconds)),
       iconName: existingWork?.iconName ?? 'timer',
+      ...(targetReps !== undefined ? { targetReps } : {}),
+      ...(manualAdvance ? { manualAdvance: true } : {}),
     },
   ];
 

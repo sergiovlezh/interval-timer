@@ -18,10 +18,14 @@ import {
   computeLibraryItemExpandedStepCount,
   computeRoutineExpandedStepCount,
   countGroupActivityStepUnits,
+  getEffectiveBlockDurationSeconds,
+  hasEstimatedGroupDuration,
   isExpandableGroup,
+  isManualBlock,
   isNamedBlock,
   resolveBlockType,
   shouldSkipFinalTrailingRest,
+  supportsRepsBlockType,
 } from './treeUtils.ts';
 
 export interface ExpanderOptions {
@@ -67,10 +71,16 @@ function buildStep(
   },
 ): IntervalStepV2 {
   const blockName = getBlockDisplayName(block, options.resolveName);
+  const effectiveDurationSeconds = getEffectiveBlockDurationSeconds(block);
+  const validReps =
+    supportsRepsBlockType(block.typeId) && block.targetReps && block.targetReps >= 1
+      ? block.targetReps
+      : undefined;
+  const manualAdvance = isManualBlock(block);
   return {
     index,
-    durationSeconds: block.durationSeconds,
-    durationMs: block.durationSeconds * 1000,
+    durationSeconds: effectiveDurationSeconds,
+    durationMs: effectiveDurationSeconds * 1000,
     origin: ctx.origin,
     blockTypeId: blockType.id,
     customBadgeLabel: blockType.isBuiltIn ? null : blockType.name,
@@ -94,6 +104,8 @@ function buildStep(
     activityItemId: ctx.activityItemId,
     queueSectionIndex: ctx.queueSectionIndex,
     queueSubItemIndex: ctx.queueSubItemIndex,
+    ...(validReps !== undefined ? { targetReps: validReps } : {}),
+    ...(manualAdvance ? { manualAdvance: true } : {}),
   };
 }
 
@@ -104,6 +116,8 @@ interface SubItemAccumulator {
   durationSeconds: number;
   isSubGroup: boolean;
   sets?: number;
+  isEstimated?: boolean;
+  targetReps?: number;
   stepIndices: number[];
 }
 
@@ -201,8 +215,13 @@ function expandGroupInto(
             key,
             name: label,
             colorKey: bt.colorKey,
-            durationSeconds: child.durationSeconds,
+            durationSeconds: getEffectiveBlockDurationSeconds(child),
             isSubGroup: false,
+            isEstimated: isManualBlock(child),
+            targetReps:
+              supportsRepsBlockType(child.typeId) && child.targetReps && child.targetReps >= 1
+                ? child.targetReps
+                : undefined,
             stepIndices: [],
           };
           subItemMap.set(key, subItemAcc);
@@ -253,6 +272,7 @@ function expandGroupInto(
             durationSeconds: computeGroupDurationSeconds(child, options, 2),
             isSubGroup: true,
             sets: child.sets,
+            isEstimated: hasEstimatedGroupDuration(child, options, 2),
             stepIndices: [],
           };
           subItemMap.set(key, subItemAcc);
@@ -301,6 +321,8 @@ function expandGroupInto(
       stepIndices: acc.stepIndices,
       isSubGroup: acc.isSubGroup,
       sets: acc.sets,
+      ...(acc.isEstimated ? { isEstimated: true } : {}),
+      ...(acc.targetReps !== undefined ? { targetReps: acc.targetReps } : {}),
     }));
 }
 
@@ -352,10 +374,14 @@ function expandZoneEntries(
         name: getBlockDisplayName(entry, options.resolveName),
         kind: 'block',
         colorKey: bt.colorKey,
-        durationSeconds: entry.durationSeconds,
+        durationSeconds: getEffectiveBlockDurationSeconds(entry),
         stepCount: 1,
         isExpandable: false,
         subItems: [],
+        ...(isManualBlock(entry) ? { isEstimated: true } : {}),
+        ...(supportsRepsBlockType(entry.typeId) && entry.targetReps && entry.targetReps >= 1
+          ? { targetReps: entry.targetReps }
+          : {}),
       });
     } else {
       const subItems =
@@ -390,6 +416,7 @@ function expandZoneEntries(
         stepCount,
         isExpandable: subItems.length > 0,
         subItems,
+        ...(hasEstimatedGroupDuration(entry, options, 1) ? { isEstimated: true } : {}),
       });
     }
   });
@@ -407,11 +434,13 @@ function finalizeExpanded(
   steps: IntervalStepV2[],
 ): ExpandedWorkoutV2 {
   const totalDurationSeconds = steps.reduce((sum, s) => sum + s.durationSeconds, 0);
+  const hasEstimatedDuration = steps.some((s) => s.manualAdvance === true);
   return {
     id,
     title,
     hasQueue,
     hasMainZone,
+    hasEstimatedDuration,
     totalRounds,
     queue,
     steps,

@@ -12,7 +12,11 @@ import {
 } from './Icons.tsx';
 import { usePointerReorder } from './usePointerReorder.ts';
 import { getSemanticColorVars } from '../domain/colorTokens.ts';
-import { formatDurationSeconds, MAX_DURATION_SECONDS } from '../domain/formatters.ts';
+import {
+  formatDurationSeconds,
+  formatEstimatedDurationSeconds,
+  MAX_DURATION_SECONDS,
+} from '../domain/formatters.ts';
 import type {
   BlockTypeDefinition,
   GroupChildItem,
@@ -22,7 +26,10 @@ import type {
 } from '../domain/models.ts';
 import {
   computeGroupDurationSeconds,
+  getEffectiveBlockDurationSeconds,
+  hasEstimatedGroupDuration,
   isCompoundGroup,
+  isManualBlock,
   resolveBlockType,
   validateWorkoutGroup,
 } from '../domain/treeUtils.ts';
@@ -118,6 +125,10 @@ export function GroupNodeEditor({
 
   const durationSeconds = useMemo(
     () => computeGroupDurationSeconds(group, evalOpts, depth),
+    [group, evalOpts, depth],
+  );
+  const durationEstimated = useMemo(
+    () => hasEstimatedGroupDuration(group, evalOpts, depth),
     [group, evalOpts, depth],
   );
 
@@ -276,7 +287,7 @@ export function GroupNodeEditor({
 
         <div className="mr-2 flex shrink-0 items-center gap-2">
           <span className="font-mono-tnum rounded-full bg-surface-container-high px-2.5 py-1 text-xs font-semibold text-primary">
-            {formatDurationSeconds(durationSeconds)}
+            {formatEstimatedDurationSeconds(durationSeconds, durationEstimated)}
           </span>
           {onSave ? (
             <button
@@ -459,6 +470,11 @@ export function GroupNodeEditor({
                                 {label}
                               </span>
                             ) : null}
+                            {child.targetReps && child.targetReps >= 1 ? (
+                              <span className="shrink-0 rounded-full bg-surface-container-high px-2 py-0.5 text-[10px] font-semibold text-primary">
+                                {t('reps_badge', child.targetReps)}
+                              </span>
+                            ) : null}
                           </button>
                           <button
                             type="button"
@@ -475,42 +491,58 @@ export function GroupNodeEditor({
                           </button>
                         </div>
 
-                        <div className="flex items-center justify-end gap-1.5">
-                          <button
-                            type="button"
-                            aria-label={t('decrease_cd', title)}
-                            onClick={() =>
-                              updateBlockDuration(child.id, child.durationSeconds - 5)
-                            }
-                            className="flex h-9 w-9 items-center justify-center rounded-full bg-surface-container-high text-on-surface"
-                          >
-                            <RemoveIcon className="h-4 w-4" />
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() =>
-                              setPickingDuration({
-                                target: child.id,
-                                title,
-                                initial: child.durationSeconds,
-                              })
-                            }
-                            style={{ color: colors.accentVar }}
-                            className="font-mono-tnum min-h-9 min-w-[70px] rounded-full bg-surface-container-high px-2.5 text-sm font-bold"
-                          >
-                            {formatDurationSeconds(child.durationSeconds)}
-                          </button>
-                          <button
-                            type="button"
-                            aria-label={t('increase_cd', title)}
-                            onClick={() =>
-                              updateBlockDuration(child.id, child.durationSeconds + 5)
-                            }
-                            className="flex h-9 w-9 items-center justify-center rounded-full bg-surface-container-high text-on-surface"
-                          >
-                            <AddIcon className="h-4 w-4" />
-                          </button>
-                        </div>
+                        {isManualBlock(child) ? (
+                          <div className="flex items-center justify-end">
+                            <button
+                              type="button"
+                              onClick={() => onEditBlock(child)}
+                              style={{ color: colors.accentVar }}
+                              className="font-mono-tnum min-h-9 rounded-full bg-surface-container-high px-3 text-sm font-bold"
+                            >
+                              {formatEstimatedDurationSeconds(
+                                getEffectiveBlockDurationSeconds(child),
+                                true,
+                              )}
+                            </button>
+                          </div>
+                        ) : (
+                          <div className="flex items-center justify-end gap-1.5">
+                            <button
+                              type="button"
+                              aria-label={t('decrease_cd', title)}
+                              onClick={() =>
+                                updateBlockDuration(child.id, child.durationSeconds - 5)
+                              }
+                              className="flex h-9 w-9 items-center justify-center rounded-full bg-surface-container-high text-on-surface"
+                            >
+                              <RemoveIcon className="h-4 w-4" />
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() =>
+                                setPickingDuration({
+                                  target: child.id,
+                                  title,
+                                  initial: child.durationSeconds,
+                                })
+                              }
+                              style={{ color: colors.accentVar }}
+                              className="font-mono-tnum min-h-9 min-w-[70px] rounded-full bg-surface-container-high px-2.5 text-sm font-bold"
+                            >
+                              {formatDurationSeconds(child.durationSeconds)}
+                            </button>
+                            <button
+                              type="button"
+                              aria-label={t('increase_cd', title)}
+                              onClick={() =>
+                                updateBlockDuration(child.id, child.durationSeconds + 5)
+                              }
+                              className="flex h-9 w-9 items-center justify-center rounded-full bg-surface-container-high text-on-surface"
+                            >
+                              <AddIcon className="h-4 w-4" />
+                            </button>
+                          </div>
+                        )}
                       </div>
                       {marker === 'after' ? dropLine : null}
                     </div>
@@ -519,6 +551,7 @@ export function GroupNodeEditor({
 
                 // Level-2 subgroup card
                 const subDur = computeGroupDurationSeconds(child, evalOpts, 2);
+                const subEst = hasEstimatedGroupDuration(child, evalOpts, 2);
                 const subErr = validateWorkoutGroup(child, 2);
                 const subTitle = child.name.trim() || t('group_name_editor_placeholder');
                 return (
@@ -547,7 +580,7 @@ export function GroupNodeEditor({
                                   ? 'group_validation_name'
                                   : 'group_validation_empty',
                               )
-                            : `${t('chip_sets_count', child.sets)} • ${t('groups_zone_meta_items', child.items.length)} • ${formatDurationSeconds(subDur)}`}
+                            : `${t('chip_sets_count', child.sets)} • ${t('groups_zone_meta_items', child.items.length)} • ${formatEstimatedDurationSeconds(subDur, subEst)}`}
                         </span>
                       </button>
                       <button

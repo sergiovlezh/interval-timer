@@ -4,6 +4,7 @@ import {
   DEFAULT_GROUP_TYPES,
   DEFAULT_SETTINGS,
   MAX_QUICK_ACCESS_TIMERS,
+  MAX_TARGET_REPS,
   VALID_BLOCK_ICONS,
   VALID_SEMANTIC_COLORS,
   type AccentPalette,
@@ -28,7 +29,7 @@ import {
   type TimerSettings,
   type WorkoutGroup,
 } from '../domain/models.ts';
-import { getBuiltInForRole, resolveBlockType } from '../domain/treeUtils.ts';
+import { getBuiltInForRole, resolveBlockType, supportsRepsBlockType } from '../domain/treeUtils.ts';
 
 /** Legacy v1 keys kept read-only for atomic migration. */
 export const STORAGE_KEYS = {
@@ -404,6 +405,14 @@ function sanitizeTimeBlock(raw: unknown, requireName: boolean): TimeBlock | null
       ? obj.iconEmoji.trim().slice(0, 8)
       : undefined;
 
+  const canHaveReps = supportsRepsBlockType(typeId);
+  const rawReps =
+    canHaveReps && typeof obj.targetReps === 'number' && Number.isFinite(obj.targetReps)
+      ? Math.trunc(obj.targetReps)
+      : 0;
+  const targetReps = rawReps >= 1 ? Math.min(MAX_TARGET_REPS, rawReps) : undefined;
+  const manualAdvance = canHaveReps && targetReps !== undefined && obj.manualAdvance === true;
+
   const lastUsedAt =
     typeof obj.lastUsedAt === 'number' && Number.isFinite(obj.lastUsedAt) && obj.lastUsedAt >= 0
       ? obj.lastUsedAt
@@ -412,8 +421,13 @@ function sanitizeTimeBlock(raw: unknown, requireName: boolean): TimeBlock | null
   const base: TimeBlock = defaultNameKey
     ? { kind: 'block', id: obj.id, name, defaultNameKey, typeId, durationSeconds, iconName }
     : { kind: 'block', id: obj.id, name, typeId, durationSeconds, iconName };
-  const withEmoji = iconEmoji !== undefined ? { ...base, iconEmoji } : base;
-  return lastUsedAt !== undefined ? { ...withEmoji, lastUsedAt } : withEmoji;
+  return {
+    ...base,
+    ...(iconEmoji !== undefined ? { iconEmoji } : {}),
+    ...(targetReps !== undefined ? { targetReps } : {}),
+    ...(manualAdvance ? { manualAdvance: true } : {}),
+    ...(lastUsedAt !== undefined ? { lastUsedAt } : {}),
+  };
 }
 
 function sanitizeWorkoutGroup(raw: unknown, depth: 1 | 2): WorkoutGroup | null {

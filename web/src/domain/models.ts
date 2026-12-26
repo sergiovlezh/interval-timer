@@ -98,6 +98,8 @@ export interface TimeBlock {
   durationSeconds: number;
   iconName: TimeBlockIconKey;
   iconEmoji?: string;
+  targetReps?: number;
+  manualAdvance?: boolean;
   lastUsedAt?: number;
 }
 
@@ -155,6 +157,8 @@ export interface QueueSubItem {
   stepIndices: number[];
   isSubGroup: boolean;
   sets?: number;
+  isEstimated?: boolean;
+  targetReps?: number;
 }
 
 export interface QueueSectionItem {
@@ -171,6 +175,8 @@ export interface QueueSectionItem {
   stepCount: number;
   isExpandable: boolean;
   subItems: QueueSubItem[];
+  isEstimated?: boolean;
+  targetReps?: number;
 }
 
 export interface QueueZoneSection {
@@ -206,6 +212,8 @@ export interface IntervalStep {
   activityItemId: string;
   queueSectionIndex: number | null;
   queueSubItemIndex: number | null;
+  targetReps?: number;
+  manualAdvance?: boolean;
 }
 
 export type IntervalStepV2 = IntervalStep;
@@ -215,6 +223,7 @@ export interface ExpandedWorkout {
   title: string;
   hasQueue: boolean;
   hasMainZone: boolean;
+  hasEstimatedDuration: boolean;
   totalRounds: number;
   queue: QueueZoneSection[];
   steps: IntervalStep[];
@@ -227,6 +236,10 @@ export type ExpandedWorkoutV2 = ExpandedWorkout;
 export const MAX_EXPANDED_STEPS = 5_000;
 
 export const MAX_QUICK_ACCESS_TIMERS = 10;
+
+export const ESTIMATED_SECONDS_PER_REP = 6;
+
+export const MAX_TARGET_REPS = 999;
 
 export type CenterTapAction = 'PAUSE_RESUME' | 'NEXT_INTERVAL' | 'RESTART_INTERVAL' | 'NONE';
 

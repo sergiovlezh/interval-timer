@@ -1,9 +1,14 @@
 import { useEffect, useId, useState } from 'react';
 import { getSemanticColorVars } from '../domain/colorTokens.ts';
 import { MAX_DURATION_SECONDS } from '../domain/formatters.ts';
-import type { BlockTypeDefinition, TimeBlock } from '../domain/models.ts';
+import {
+  ESTIMATED_SECONDS_PER_REP,
+  type BlockTypeDefinition,
+  type TimeBlock,
+} from '../domain/models.ts';
+import { supportsRepsBlockType } from '../domain/treeUtils.ts';
 import { useI18n } from '../i18n/index.tsx';
-import { DurationCard, IconPicker, type IconValue } from './BlockFormParts.tsx';
+import { DurationCard, IconPicker, RepsConfigSection, type IconValue } from './BlockFormParts.tsx';
 import { DurationPickerDialog } from './DurationPickerDialog.tsx';
 import { resolveBlockTypeLabel } from './GroupNodeEditor.tsx';
 import { FitnessCenterIcon, LibraryIcon, QueueIcon, TimerIcon } from './Icons.tsx';
@@ -127,6 +132,8 @@ export function BlockEditorModal({
   const [name, setName] = useState('');
   const [typeId, setTypeId] = useState('builtin:work');
   const [durationSeconds, setDurationSeconds] = useState(45);
+  const [targetReps, setTargetReps] = useState<number | undefined>(undefined);
+  const [manualAdvance, setManualAdvance] = useState(false);
   const [icon, setIcon] = useState<IconValue>({ iconName: 'timer' });
   const [showPicker, setShowPicker] = useState(false);
 
@@ -138,6 +145,8 @@ export function BlockEditorModal({
       );
       setTypeId(initialBlock.typeId);
       setDurationSeconds(initialBlock.durationSeconds);
+      setTargetReps(initialBlock.targetReps);
+      setManualAdvance(Boolean(initialBlock.manualAdvance));
       setIcon({ iconName: initialBlock.iconName, iconEmoji: initialBlock.iconEmoji });
       setShowPicker(false);
     }
@@ -145,7 +154,11 @@ export function BlockEditorModal({
 
   const activeType = blockTypes.find((bt) => bt.id === typeId) ?? blockTypes[0];
   const activeColors = getSemanticColorVars(activeType?.colorKey ?? 'SLATE');
-  const canSave = durationSeconds >= 1 && (!requireName || name.trim().length > 0);
+  const repsAllowed = supportsRepsBlockType(typeId);
+  const isManual = repsAllowed && manualAdvance;
+  const canSave =
+    (isManual ? Boolean(targetReps && targetReps >= 1) : durationSeconds >= 1) &&
+    (!requireName || name.trim().length > 0);
 
   return (
     <>
@@ -220,9 +233,23 @@ export function BlockEditorModal({
 
           {requireName ? <IconPicker value={icon} onChange={setIcon} /> : null}
 
+          {repsAllowed ? (
+            <RepsConfigSection
+              compact
+              targetReps={targetReps}
+              manualAdvance={manualAdvance}
+              onChangeReps={setTargetReps}
+              onChangeManual={setManualAdvance}
+            />
+          ) : null}
+
           <DurationCard
             colorVar={activeColors.accentVar}
             seconds={durationSeconds}
+            disabled={isManual}
+            estimatedSeconds={
+              isManual && targetReps ? targetReps * ESTIMATED_SECONDS_PER_REP : undefined
+            }
             onDecrease={() => setDurationSeconds((v) => clamp(v - 5, 1, MAX_DURATION_SECONDS))}
             onIncrease={() => setDurationSeconds((v) => clamp(v + 5, 1, MAX_DURATION_SECONDS))}
             onPick={() => setShowPicker(true)}
@@ -246,9 +273,11 @@ export function BlockEditorModal({
                   id: initialBlock.id,
                   name: name.trim(),
                   typeId,
-                  durationSeconds,
+                  durationSeconds: Math.max(1, durationSeconds),
                   iconName: icon.iconName,
                   ...(icon.iconEmoji ? { iconEmoji: icon.iconEmoji } : {}),
+                  ...(repsAllowed && targetReps && targetReps >= 1 ? { targetReps } : {}),
+                  ...(isManual && targetReps && targetReps >= 1 ? { manualAdvance: true } : {}),
                 });
               }}
               className="min-h-12 rounded-full bg-primary-container px-6 text-sm font-semibold text-on-primary-container disabled:opacity-40"

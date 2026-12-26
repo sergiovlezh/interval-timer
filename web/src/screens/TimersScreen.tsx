@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import { RepsConfigSection } from '../components/BlockFormParts.tsx';
 import { BuilderDurationRow, StepperButton } from '../components/BuilderDurationRow.tsx';
 import { DurationPickerDialog } from '../components/DurationPickerDialog.tsx';
 import {
@@ -16,9 +17,14 @@ import {
 import { SaveTimerModal } from '../components/SaveTimerModal.tsx';
 import { UndoToast, useUndoToast } from '../components/UndoToast.tsx';
 import { useApp } from '../context/AppContext.tsx';
-import { formatDurationSeconds, MAX_DURATION_SECONDS } from '../domain/formatters.ts';
+import {
+  formatDurationSeconds,
+  formatEstimatedDurationSeconds,
+  MAX_DURATION_SECONDS,
+} from '../domain/formatters.ts';
 import {
   DEFAULT_BUILDER_VALUES,
+  ESTIMATED_SECONDS_PER_REP,
   MAX_QUICK_ACCESS_TIMERS,
   type WorkoutGroup,
 } from '../domain/models.ts';
@@ -62,6 +68,8 @@ export function TimersScreen({
   const [sets, setSets] = useState<number>(DEFAULT_BUILDER_VALUES.sets);
   const [prepSeconds, setPrepSeconds] = useState<number>(DEFAULT_BUILDER_VALUES.prepSeconds);
   const [workSeconds, setWorkSeconds] = useState<number>(DEFAULT_BUILDER_VALUES.workSeconds);
+  const [workTargetReps, setWorkTargetReps] = useState<number | undefined>(undefined);
+  const [workManualAdvance, setWorkManualAdvance] = useState<boolean>(false);
   const [restSeconds, setRestSeconds] = useState<number>(DEFAULT_BUILDER_VALUES.restSeconds);
   const [coolDownSeconds, setCoolDownSeconds] = useState<number>(
     DEFAULT_BUILDER_VALUES.coolDownSeconds,
@@ -98,14 +106,35 @@ export function TimersScreen({
   const previewGroup = useMemo<WorkoutGroup>(
     () =>
       quickBuilderValuesToGroup(
-        { sets, prepSeconds, workSeconds, restSeconds, coolDownSeconds },
+        {
+          sets,
+          prepSeconds,
+          workSeconds,
+          restSeconds,
+          coolDownSeconds,
+          workTargetReps,
+          workManualAdvance,
+        },
         selectedTimer?.name ?? '',
         () => 'preview',
         null,
         defaultExerciseTypeId,
       ),
-    [sets, prepSeconds, workSeconds, restSeconds, coolDownSeconds, selectedTimer, defaultExerciseTypeId],
+    [
+      sets,
+      prepSeconds,
+      workSeconds,
+      restSeconds,
+      coolDownSeconds,
+      workTargetReps,
+      workManualAdvance,
+      selectedTimer,
+      defaultExerciseTypeId,
+    ],
   );
+
+  const isEstimated = workManualAdvance && Boolean(workTargetReps && workTargetReps >= 1);
+  const missingRequiredReps = workManualAdvance && !(workTargetReps && workTargetReps >= 1);
 
   const totalDurationSeconds = useMemo(
     () =>
@@ -116,6 +145,7 @@ export function TimersScreen({
       }),
     [previewGroup, settings.skipFinalRestOnLastSet, settings.skipNestedPrepAndCooldown, blockTypes],
   );
+  const displayTotalText = formatEstimatedDurationSeconds(totalDurationSeconds, isEstimated);
 
   const handleSelectTimer = (timer: WorkoutGroup) => {
     if (selectedTimerId === timer.id) {
@@ -126,6 +156,8 @@ export function TimersScreen({
     setSets(vals.sets);
     setPrepSeconds(vals.prepSeconds);
     setWorkSeconds(vals.workSeconds);
+    setWorkTargetReps(vals.workTargetReps);
+    setWorkManualAdvance(Boolean(vals.workManualAdvance));
     setRestSeconds(vals.restSeconds);
     setCoolDownSeconds(vals.coolDownSeconds);
     setSelectedTimerId(timer.id);
@@ -135,16 +167,27 @@ export function TimersScreen({
     setSets(DEFAULT_BUILDER_VALUES.sets);
     setPrepSeconds(DEFAULT_BUILDER_VALUES.prepSeconds);
     setWorkSeconds(DEFAULT_BUILDER_VALUES.workSeconds);
+    setWorkTargetReps(undefined);
+    setWorkManualAdvance(false);
     setRestSeconds(DEFAULT_BUILDER_VALUES.restSeconds);
     setCoolDownSeconds(DEFAULT_BUILDER_VALUES.coolDownSeconds);
     setSelectedTimerId(null);
   };
 
   const handleSaveClick = () => {
+    if (missingRequiredReps) return;
     if (selectedTimer) {
       const previous = structuredClone(selectedTimer);
       const updated = quickBuilderValuesToGroup(
-        { sets, prepSeconds, workSeconds, restSeconds, coolDownSeconds },
+        {
+          sets,
+          prepSeconds,
+          workSeconds,
+          restSeconds,
+          coolDownSeconds,
+          workTargetReps,
+          workManualAdvance,
+        },
         selectedTimer.name,
         generateId,
         selectedTimer,
@@ -159,6 +202,8 @@ export function TimersScreen({
           setSets(vals.sets);
           setPrepSeconds(vals.prepSeconds);
           setWorkSeconds(vals.workSeconds);
+          setWorkTargetReps(vals.workTargetReps);
+          setWorkManualAdvance(Boolean(vals.workManualAdvance));
           setRestSeconds(vals.restSeconds);
           setCoolDownSeconds(vals.coolDownSeconds);
           setSelectedTimerId(previous.id);
@@ -171,7 +216,15 @@ export function TimersScreen({
 
   const handleSaveNew = (name: string) => {
     const newGroup = quickBuilderValuesToGroup(
-      { sets, prepSeconds, workSeconds, restSeconds, coolDownSeconds },
+      {
+        sets,
+        prepSeconds,
+        workSeconds,
+        restSeconds,
+        coolDownSeconds,
+        workTargetReps,
+        workManualAdvance,
+      },
       name,
       generateId,
       null,
@@ -224,6 +277,8 @@ export function TimersScreen({
         setSets(vals.sets);
         setPrepSeconds(vals.prepSeconds);
         setWorkSeconds(vals.workSeconds);
+        setWorkTargetReps(vals.workTargetReps);
+        setWorkManualAdvance(Boolean(vals.workManualAdvance));
         setRestSeconds(vals.restSeconds);
         setCoolDownSeconds(vals.coolDownSeconds);
         setSelectedTimerId(deleted.id);
@@ -232,11 +287,20 @@ export function TimersScreen({
   };
 
   const handleStart = () => {
+    if (missingRequiredReps) return;
     if (selectedTimer) {
       touchLibraryItemUsed(selectedTimer.id);
     }
     const group = quickBuilderValuesToGroup(
-      { sets, prepSeconds, workSeconds, restSeconds, coolDownSeconds },
+      {
+        sets,
+        prepSeconds,
+        workSeconds,
+        restSeconds,
+        coolDownSeconds,
+        workTargetReps,
+        workManualAdvance,
+      },
       selectedTimer?.name.trim() ?? '',
       generateId,
       selectedTimer,
@@ -402,7 +466,7 @@ export function TimersScreen({
                 {selectedTimer ? selectedTimer.name : t('timer_section_title')}
               </h2>
               <span className="font-mono-tnum rounded-full bg-surface-container-high px-2.5 py-0.5 text-xs font-semibold text-primary">
-                {formatDurationSeconds(totalDurationSeconds)}
+                {displayTotalText}
               </span>
             </div>
 
@@ -447,9 +511,10 @@ export function TimersScreen({
               ) : null}
               <button
                 type="button"
+                disabled={missingRequiredReps}
                 aria-label={t('save_timer_cd')}
                 onClick={handleSaveClick}
-                className="flex h-10 w-10 items-center justify-center rounded-full text-primary hover:bg-primary/10"
+                className="flex h-10 w-10 items-center justify-center rounded-full text-primary hover:bg-primary/10 disabled:opacity-40"
               >
                 <BookmarkAddIcon className="h-5 w-5" />
               </button>
@@ -524,18 +589,35 @@ export function TimersScreen({
             <hr className="my-3 border-outline-variant/25" />
 
             {/* Work */}
-            <BuilderDurationRow
-              dotColorClass="bg-phase-work"
-              title={t('work_title')}
-              subtitle={t('work_subtitle')}
-              valueText={formatDurationSeconds(workSeconds)}
-              valueColorClass="text-phase-work"
-              onDecrease={() => setWorkSeconds((v) => clamp(v - 5, 1, MAX_DURATION_SECONDS))}
-              onIncrease={() => setWorkSeconds((v) => clamp(v + 5, 1, MAX_DURATION_SECONDS))}
-              onPick={() => setEditingField('WORK')}
-              decreaseLabel={t('decrease_cd', t('work_title'))}
-              increaseLabel={t('increase_cd', t('work_title'))}
-            />
+            <div className="flex flex-col gap-2">
+              <div className={workManualAdvance ? 'pointer-events-none opacity-45' : ''}>
+                <BuilderDurationRow
+                  dotColorClass="bg-phase-work"
+                  title={t('work_title')}
+                  subtitle={t('work_subtitle')}
+                  valueText={
+                    workManualAdvance
+                      ? workTargetReps
+                        ? `~${formatDurationSeconds(workTargetReps * ESTIMATED_SECONDS_PER_REP)}`
+                        : '--:--'
+                      : formatDurationSeconds(workSeconds)
+                  }
+                  valueColorClass="text-phase-work"
+                  onDecrease={() => setWorkSeconds((v) => clamp(v - 5, 1, MAX_DURATION_SECONDS))}
+                  onIncrease={() => setWorkSeconds((v) => clamp(v + 5, 1, MAX_DURATION_SECONDS))}
+                  onPick={() => setEditingField('WORK')}
+                  decreaseLabel={t('decrease_cd', t('work_title'))}
+                  increaseLabel={t('increase_cd', t('work_title'))}
+                />
+              </div>
+              <RepsConfigSection
+                compact
+                targetReps={workTargetReps}
+                manualAdvance={workManualAdvance}
+                onChangeReps={setWorkTargetReps}
+                onChangeManual={setWorkManualAdvance}
+              />
+            </div>
 
             <hr className="my-3 border-outline-variant/25" />
 
@@ -598,13 +680,12 @@ export function TimersScreen({
       <div className="pointer-events-none fixed inset-x-0 bottom-[calc(5.25rem+env(safe-area-inset-bottom,0px))] z-20 mx-auto flex max-w-[520px] justify-center px-4">
         <button
           type="button"
+          disabled={missingRequiredReps}
           onClick={handleStart}
-          className="pointer-events-auto flex min-h-14 items-center gap-2 rounded-full bg-primary-container px-7 text-base font-semibold text-on-primary-container transition-transform active:scale-[0.98]"
+          className="pointer-events-auto flex min-h-14 items-center gap-2 rounded-full bg-primary-container px-7 text-base font-semibold text-on-primary-container transition-transform active:scale-[0.98] disabled:opacity-40"
         >
           <PlayIcon className="h-6 w-6" />
-          <span className="font-mono-tnum">
-            {t('start_with_duration', formatDurationSeconds(totalDurationSeconds))}
-          </span>
+          <span className="font-mono-tnum">{t('start_with_duration', displayTotalText)}</span>
         </button>
       </div>
 
@@ -615,6 +696,8 @@ export function TimersScreen({
         sets={sets}
         workSeconds={workSeconds}
         restSeconds={restSeconds}
+        workTargetReps={workTargetReps}
+        workManualAdvance={workManualAdvance}
         onDismiss={() => setShowSaveModal(false)}
         onSave={handleSaveNew}
       />

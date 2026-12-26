@@ -1,9 +1,14 @@
 import { useId, useState } from 'react';
 import { getSemanticColorVars } from '../domain/colorTokens.ts';
 import { MAX_DURATION_SECONDS } from '../domain/formatters.ts';
-import type { BlockTypeDefinition, TimeBlock } from '../domain/models.ts';
+import {
+  ESTIMATED_SECONDS_PER_REP,
+  type BlockTypeDefinition,
+  type TimeBlock,
+} from '../domain/models.ts';
+import { supportsRepsBlockType } from '../domain/treeUtils.ts';
 import { useI18n } from '../i18n/index.tsx';
-import { DurationCard, IconPicker, type IconValue } from './BlockFormParts.tsx';
+import { DurationCard, IconPicker, RepsConfigSection, type IconValue } from './BlockFormParts.tsx';
 import { DurationPickerDialog } from './DurationPickerDialog.tsx';
 import { resolveBlockTypeLabel } from './GroupNodeEditor.tsx';
 import { ArrowBackIcon } from './Icons.tsx';
@@ -33,6 +38,8 @@ export function SimpleBlockEditor({
   );
   const [typeId, setTypeId] = useState(initialBlock.typeId);
   const [seconds, setSeconds] = useState(initialBlock.durationSeconds);
+  const [targetReps, setTargetReps] = useState<number | undefined>(initialBlock.targetReps);
+  const [manualAdvance, setManualAdvance] = useState(Boolean(initialBlock.manualAdvance));
   const [icon, setIcon] = useState<IconValue>({
     iconName: initialBlock.iconName,
     iconEmoji: initialBlock.iconEmoji,
@@ -41,7 +48,11 @@ export function SimpleBlockEditor({
 
   const activeType = blockTypes.find((bt) => bt.id === typeId) ?? blockTypes[0];
   const accent = getSemanticColorVars(activeType?.colorKey ?? 'SLATE').accentVar;
-  const canSave = seconds >= 1 && name.trim().length > 0;
+  const repsAllowed = supportsRepsBlockType(typeId);
+  const isManual = repsAllowed && manualAdvance;
+  const canSave =
+    name.trim().length > 0 &&
+    (isManual ? Boolean(targetReps && targetReps >= 1) : seconds >= 1);
 
   const save = () => {
     if (!canSave) return;
@@ -50,9 +61,11 @@ export function SimpleBlockEditor({
       id: initialBlock.id,
       name: name.trim(),
       typeId,
-      durationSeconds: seconds,
+      durationSeconds: Math.max(1, seconds),
       iconName: icon.iconName,
       ...(icon.iconEmoji ? { iconEmoji: icon.iconEmoji } : {}),
+      ...(repsAllowed && targetReps && targetReps >= 1 ? { targetReps } : {}),
+      ...(isManual && targetReps && targetReps >= 1 ? { manualAdvance: true } : {}),
       ...(initialBlock.lastUsedAt !== undefined ? { lastUsedAt: initialBlock.lastUsedAt } : {}),
     });
   };
@@ -141,9 +154,20 @@ export function SimpleBlockEditor({
 
         <IconPicker value={icon} onChange={setIcon} />
 
+        {repsAllowed ? (
+          <RepsConfigSection
+            targetReps={targetReps}
+            manualAdvance={manualAdvance}
+            onChangeReps={setTargetReps}
+            onChangeManual={setManualAdvance}
+          />
+        ) : null}
+
         <DurationCard
           colorVar={accent}
           seconds={seconds}
+          disabled={isManual}
+          estimatedSeconds={isManual && targetReps ? targetReps * ESTIMATED_SECONDS_PER_REP : undefined}
           onDecrease={() => setSeconds((v) => clamp(v - 5, 1, MAX_DURATION_SECONDS))}
           onIncrease={() => setSeconds((v) => clamp(v + 5, 1, MAX_DURATION_SECONDS))}
           onPick={() => setPicking(true)}

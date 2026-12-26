@@ -1,5 +1,6 @@
 import {
   BUILTIN_BLOCK_TYPES,
+  ESTIMATED_SECONDS_PER_REP,
   MAX_EXPANDED_STEPS,
   type BlockRole,
   type BlockTypeDefinition,
@@ -45,6 +46,25 @@ export function resolveBlockType(
 /** A group is compound when flagged explicitly or when it already nests subgroups. */
 export function isCompoundGroup(group: WorkoutGroup): boolean {
   return group.isCompound === true || group.items.some((c) => c.kind === 'group');
+}
+
+/** Repetitions and manual advance apply to Work and General blocks. */
+export function supportsRepsBlockType(typeId: string): boolean {
+  return typeId === 'builtin:work' || typeId === 'builtin:transition';
+}
+
+export function isManualBlock(block: TimeBlockV2): boolean {
+  return Boolean(
+    block.manualAdvance &&
+      block.targetReps &&
+      block.targetReps >= 1 &&
+      supportsRepsBlockType(block.typeId),
+  );
+}
+
+/** Timed duration, or estimated `targetReps * 6s` for manual-advance blocks. */
+export function getEffectiveBlockDurationSeconds(block: TimeBlockV2): number {
+  return isManualBlock(block) ? block.targetReps! * ESTIMATED_SECONDS_PER_REP : block.durationSeconds;
 }
 
 export function isNamedBlock(block: TimeBlockV2): boolean {
@@ -107,7 +127,7 @@ export function computeGroupDurationSeconds(
 
   let total = 0;
   if (!skipStartEnd && group.startBlock) {
-    total += group.startBlock.durationSeconds;
+    total += getEffectiveBlockDurationSeconds(group.startBlock);
   }
 
   const dropLastOnFinalSet = shouldSkipFinalTrailingRest(group, skipFinalRest, blockTypes);
@@ -117,7 +137,7 @@ export function computeGroupDurationSeconds(
   group.items.forEach((child, idx) => {
     const dur =
       child.kind === 'block'
-        ? child.durationSeconds
+        ? getEffectiveBlockDurationSeconds(child)
         : computeGroupDurationSeconds(child, options, 2);
     singleSetDuration += dur;
     if (idx === group.items.length - 1) {
@@ -131,7 +151,7 @@ export function computeGroupDurationSeconds(
   }
 
   if (!skipStartEnd && group.endBlock) {
-    total += group.endBlock.durationSeconds;
+    total += getEffectiveBlockDurationSeconds(group.endBlock);
   }
   return total;
 }
@@ -140,8 +160,52 @@ export function computeLibraryItemDurationSeconds(
   item: LibraryItem,
   options: TreeEvalOptions = {},
 ): number {
-  if (item.kind === 'block') return item.durationSeconds;
+  if (item.kind === 'block') return getEffectiveBlockDurationSeconds(item);
   return computeGroupDurationSeconds(item, options, 1);
+}
+
+export function hasEstimatedGroupDuration(
+  group: WorkoutGroup,
+  options: TreeEvalOptions = {},
+  depth: 1 | 2 = 1,
+): boolean {
+  const skipFinalRest = options.skipFinalRestOnLastSet ?? true;
+  const skipNested = options.skipNestedPrepAndCooldown ?? true;
+  const blockTypes = options.blockTypes ?? [];
+  const skipStartEnd = depth === 2 && skipNested;
+
+  if (!skipStartEnd && group.startBlock && isManualBlock(group.startBlock)) return true;
+  if (!skipStartEnd && group.endBlock && isManualBlock(group.endBlock)) return true;
+
+  const dropLastOnFinalSet = shouldSkipFinalTrailingRest(group, skipFinalRest, blockTypes);
+  for (let i = 0; i < group.items.length; i += 1) {
+    const isLast = i === group.items.length - 1;
+    if (dropLastOnFinalSet && group.sets === 1 && isLast) continue;
+    const child = group.items[i];
+    if (child.kind === 'block') {
+      if (isManualBlock(child)) return true;
+    } else if (hasEstimatedGroupDuration(child, options, 2)) {
+      return true;
+    }
+  }
+  return false;
+}
+
+export function hasEstimatedLibraryItemDuration(
+  item: LibraryItem,
+  options: TreeEvalOptions = {},
+): boolean {
+  if (item.kind === 'block') return isManualBlock(item);
+  return hasEstimatedGroupDuration(item, options, 1);
+}
+
+export function hasEstimatedRoutineDuration(
+  routine: Routine,
+  options: TreeEvalOptions = {},
+): boolean {
+  return [...routine.startItems, ...routine.mainItems, ...routine.endItems].some((item) =>
+    hasEstimatedLibraryItemDuration(item, options),
+  );
 }
 
 export function computeRoutineDurationSeconds(

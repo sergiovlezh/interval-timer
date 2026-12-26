@@ -1,5 +1,6 @@
 import { useEffect, useId, useState, type FormEvent } from 'react';
-import { formatDurationSeconds } from '../domain/formatters.ts';
+import { formatDurationSeconds, formatEstimatedDurationSeconds } from '../domain/formatters.ts';
+import { ESTIMATED_SECONDS_PER_REP } from '../domain/models.ts';
 import { useI18n } from '../i18n/index.tsx';
 import { ModalDialog } from './ModalDialog.tsx';
 
@@ -9,6 +10,8 @@ interface SaveTimerModalProps {
   sets: number;
   workSeconds: number;
   restSeconds: number;
+  workTargetReps?: number;
+  workManualAdvance?: boolean;
   onDismiss: () => void;
   onSave: (name: string) => void;
 }
@@ -19,6 +22,8 @@ export function SaveTimerModal({
   sets,
   workSeconds,
   restSeconds,
+  workTargetReps,
+  workManualAdvance = false,
   onDismiss,
   onSave,
 }: SaveTimerModalProps) {
@@ -47,12 +52,23 @@ export function SaveTimerModal({
             {t('save_timer_title')}
           </h1>
           <p className="text-sm text-on-surface-variant">
-            {t(
-              'save_timer_summary',
-              sets,
-              formatDurationSeconds(workSeconds),
-              formatDurationSeconds(restSeconds),
-            )}
+            {workTargetReps && workTargetReps >= 1
+              ? t(
+                  'save_timer_summary_reps',
+                  sets,
+                  workTargetReps,
+                  formatEstimatedDurationSeconds(
+                    workManualAdvance ? workTargetReps * ESTIMATED_SECONDS_PER_REP : workSeconds,
+                    workManualAdvance,
+                  ),
+                  formatDurationSeconds(restSeconds),
+                )
+              : t(
+                  'save_timer_summary',
+                  sets,
+                  formatDurationSeconds(workSeconds),
+                  formatDurationSeconds(restSeconds),
+                )}
           </p>
         </div>
 
