@@ -86,6 +86,7 @@ import com.sergiovlezh.intervaltimer.domain.model.WorkoutGroup
 import com.sergiovlezh.intervaltimer.ui.components.BlockEditorDialog
 import com.sergiovlezh.intervaltimer.ui.components.ReorderableColumn
 import com.sergiovlezh.intervaltimer.ui.components.TagMultiSelector
+import com.sergiovlezh.intervaltimer.ui.components.resolveLibraryItemDisplayName
 import com.sergiovlezh.intervaltimer.ui.components.visualTokens
 import com.sergiovlezh.intervaltimer.ui.editors.GroupNodeEditorScreen
 import java.util.UUID
@@ -666,7 +667,7 @@ private fun RoutineZoneSection(
               .visualTokens().accent
           }
         }
-        val label = entry.name.ifBlank { stringResource(R.string.group_name_editor_placeholder) }
+        val label = resolveLibraryItemDisplayName(entry).ifBlank { stringResource(R.string.group_name_editor_placeholder) }
 
         Surface(
           shape = RoundedCornerShape(18.dp),

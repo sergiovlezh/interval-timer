@@ -1,9 +1,11 @@
 package com.sergiovlezh.intervaltimer.ui.components
 
 import android.content.Context
+import android.content.res.Resources
 import androidx.annotation.StringRes
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import com.sergiovlezh.intervaltimer.R
 import com.sergiovlezh.intervaltimer.domain.model.BUILTIN_BLOCK_TYPE_COOLDOWN
@@ -15,7 +17,9 @@ import com.sergiovlezh.intervaltimer.domain.model.BlockTypeDefinition
 import com.sergiovlezh.intervaltimer.domain.model.GroupTypeDefinition
 import com.sergiovlezh.intervaltimer.domain.model.IntervalPhase
 import com.sergiovlezh.intervaltimer.domain.model.IntervalStepV2
+import com.sergiovlezh.intervaltimer.domain.model.LibraryItem
 import com.sergiovlezh.intervaltimer.domain.model.SemanticColorKey
+import com.sergiovlezh.intervaltimer.domain.model.TimeBlockV2
 import com.sergiovlezh.intervaltimer.ui.theme.IntervalTimerThemeTokens
 
 data class PhaseVisualTokens(
@@ -67,6 +71,29 @@ fun resolveDefaultNameKey(key: String?): String =
 
 fun resolveDefaultNameKey(context: Context, key: String?): String =
   defaultNameKeyToRes(key)?.let { context.getString(it) }.orEmpty()
+
+fun resolveDefaultNameKey(resources: Resources, key: String?): String =
+  defaultNameKeyToRes(key)?.let { resources.getString(it) }.orEmpty()
+
+fun resolveLibraryItemDisplayName(
+  item: LibraryItem,
+  resolveKey: (String) -> String,
+): String {
+  val trimmed = item.name.trim()
+  if (trimmed.isNotEmpty()) return trimmed
+  return if (item is TimeBlockV2 && !item.defaultNameKey.isNullOrBlank()) {
+    resolveKey(item.defaultNameKey)
+  } else {
+    ""
+  }
+}
+
+fun resolveLibraryItemDisplayName(resources: Resources, item: LibraryItem): String =
+  resolveLibraryItemDisplayName(item) { resolveDefaultNameKey(resources, it) }
+
+@Composable
+fun resolveLibraryItemDisplayName(item: LibraryItem): String =
+  resolveLibraryItemDisplayName(LocalResources.current, item)
 
 @Composable
 fun resolveGroupTypeLabel(tag: GroupTypeDefinition): String {

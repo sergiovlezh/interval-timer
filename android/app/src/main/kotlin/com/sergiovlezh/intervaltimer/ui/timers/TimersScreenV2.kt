@@ -67,7 +67,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -116,7 +116,7 @@ fun TimersScreenV2(
   val library by repository.library.collectAsStateWithLifecycle(initialValue = emptyList())
   val tags by repository.groupTypes.collectAsStateWithLifecycle(initialValue = emptyList())
   val scope = rememberCoroutineScope()
-  val context = LocalContext.current
+  val resources = LocalResources.current
   val snackbarHostState = remember { SnackbarHostState() }
 
   var sets by remember { mutableIntStateOf(3) }
@@ -344,13 +344,13 @@ fun TimersScreenV2(
                 scope.launch {
                   when (repository.setLibraryItemPinned(target.id, nextPinned)) {
                     PinResult.Ok -> {
-                      val msg = context.getString(
+                      val msg = resources.getString(
                         if (nextPinned) R.string.timer_pinned_snackbar else R.string.timer_unpinned_snackbar,
                         target.name,
                       )
                       val res = snackbarHostState.showSnackbar(
                         message = msg,
-                        actionLabel = context.getString(R.string.action_undo),
+                        actionLabel = resources.getString(R.string.action_undo),
                         duration = SnackbarDuration.Short,
                       )
                       if (res == SnackbarResult.ActionPerformed) {
@@ -359,7 +359,7 @@ fun TimersScreenV2(
                     }
                     PinResult.LimitReached -> {
                       snackbarHostState.showSnackbar(
-                        context.getString(R.string.timer_pin_limit_snackbar, MAX_QUICK_ACCESS_TIMERS),
+                        resources.getString(R.string.timer_pin_limit_snackbar, MAX_QUICK_ACCESS_TIMERS),
                       )
                     }
                     else -> Unit
@@ -392,7 +392,7 @@ fun TimersScreenV2(
                   )
                   repository.saveLibraryItem(updated)
                   snackbarHostState.showSnackbar(
-                    context.getString(R.string.timer_updated_snackbar, existing.name),
+                    resources.getString(R.string.timer_updated_snackbar, existing.name),
                   )
                 }
               } else {
@@ -415,8 +415,8 @@ fun TimersScreenV2(
                 scope.launch {
                   repository.deleteLibraryItem(deleted.id)
                   val res = snackbarHostState.showSnackbar(
-                    message = context.getString(R.string.timer_deleted_snackbar, deleted.name),
-                    actionLabel = context.getString(R.string.action_undo),
+                    message = resources.getString(R.string.timer_deleted_snackbar, deleted.name),
+                    actionLabel = resources.getString(R.string.action_undo),
                     duration = SnackbarDuration.Short,
                   )
                   if (res == SnackbarResult.ActionPerformed) {
@@ -692,8 +692,8 @@ fun TimersScreenV2(
             scope.launch {
               repository.saveLibraryItem(newGroup)
               val res = snackbarHostState.showSnackbar(
-                message = context.getString(R.string.timer_created_snackbar, newGroup.name),
-                actionLabel = context.getString(R.string.action_undo),
+                message = resources.getString(R.string.timer_created_snackbar, newGroup.name),
+                actionLabel = resources.getString(R.string.action_undo),
                 duration = SnackbarDuration.Short,
               )
               if (res == SnackbarResult.ActionPerformed) {

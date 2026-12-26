@@ -49,7 +49,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -75,7 +75,7 @@ fun TagsScreen(
 ) {
   val tags by repository.groupTypes.collectAsStateWithLifecycle(initialValue = emptyList())
   val scope = rememberCoroutineScope()
-  val context = LocalContext.current
+  val resources = LocalResources.current
   val snackbarHostState = remember { SnackbarHostState() }
 
   var dialogTag by remember { mutableStateOf<GroupTypeDefinition?>(null) }
@@ -180,8 +180,8 @@ fun TagsScreen(
                     val snapshot = repository.deleteGroupTypeWithUndoSnapshot(tag.id)
                     if (snapshot != null) {
                       val result = snackbarHostState.showSnackbar(
-                        message = context.getString(R.string.tag_deleted_snackbar, label),
-                        actionLabel = context.getString(R.string.action_undo),
+                        message = resources.getString(R.string.tag_deleted_snackbar, label),
+                        actionLabel = resources.getString(R.string.action_undo),
                         duration = SnackbarDuration.Short,
                       )
                       if (result == SnackbarResult.ActionPerformed) {

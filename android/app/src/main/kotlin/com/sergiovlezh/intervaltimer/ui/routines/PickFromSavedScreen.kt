@@ -38,7 +38,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -56,7 +57,7 @@ import com.sergiovlezh.intervaltimer.domain.model.LibraryItem
 import com.sergiovlezh.intervaltimer.domain.model.TimeBlockV2
 import com.sergiovlezh.intervaltimer.domain.model.WorkoutGroup
 import com.sergiovlezh.intervaltimer.ui.components.SavedFilterSheet
-import com.sergiovlezh.intervaltimer.ui.components.resolveDefaultNameKey
+import com.sergiovlezh.intervaltimer.ui.components.resolveLibraryItemDisplayName
 
 /** Full-screen 1-tap picker inserting an independent clone from Saved into a Routine zone. */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -68,21 +69,14 @@ fun PickFromSavedScreen(
   onBack: () -> Unit,
   onPickItem: (LibraryItem) -> Unit,
 ) {
-  val context = LocalContext.current
+  val resources = LocalResources.current
+  val configuration = LocalConfiguration.current
   var query by remember { mutableStateOf("") }
   var filters by remember { mutableStateOf(SavedItemsFilterState()) }
   var showFilterSheet by remember { mutableStateOf(false) }
 
-  val getDisplayName: (LibraryItem) -> String = remember(context) {
-    { item ->
-      val trimmed = item.name.trim()
-      if (trimmed.isNotEmpty()) trimmed
-      else if (item is TimeBlockV2 && item.defaultNameKey != null) {
-        resolveDefaultNameKey(context, item.defaultNameKey)
-      } else {
-        ""
-      }
-    }
+  val getDisplayName: (LibraryItem) -> String = remember(resources, configuration) {
+    { item -> resolveLibraryItemDisplayName(resources, item) }
   }
 
   val filtered = remember(library, filters, query, getDisplayName) {

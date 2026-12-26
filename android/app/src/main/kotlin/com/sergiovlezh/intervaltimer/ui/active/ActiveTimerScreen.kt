@@ -72,6 +72,7 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -117,6 +118,7 @@ fun ActiveTimerScreen(
   var showQueueSheet by remember { mutableStateOf(false) }
 
   val context = LocalContext.current
+  val resources = LocalResources.current
   DisposableEffect(settings.keepScreenOn, state.isActive) {
     val window = (context as? Activity)?.window
     if (settings.keepScreenOn && state.isActive) {
@@ -203,15 +205,15 @@ fun ActiveTimerScreen(
   val stepTitle = formatStepTitle(currentStep, workout.title.ifBlank { fallbackTitle })
   val subtitleFormatters = StepSubtitleFormatters(
     standaloneBlock = standaloneBlockLabel,
-    setOf = { i, t -> context.getString(R.string.active_set_subtitle, i, t) },
-    stepOf = { i, t -> context.getString(R.string.active_step_subtitle, i, t) },
+    setOf = { i, t -> resources.getString(R.string.active_set_subtitle, i, t) },
+    stepOf = { i, t -> resources.getString(R.string.active_step_subtitle, i, t) },
   )
   val stepSubtitle = formatStepSubtitle(currentStep, badgeLabel, subtitleFormatters)
 
   val nextText = if (nextStep != null) {
     val nextBadge = resolveStepBadgeLabel(nextStep)
     val prepNamed: (String) -> String = { name ->
-      context.getString(R.string.active_up_next_prep_named, name)
+      resources.getString(R.string.active_up_next_prep_named, name)
     }
     val nextTitle = resolveUpNextTitle(nextStep, nextBadge, prepNamed)
     val nextDur = formatEstimatedDurationSeconds(nextStep.durationSeconds, nextStep.manualAdvance)

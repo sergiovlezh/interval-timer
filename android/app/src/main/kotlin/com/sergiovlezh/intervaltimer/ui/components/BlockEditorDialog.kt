@@ -42,7 +42,12 @@ fun BlockEditorDialog(
   onDismiss: () -> Unit,
   onSave: (TimeBlockV2) -> Unit,
 ) {
-  var name by remember(initialBlock.id) { mutableStateOf(initialBlock.name) }
+  val initialResolvedName = if (initialBlock.name.isBlank() && initialBlock.defaultNameKey != null) {
+    resolveDefaultNameKey(initialBlock.defaultNameKey)
+  } else {
+    initialBlock.name
+  }
+  var name by remember(initialBlock.id) { mutableStateOf(initialResolvedName) }
   var typeId by remember(initialBlock.id) { mutableStateOf(initialBlock.typeId) }
   var durationSeconds by remember(initialBlock.id) {
     mutableIntStateOf(initialBlock.durationSeconds.coerceIn(1, MAX_DURATION_SECONDS))
@@ -152,6 +157,7 @@ fun BlockEditorDialog(
                 TimeBlockV2(
                   id = initialBlock.id,
                   name = name.trim(),
+                  defaultNameKey = null,
                   typeId = typeId,
                   durationSeconds = durationSeconds.coerceAtLeast(1),
                   iconName = icon.iconName,

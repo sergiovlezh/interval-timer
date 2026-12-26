@@ -55,7 +55,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -83,8 +83,9 @@ import com.sergiovlezh.intervaltimer.domain.model.WorkoutGroup
 import com.sergiovlezh.intervaltimer.service.TimerSessionController
 import com.sergiovlezh.intervaltimer.ui.components.SavedFilterSheet
 import com.sergiovlezh.intervaltimer.ui.components.UndoSnackbarHost
-import com.sergiovlezh.intervaltimer.ui.components.defaultNameKeyToRes
+import com.sergiovlezh.intervaltimer.ui.components.resolveDefaultNameKey
 import com.sergiovlezh.intervaltimer.ui.components.resolveGroupTypeLabel
+import com.sergiovlezh.intervaltimer.ui.components.resolveLibraryItemDisplayName
 import com.sergiovlezh.intervaltimer.ui.components.visualTokens
 import kotlinx.coroutines.launch
 
@@ -116,7 +117,7 @@ fun RoutinesScreen(
   val routines by repository.routines.collectAsStateWithLifecycle(initialValue = emptyList())
   val tags by repository.groupTypes.collectAsStateWithLifecycle(initialValue = emptyList())
   val scope = rememberCoroutineScope()
-  val context = LocalContext.current
+  val resources = LocalResources.current
   val snackbarHostState = remember { SnackbarHostState() }
 
   var query by remember { mutableStateOf("") }
@@ -160,7 +161,7 @@ fun RoutinesScreen(
           ExpanderOptions(
             skipFinalRestOnLastSet = settings.skipFinalRestOnLastSet,
             skipNestedPrepAndCooldown = settings.skipNestedPrepAndCooldown,
-            resolveName = { k -> defaultNameKeyToRes(k)?.let { context.getString(it) }.orEmpty() },
+            resolveName = { k -> resolveDefaultNameKey(resources, k) },
           ),
         )
       }.onSuccess { workout ->
@@ -169,7 +170,7 @@ fun RoutinesScreen(
         }
       }.onFailure {
         snackbarHostState.showSnackbar(
-          context.getString(R.string.routine_max_steps_error, MAX_EXPANDED_STEPS),
+          resources.getString(R.string.routine_max_steps_error, MAX_EXPANDED_STEPS),
         )
       }
     }
@@ -329,8 +330,8 @@ fun RoutinesScreen(
                   repository.deleteRoutine(routine.id)
                   if (expandedRoutineId == routine.id) expandedRoutineId = null
                   val res = snackbarHostState.showSnackbar(
-                    message = context.getString(R.string.routine_deleted_snackbar, routine.name),
-                    actionLabel = context.getString(R.string.action_undo),
+                    message = resources.getString(R.string.routine_deleted_snackbar, routine.name),
+                    actionLabel = resources.getString(R.string.action_undo),
                     duration = SnackbarDuration.Short,
                   )
                   if (res == SnackbarResult.ActionPerformed) {
@@ -523,7 +524,7 @@ private fun ZoneSummary(
         horizontalArrangement = Arrangement.SpaceBetween,
       ) {
         Text(
-          text = entry.name.ifBlank { stringResource(R.string.phase_time_block) },
+          text = resolveLibraryItemDisplayName(entry).ifBlank { stringResource(R.string.phase_time_block) },
           style = MaterialTheme.typography.bodySmall,
           color = MaterialTheme.colorScheme.onSurface,
           maxLines = 1,

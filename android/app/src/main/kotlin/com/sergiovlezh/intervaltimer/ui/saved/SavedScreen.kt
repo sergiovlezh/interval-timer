@@ -59,7 +59,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -90,9 +91,9 @@ import com.sergiovlezh.intervaltimer.domain.model.WorkoutGroup
 import com.sergiovlezh.intervaltimer.service.TimerSessionController
 import com.sergiovlezh.intervaltimer.ui.components.SavedFilterSheet
 import com.sergiovlezh.intervaltimer.ui.components.UndoSnackbarHost
-import com.sergiovlezh.intervaltimer.ui.components.defaultNameKeyToRes
 import com.sergiovlezh.intervaltimer.ui.components.resolveDefaultNameKey
 import com.sergiovlezh.intervaltimer.ui.components.resolveGroupTypeLabel
+import com.sergiovlezh.intervaltimer.ui.components.resolveLibraryItemDisplayName
 import com.sergiovlezh.intervaltimer.ui.components.visualTokens
 import com.sergiovlezh.intervaltimer.ui.groups.BlockVisualBadge
 import kotlinx.coroutines.launch
@@ -113,7 +114,8 @@ fun SavedScreen(
   val library by repository.library.collectAsStateWithLifecycle(initialValue = emptyList())
   val tags by repository.groupTypes.collectAsStateWithLifecycle(initialValue = emptyList())
   val scope = rememberCoroutineScope()
-  val context = LocalContext.current
+  val resources = LocalResources.current
+  val configuration = LocalConfiguration.current
   val snackbarHostState = remember { SnackbarHostState() }
 
   var query by remember { mutableStateOf("") }
@@ -128,16 +130,8 @@ fun SavedScreen(
     )
   }
 
-  val getDisplayName: (LibraryItem) -> String = remember(context) {
-    { item ->
-      val trimmed = item.name.trim()
-      if (trimmed.isNotEmpty()) trimmed
-      else if (item is TimeBlockV2 && item.defaultNameKey != null) {
-        resolveDefaultNameKey(context, item.defaultNameKey)
-      } else {
-        ""
-      }
-    }
+  val getDisplayName: (LibraryItem) -> String = remember(resources, configuration) {
+    { item -> resolveLibraryItemDisplayName(resources, item) }
   }
 
   val filtered = remember(library, filters, query, getDisplayName) {
@@ -281,7 +275,7 @@ fun SavedScreen(
                       ExpanderOptions(
                         skipFinalRestOnLastSet = settings.skipFinalRestOnLastSet,
                         skipNestedPrepAndCooldown = settings.skipNestedPrepAndCooldown,
-                        resolveName = { k -> defaultNameKeyToRes(k)?.let { context.getString(it) }.orEmpty() },
+                        resolveName = { k -> resolveDefaultNameKey(resources, k) },
                       ),
                     )
                   }.onSuccess { workout ->
@@ -291,7 +285,7 @@ fun SavedScreen(
                     }
                   }.onFailure {
                     snackbarHostState.showSnackbar(
-                      context.getString(R.string.routine_max_steps_error, MAX_EXPANDED_STEPS),
+                      resources.getString(R.string.routine_max_steps_error, MAX_EXPANDED_STEPS),
                     )
                   }
                 }
@@ -304,11 +298,11 @@ fun SavedScreen(
                     when (repository.setLibraryItemPinned(item.id, nextPinned)) {
                       PinResult.Ok -> {
                         val res = snackbarHostState.showSnackbar(
-                          message = context.getString(
+                          message = resources.getString(
                             if (nextPinned) R.string.timer_pinned_snackbar else R.string.timer_unpinned_snackbar,
                             label,
                           ),
-                          actionLabel = context.getString(R.string.action_undo),
+                          actionLabel = resources.getString(R.string.action_undo),
                           duration = SnackbarDuration.Short,
                         )
                         if (res == SnackbarResult.ActionPerformed) {
@@ -317,7 +311,7 @@ fun SavedScreen(
                       }
                       PinResult.LimitReached -> {
                         snackbarHostState.showSnackbar(
-                          context.getString(R.string.timer_pin_limit_snackbar, MAX_QUICK_ACCESS_TIMERS),
+                          resources.getString(R.string.timer_pin_limit_snackbar, MAX_QUICK_ACCESS_TIMERS),
                         )
                       }
                       else -> Unit
@@ -333,12 +327,12 @@ fun SavedScreen(
                 }
               },
               onDelete = {
-                val label = getDisplayName(item).ifBlank { context.getString(R.string.phase_time_block) }
+                val label = getDisplayName(item).ifBlank { resources.getString(R.string.phase_time_block) }
                 scope.launch {
                   repository.deleteLibraryItem(item.id)
                   val res = snackbarHostState.showSnackbar(
-                    message = context.getString(R.string.timer_deleted_snackbar, label),
-                    actionLabel = context.getString(R.string.action_undo),
+                    message = resources.getString(R.string.timer_deleted_snackbar, label),
+                    actionLabel = resources.getString(R.string.action_undo),
                     duration = SnackbarDuration.Short,
                   )
                   if (res == SnackbarResult.ActionPerformed) {
