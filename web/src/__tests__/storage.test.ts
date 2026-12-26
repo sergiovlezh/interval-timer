@@ -337,6 +337,50 @@ describe('storage', () => {
     expect(after.routines[0].tagIds).toEqual(['gt-b']);
   });
 
+  it('sanitizes targetReps and manualAdvance (allowed on Work/General only)', () => {
+    localStorage.setItem(
+      STORAGE_KEYS_V2.library,
+      JSON.stringify([
+        {
+          kind: 'block',
+          id: 'ok-work',
+          name: 'Push-ups',
+          typeId: 'builtin:work',
+          durationSeconds: 30,
+          iconName: 'timer',
+          targetReps: 12,
+          manualAdvance: true,
+        },
+        {
+          kind: 'block',
+          id: 'drop-manual-no-reps',
+          name: 'General',
+          typeId: 'builtin:transition',
+          durationSeconds: 30,
+          iconName: 'timer',
+          manualAdvance: true,
+        },
+        {
+          kind: 'block',
+          id: 'drop-rest-reps',
+          name: 'Rest',
+          typeId: 'builtin:rest',
+          durationSeconds: 30,
+          iconName: 'timer',
+          targetReps: 10,
+          manualAdvance: true,
+        },
+      ]),
+    );
+    const lib = loadLibrary();
+    expect(lib[0].kind === 'block' && lib[0].targetReps).toBe(12);
+    expect(lib[0].kind === 'block' && lib[0].manualAdvance).toBe(true);
+    expect(lib[1].kind === 'block' && lib[1].targetReps).toBeUndefined();
+    expect(lib[1].kind === 'block' && lib[1].manualAdvance).toBeUndefined();
+    expect(lib[2].kind === 'block' && lib[2].targetReps).toBeUndefined();
+    expect(lib[2].kind === 'block' && lib[2].manualAdvance).toBeUndefined();
+  });
+
   it('defaults skipNestedPrepAndCooldown to true and persists updates', () => {
     expect(loadSettings().skipNestedPrepAndCooldown).toBe(true);
     saveSettings({ ...DEFAULT_SETTINGS, skipNestedPrepAndCooldown: false });

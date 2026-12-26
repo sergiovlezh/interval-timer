@@ -77,6 +77,8 @@ Atomic single-duration interval unit:
 - `durationSeconds`: integer `1..3599`.
 - `iconName`: `"timer" | "water_drop" | "self_improvement" | "fitness_center" | "bolt" | "pause_circle" | "none"` (default `"timer"`; `"none"` shows no icon).
 - `iconEmoji` (optional): non-empty string up to 8 code units. When present it takes precedence over `iconName` for display.
+- `targetReps` (optional, Work and General blocks only): integer `1..999`. Shown prominently as a visual reference during playback (`12 reps`).
+- `manualAdvance` (optional, Work and General blocks with `targetReps` only): when `true`, duration is disabled and the block counts **up** from `00:00` until the user manually advances (never auto-advances and emits no 3-2-1 countdown beeps). Totals estimate manual blocks at `6 seconds/rep` and display the `~` prefix.
 
 ### 2.4 `WorkoutGroup` (`kind: "group"`)
 Repeatable container with optional one-shot `startBlock` / `endBlock` and up to **2 nesting levels** under a `Routine`:

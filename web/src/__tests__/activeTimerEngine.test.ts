@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import {
   ActiveTimerEngine,
+  getDisplayStepSeconds,
   getStepRemainingFraction,
+  hasRemainingEstimatedSteps,
   isTimerActive,
   type Clock,
 } from '../domain/activeTimerEngine.ts';
@@ -255,5 +257,87 @@ describe('ActiveTimerEngine', () => {
     expect(engine.state.currentStepIndex).toBe(subItems[1].firstStepIndex);
     expect(engine.state.remainingInStepMs).toBe(30_000);
     expect(workout.steps[engine.state.currentStepIndex].subGroupName).toBe('Jumping jacks');
+  });
+
+  it('handles manual-advance rep steps: count-up, no auto-advance, rollover stops cleanly, pause/resume', () => {
+    const clock = new FakeClock();
+    const engine = new ActiveTimerEngine(clock);
+    const workout = expandLibraryItem({
+      kind: 'group',
+      id: 'reps-ex',
+      name: 'Deadlift',
+      tagIds: [],
+      sets: 1,
+      startBlock: {
+        kind: 'block',
+        id: 'p',
+        name: '',
+        typeId: 'builtin:prep',
+        durationSeconds: 5,
+        iconName: 'timer',
+      },
+      items: [
+        {
+          kind: 'block',
+          id: 'w-reps',
+          name: '',
+          typeId: 'builtin:work',
+          durationSeconds: 30,
+          iconName: 'timer',
+          targetReps: 10,
+          manualAdvance: true,
+        },
+        {
+          kind: 'block',
+          id: 'r',
+          name: 'Rest',
+          typeId: 'builtin:rest',
+          durationSeconds: 30,
+          iconName: 'timer',
+        },
+      ],
+      endBlock: null,
+      pinnedToQuickAccess: false,
+    });
+
+    expect(workout.hasEstimatedDuration).toBe(true);
+    // 5 prep + 10*6s estimated manual + 30 rest = 95s
+    expect(workout.totalDurationSeconds).toBe(95);
+
+    engine.start(workout);
+    expect(hasRemainingEstimatedSteps(engine.state)).toBe(true);
+
+    // Overshoot past prep (5s) into manual step: must stop AT manual step, not skip past it.
+    clock.advance(8_000);
+    const rolloverEvents = engine.tick();
+    expect(rolloverEvents).toHaveLength(1);
+    expect(rolloverEvents[0].type).toBe('phaseChanged');
+    expect(engine.state.currentStepIndex).toBe(1);
+    expect(engine.state.phaseEndRealtimeMs).toBeNull();
+    expect(getStepRemainingFraction(engine.state)).toBe(1);
+    expect(getDisplayStepSeconds(engine.state)).toBe(3);
+
+    // Advance far past the 60s estimate: must stay on manual step with zero beeps.
+    clock.advance(90_000);
+    const stayEvents = engine.tick();
+    expect(stayEvents).toEqual([]);
+    expect(engine.state.currentStepIndex).toBe(1);
+    expect(getDisplayStepSeconds(engine.state)).toBe(93);
+    expect(engine.state.totalRemainingMs).toBe(30_000);
+
+    // Pause and resume preserves count-up elapsed time.
+    engine.pause();
+    clock.advance(20_000);
+    engine.resume();
+    clock.advance(2_000);
+    engine.tick();
+    expect(getDisplayStepSeconds(engine.state)).toBe(95);
+
+    // Manual advance moves to Rest (no remaining estimated steps).
+    const nextEvents = engine.nextInterval();
+    expect(nextEvents[0].type).toBe('phaseChanged');
+    expect(engine.state.currentStepIndex).toBe(2);
+    expect(hasRemainingEstimatedSteps(engine.state)).toBe(false);
+    expect(engine.state.remainingInStepMs).toBe(30_000);
   });
 });

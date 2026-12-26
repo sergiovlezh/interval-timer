@@ -9,6 +9,7 @@ import {
 import {
   computeLibraryItemDurationSeconds,
   computeRoutineDurationSeconds,
+  hasEstimatedRoutineDuration,
 } from '../domain/treeUtils.ts';
 import {
   formatStepSubtitle,
@@ -207,5 +208,46 @@ describe('workoutExpander against spec/test-vectors.v2.json', () => {
     expect(resolveUpNextTitle(unnamedQuick.steps[0], 'PREPARATION', (n) => `Prep - ${n}`)).toBe(
       'PREPARATION',
     );
+  });
+
+  it('computes estimated ~6s/rep durations identically for analytical and expanded routines', () => {
+    const routine: Routine = {
+      id: 'r-mixed-reps',
+      name: 'Strength',
+      rounds: 2,
+      startItems: [],
+      mainItems: [
+        {
+          kind: 'block',
+          id: 'b-timed-reps',
+          name: 'Warm-up squats',
+          typeId: 'builtin:work',
+          durationSeconds: 45,
+          iconName: 'timer',
+          targetReps: 15,
+        },
+        {
+          kind: 'block',
+          id: 'b-manual-reps',
+          name: 'Bench press',
+          typeId: 'builtin:work',
+          durationSeconds: 20, // ignored when manual
+          iconName: 'timer',
+          targetReps: 8,
+          manualAdvance: true,
+        },
+      ],
+      endItems: [],
+    };
+    expect(hasEstimatedRoutineDuration(routine)).toBe(true);
+    // Per round: 45 (timed w/ visual reps) + 8*6=48 (manual estimated) = 93s; ×2 = 186s
+    expect(computeRoutineDurationSeconds(routine)).toBe(186);
+    const expanded = expandRoutine(routine);
+    expect(expanded.hasEstimatedDuration).toBe(true);
+    expect(expanded.totalDurationSeconds).toBe(186);
+    expect(expanded.steps[0].targetReps).toBe(15);
+    expect(expanded.steps[0].manualAdvance).toBeUndefined();
+    expect(expanded.steps[1].targetReps).toBe(8);
+    expect(expanded.steps[1].manualAdvance).toBe(true);
   });
 });

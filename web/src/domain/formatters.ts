@@ -23,3 +23,8 @@ export function millisToDisplaySeconds(remainingMs: number): number {
 export function formatRemainingMs(remainingMs: number): string {
   return formatDurationSeconds(millisToDisplaySeconds(remainingMs));
 }
+
+/** Prefixes `~` when a duration includes manual-advance rep estimates. */
+export function formatEstimatedDurationSeconds(totalSeconds: number, isEstimated: boolean): string {
+  return isEstimated ? `~${formatDurationSeconds(totalSeconds)}` : formatDurationSeconds(totalSeconds);
+}

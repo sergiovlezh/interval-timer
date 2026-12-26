@@ -113,6 +113,8 @@
         "durationSeconds": { "type": "integer", "minimum": 1, "maximum": 3599 },
         "iconName": { "$ref": "#/$defs/blockIconKey" },
         "iconEmoji": { "type": "string", "minLength": 1, "maxLength": 8 },
+        "targetReps": { "type": "integer", "minimum": 1, "maximum": 999 },
+        "manualAdvance": { "type": "boolean" },
         "lastUsedAt": { "type": "number", "minimum": 0 }
       },
       "additionalProperties": false
@@ -131,7 +133,9 @@
         "typeId": { "type": "string", "minLength": 1 },
         "durationSeconds": { "type": "integer", "minimum": 1, "maximum": 3599 },
         "iconName": { "$ref": "#/$defs/blockIconKey" },
-        "iconEmoji": { "type": "string", "minLength": 1, "maxLength": 8 }
+        "iconEmoji": { "type": "string", "minLength": 1, "maxLength": 8 },
+        "targetReps": { "type": "integer", "minimum": 1, "maximum": 999 },
+        "manualAdvance": { "type": "boolean" }
       },
       "additionalProperties": false
     },

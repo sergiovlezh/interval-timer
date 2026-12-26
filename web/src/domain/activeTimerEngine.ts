@@ -13,6 +13,8 @@ export interface ActiveTimerState {
   workout: ExpandedWorkout | null;
   currentStepIndex: number;
   phaseEndRealtimeMs: number | null;
+  stepStartRealtimeMs: number | null;
+  elapsedInStepMs: number;
   remainingInStepMs: number;
   totalRemainingMs: number;
   lastAnnouncedCountdownSecond: number | null;
@@ -35,6 +37,8 @@ export const INITIAL_ACTIVE_TIMER_STATE: ActiveTimerState = {
   workout: null,
   currentStepIndex: 0,
   phaseEndRealtimeMs: null,
+  stepStartRealtimeMs: null,
+  elapsedInStepMs: 0,
   remainingInStepMs: 0,
   totalRemainingMs: 0,
   lastAnnouncedCountdownSecond: null,
@@ -53,6 +57,9 @@ export function getNextStep(state: ActiveTimerState): IntervalStep | null {
 }
 
 export function getDisplayStepSeconds(state: ActiveTimerState): number {
+  if (getCurrentStep(state)?.manualAdvance) {
+    return Math.floor(Math.max(0, state.elapsedInStepMs) / 1000);
+  }
   return millisToDisplaySeconds(state.remainingInStepMs);
 }
 
@@ -62,8 +69,18 @@ export function getDisplayTotalRemainingSeconds(state: ActiveTimerState): number
 
 export function getStepRemainingFraction(state: ActiveTimerState): number {
   const step = getCurrentStep(state);
-  if (!step || step.durationMs <= 0) return 0;
+  if (!step) return 0;
+  if (step.manualAdvance) return 1;
+  if (step.durationMs <= 0) return 0;
   return Math.min(1, Math.max(0, state.remainingInStepMs / step.durationMs));
+}
+
+export function hasRemainingEstimatedSteps(state: ActiveTimerState): boolean {
+  if (!state.workout) return false;
+  for (let i = state.currentStepIndex; i < state.workout.steps.length; i += 1) {
+    if (state.workout.steps[i].manualAdvance) return true;
+  }
+  return false;
 }
 
 function futureStepsDurationMs(workout: ExpandedWorkout, currentStepIndex: number): number {
@@ -120,11 +137,14 @@ export class ActiveTimerEngine {
 
     const nowMs = this.clock.elapsedRealtimeMs();
     const firstStep = workout.steps[0];
+    const isManual = Boolean(firstStep.manualAdvance);
     const nextState: ActiveTimerState = {
       status: 'RUNNING',
       workout,
       currentStepIndex: 0,
-      phaseEndRealtimeMs: nowMs + firstStep.durationMs,
+      phaseEndRealtimeMs: isManual ? null : nowMs + firstStep.durationMs,
+      stepStartRealtimeMs: isManual ? nowMs : null,
+      elapsedInStepMs: 0,
       remainingInStepMs: firstStep.durationMs,
       totalRemainingMs: workout.totalDurationMs,
       lastAnnouncedCountdownSecond: null,
@@ -136,12 +156,35 @@ export class ActiveTimerEngine {
   tick(): TimerCueEvent[] {
     const current = this.currentState;
     const workout = current.workout;
-    const initialEndMs = current.phaseEndRealtimeMs;
-    if (!workout || initialEndMs === null || current.status !== 'RUNNING') {
+    if (!workout || current.status !== 'RUNNING') {
       return [];
     }
 
     const nowMs = this.clock.elapsedRealtimeMs();
+    const currentStep = workout.steps[current.currentStepIndex];
+
+    // Manual-advance steps count up indefinitely and never auto-advance or beep 3-2-1.
+    if (currentStep?.manualAdvance) {
+      const startMs = current.stepStartRealtimeMs ?? nowMs;
+      const elapsedMs = Math.max(0, nowMs - startMs);
+      const remainingMs = Math.max(0, currentStep.durationMs - elapsedMs);
+      this.setState({
+        ...current,
+        phaseEndRealtimeMs: null,
+        stepStartRealtimeMs: startMs,
+        elapsedInStepMs: elapsedMs,
+        remainingInStepMs: remainingMs,
+        totalRemainingMs: remainingMs + futureStepsDurationMs(workout, current.currentStepIndex),
+        lastAnnouncedCountdownSecond: null,
+      });
+      return [];
+    }
+
+    const initialEndMs = current.phaseEndRealtimeMs;
+    if (initialEndMs === null) {
+      return [];
+    }
+
     let stepIndex = current.currentStepIndex;
     let endMs = initialEndMs;
     let lastAnnounced = current.lastAnnouncedCountdownSecond;
@@ -154,16 +197,37 @@ export class ActiveTimerEngine {
           status: 'COMPLETED',
           currentStepIndex: workout.steps.length - 1,
           phaseEndRealtimeMs: null,
+          stepStartRealtimeMs: null,
+          elapsedInStepMs: 0,
           remainingInStepMs: 0,
           totalRemainingMs: 0,
           lastAnnouncedCountdownSecond: null,
         });
         return [{ type: 'workoutCompleted', workout }];
       }
+      const transitionMs = endMs;
       stepIndex += 1;
-      endMs += workout.steps[stepIndex].durationMs;
+      const nextStep = workout.steps[stepIndex];
       lastAnnounced = null;
       advanced = true;
+
+      if (nextStep.manualAdvance) {
+        const elapsedMs = Math.max(0, nowMs - transitionMs);
+        const remainingMs = Math.max(0, nextStep.durationMs - elapsedMs);
+        this.setState({
+          ...current,
+          currentStepIndex: stepIndex,
+          phaseEndRealtimeMs: null,
+          stepStartRealtimeMs: transitionMs,
+          elapsedInStepMs: elapsedMs,
+          remainingInStepMs: remainingMs,
+          totalRemainingMs: remainingMs + futureStepsDurationMs(workout, stepIndex),
+          lastAnnouncedCountdownSecond: null,
+        });
+        return [{ type: 'phaseChanged', step: nextStep }];
+      }
+
+      endMs += nextStep.durationMs;
     }
 
     const events: TimerCueEvent[] = [];
@@ -183,6 +247,8 @@ export class ActiveTimerEngine {
       ...current,
       currentStepIndex: stepIndex,
       phaseEndRealtimeMs: endMs,
+      stepStartRealtimeMs: null,
+      elapsedInStepMs: Math.max(0, workout.steps[stepIndex].durationMs - remainingMs),
       remainingInStepMs: remainingMs,
       totalRemainingMs,
       lastAnnouncedCountdownSecond: lastAnnounced,
@@ -194,14 +260,36 @@ export class ActiveTimerEngine {
     if (this.currentState.status !== 'RUNNING') return [];
     const events = this.tick();
     const refreshed = this.currentState;
-    if (refreshed.status !== 'RUNNING' || !refreshed.workout || refreshed.phaseEndRealtimeMs === null) {
+    if (refreshed.status !== 'RUNNING' || !refreshed.workout) {
       return events;
     }
-    const remainingMs = Math.max(0, refreshed.phaseEndRealtimeMs - this.clock.elapsedRealtimeMs());
+    const step = refreshed.workout.steps[refreshed.currentStepIndex];
+    const nowMs = this.clock.elapsedRealtimeMs();
+
+    if (step?.manualAdvance) {
+      const elapsedMs = Math.max(0, nowMs - (refreshed.stepStartRealtimeMs ?? nowMs));
+      const remainingMs = Math.max(0, step.durationMs - elapsedMs);
+      this.setState({
+        ...refreshed,
+        status: 'PAUSED',
+        phaseEndRealtimeMs: null,
+        stepStartRealtimeMs: null,
+        elapsedInStepMs: elapsedMs,
+        remainingInStepMs: remainingMs,
+        totalRemainingMs: remainingMs + futureStepsDurationMs(refreshed.workout, refreshed.currentStepIndex),
+      });
+      return events;
+    }
+
+    if (refreshed.phaseEndRealtimeMs === null) {
+      return events;
+    }
+    const remainingMs = Math.max(0, refreshed.phaseEndRealtimeMs - nowMs);
     this.setState({
       ...refreshed,
       status: 'PAUSED',
       phaseEndRealtimeMs: null,
+      stepStartRealtimeMs: null,
       remainingInStepMs: remainingMs,
       totalRemainingMs: remainingMs + futureStepsDurationMs(refreshed.workout, refreshed.currentStepIndex),
     });
@@ -210,12 +298,23 @@ export class ActiveTimerEngine {
 
   resume(): void {
     const current = this.currentState;
-    if (current.status !== 'PAUSED') return;
+    if (current.status !== 'PAUSED' || !current.workout) return;
     const nowMs = this.clock.elapsedRealtimeMs();
+    const step = current.workout.steps[current.currentStepIndex];
+    if (step?.manualAdvance) {
+      this.setState({
+        ...current,
+        status: 'RUNNING',
+        phaseEndRealtimeMs: null,
+        stepStartRealtimeMs: nowMs - current.elapsedInStepMs,
+      });
+      return;
+    }
     this.setState({
       ...current,
       status: 'RUNNING',
       phaseEndRealtimeMs: nowMs + current.remainingInStepMs,
+      stepStartRealtimeMs: null,
     });
   }
 
@@ -302,12 +401,14 @@ export class ActiveTimerEngine {
     targetStep: IntervalStep,
   ): void {
     const stepDurationMs = targetStep.durationMs;
-    const newEndMs =
-      current.status === 'RUNNING' ? this.clock.elapsedRealtimeMs() + stepDurationMs : null;
+    const isManual = Boolean(targetStep.manualAdvance);
+    const nowMs = this.clock.elapsedRealtimeMs();
     this.setState({
       ...current,
       currentStepIndex: targetIndex,
-      phaseEndRealtimeMs: newEndMs,
+      phaseEndRealtimeMs: !isManual && current.status === 'RUNNING' ? nowMs + stepDurationMs : null,
+      stepStartRealtimeMs: isManual && current.status === 'RUNNING' ? nowMs : null,
+      elapsedInStepMs: 0,
       remainingInStepMs: stepDurationMs,
       totalRemainingMs: stepDurationMs + futureStepsDurationMs(workout, targetIndex),
       lastAnnouncedCountdownSecond: null,
