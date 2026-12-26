@@ -13,6 +13,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.HelpOutline
+import androidx.compose.material.icons.automirrored.rounded.Label
 import androidx.compose.material.icons.rounded.ChevronRight
 import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material.icons.rounded.Timer
@@ -40,6 +41,7 @@ import com.sergiovlezh.intervaltimer.ui.theme.IntervalTimerTheme
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun MenuScreen(
+  onTagsClick: () -> Unit = {},
   onSettingsClick: () -> Unit = {},
   onFaqClick: () -> Unit = {},
   onAboutClick: () -> Unit = {},
@@ -112,6 +114,15 @@ fun MenuScreen(
           )
         }
       }
+
+      MenuHubCard(
+        icon = Icons.AutoMirrored.Rounded.Label,
+        iconContainer = MaterialTheme.colorScheme.secondaryContainer,
+        iconTint = MaterialTheme.colorScheme.onSecondaryContainer,
+        title = stringResource(R.string.menu_tags_title),
+        subtitle = stringResource(R.string.menu_tags_subtitle),
+        onClick = onTagsClick,
+      )
 
       MenuHubCard(
         icon = Icons.Rounded.Settings,
