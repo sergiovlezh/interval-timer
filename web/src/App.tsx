@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { MenuGridIcon, RoutinesIcon, TimerIcon } from './components/Icons.tsx';
+import { LibraryIcon, MenuGridIcon, RoutinesIcon, TimerIcon } from './components/Icons.tsx';
 import { AppProvider } from './context/AppContext.tsx';
 import { I18nProvider, useI18n } from './i18n/index.tsx';
 import { AboutScreen } from './screens/AboutScreen.tsx';
@@ -14,26 +14,32 @@ import { TimersScreen } from './screens/TimersScreen.tsx';
 
 export type AppRoute =
   | { name: 'timers' }
+  | { name: 'saved' }
   | { name: 'groups' }
   | { name: 'menu' }
   | { name: 'edit-group'; groupId: string | null }
-  | { name: 'library' }
   | { name: 'settings' }
   | { name: 'faq' }
   | { name: 'about' }
   | { name: 'active' };
 
-type TopLevelTab = 'timers' | 'groups' | 'menu';
+type TopLevelTab = 'timers' | 'saved' | 'groups' | 'menu';
 
 export type BackInterceptor = () => boolean;
 
 function isTopLevel(route: AppRoute): route is { name: TopLevelTab } {
-  return route.name === 'timers' || route.name === 'groups' || route.name === 'menu';
+  return (
+    route.name === 'timers' ||
+    route.name === 'saved' ||
+    route.name === 'groups' ||
+    route.name === 'menu'
+  );
 }
 
 function AppShell() {
   const { t } = useI18n();
   const [stack, setStack] = useState<AppRoute[]>([{ name: 'timers' }]);
+  const [savedSubViewOpen, setSavedSubViewOpen] = useState(false);
   const backInterceptorRef = useRef<BackInterceptor | null>(null);
   const stackRef = useRef(stack);
   stackRef.current = stack;
@@ -53,6 +59,7 @@ function AppShell() {
   }, []);
 
   const switchTab = useCallback((tab: TopLevelTab) => {
+    setSavedSubViewOpen(false);
     setStack((prev) => {
       const top = prev[prev.length - 1];
       if (top.name === tab) return prev;
@@ -83,10 +90,11 @@ function AppShell() {
   }, []);
 
   const current = stack[stack.length - 1];
-  const showBottomBar = isTopLevel(current);
+  const showBottomBar = isTopLevel(current) && !(current.name === 'saved' && savedSubViewOpen);
 
   const tabs: Array<{ name: TopLevelTab; label: string; icon: typeof TimerIcon }> = [
     { name: 'timers', label: t('tab_timers'), icon: TimerIcon },
+    { name: 'saved', label: t('tab_saved'), icon: LibraryIcon },
     { name: 'groups', label: t('tab_groups'), icon: RoutinesIcon },
     { name: 'menu', label: t('tab_menu'), icon: MenuGridIcon },
   ];
@@ -114,18 +122,17 @@ function AppShell() {
       case 'menu':
         return (
           <MenuScreen
-            onLibraryClick={() => pushRoute({ name: 'library' })}
             onSettingsClick={() => pushRoute({ name: 'settings' })}
             onFaqClick={() => pushRoute({ name: 'faq' })}
             onAboutClick={() => pushRoute({ name: 'about' })}
           />
         );
-      case 'library':
+      case 'saved':
         return (
           <LibraryScreen
             registerBackInterceptor={registerBackInterceptor}
-            onBack={popRoute}
             onNavigateToActiveTimer={() => pushRoute({ name: 'active' })}
+            onSubViewActiveChange={setSavedSubViewOpen}
           />
         );
       case 'settings':
@@ -166,10 +173,10 @@ function AppShell() {
                 type="button"
                 aria-current={selected ? 'page' : undefined}
                 onClick={() => switchTab(name)}
-                className="flex flex-1 flex-col items-center justify-center gap-1 py-2.5 text-xs font-medium transition-colors"
+                className="flex flex-1 flex-col items-center justify-center gap-1 py-2.5 text-[11px] font-medium transition-colors"
               >
                 <span
-                  className={`flex h-8 w-16 items-center justify-center rounded-full transition-colors ${
+                  className={`flex h-8 w-14 items-center justify-center rounded-full transition-colors ${
                     selected
                       ? 'bg-primary-container text-on-primary-container'
                       : 'text-on-surface-variant'

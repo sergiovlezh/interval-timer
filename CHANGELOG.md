@@ -18,7 +18,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - Implemented the unified v2.0 domain model, analytical duration math, expander, `SoundCueProfile` audio cues, and atomic `:v1` → `:v2` `localStorage` migration with rollback safety.
 - Added the 3-zone Routine Editor (`Start` / `Main` / `End`), full-width 2-level drill-down `GroupNodeEditor` (supporting nested exercises inside Warm-up and Stretch blocks), and expandable `RoutineQueueDrawer`.
 - Added `skipNestedPrepAndCooldown` setting (defaults to `true`, applies to Level-2 subgroups) and separate **Unpin** vs **Delete** actions in Quick Builder.
-- Added **Menu → Library** with reusable items (Play, Pin/Unpin, Edit, Duplicate, Delete, `+ New` templates) and **Types & Tags** CRUD (custom group types and custom block types with reassignment counts), plus updated bilingual (`en` / `es`) FAQ.
+- Added the **Saved** bottom-navigation tab (`Timer` / `Saved` / `Routines` / `Menu`) with reusable items (Play, Pin/Unpin, Edit, Duplicate, Delete, `+ New` templates) and **Types & Tags** CRUD (custom group types and custom block types with reassignment counts), plus updated bilingual (`en` / `es`) FAQ.
 
 ## [web-v1.0.0] - 2026-12-20
 

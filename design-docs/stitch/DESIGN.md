@@ -252,7 +252,7 @@ typography:
 The mobile layout uses a **4-column fluid grid** with `16px` horizontal page margins and `12px`–`16px` vertical rhythm between cards. All spacing steps follow a strict **4px base unit** (`4px`, `8px`, `12px`, `16px`, `20px`, `24px`, `32px`).
 
 - **Ergonomic Touch Targets:** Every interactive stepper (`-` / `+`), transport control, and icon button maintains a minimum `48px × 48px` hit area, with the central active Play/Pause button scaled to `72px × 72px`.
-- **Docking & Safe Zones:** Bottom Navigation Bar sits at the bottom edge with 3 destinations (`Timers`, `Groups`, `Menu`). When a timer is running, the persistent Mini-Player docks cleanly `8px` above the Navigation Bar with `12px` horizontal margins, and Extended FABs float `16px` above the bottom bar or Mini-Player.
+- **Docking & Safe Zones:** Bottom Navigation Bar sits at the bottom edge with 4 destinations (`Timer`, `Saved`, `Routines`, `Menu`). When a timer is running, the persistent Mini-Player docks cleanly `8px` above the Navigation Bar with `12px` horizontal margins, and Extended FABs float `16px` above the bottom bar or Mini-Player.
 
 ```yaml
 spacing:
@@ -331,11 +331,11 @@ Interface copy is **concise, action-oriented, and scannable** mid-workout:
 - **Tone of voice:** Direct, encouraging, and utility-first—never chatty or cluttered.
 - **Capitalisation:** Sentence case for helper subtitles and settings descriptions; Title Case for screen titles, tab labels, card headers, and button actions (`Edit Group`, `Add Exercise`, `Keep Screen On`). Phase badges use uppercase (`WORK`, `REST`, `PREPARATION`, `COOL DOWN`).
 - **Terminology (`spec v2.0`):** Keep concepts consistent across every screen:
-  - **Timer** (Quick Builder 5-field shortcut in the `Timers` tab for simple single-group intervals)
+  - **Timer** (Quick Builder 5-field shortcut in the `Timer` tab for simple single-group intervals)
   - **Routine** (top-level workout with 3 zones: `Start` once, `Main` repeated × Rounds, `End` once)
   - **Group / WorkoutGroup** (repeatable container of Time Blocks and optional Level-2 subgroups, e.g., Exercise, Warm-up, Stretch, Superset)
   - **Time Block** (atomic single-duration block with a `BlockType` and optional name inside a Group)
-  - **Library** (unified catalog in `Menu → Library` holding reusable Blocks, Groups, Group Types, and Block Types)
+  - **Saved / Library** (unified catalog in the `Saved` bottom tab holding reusable Blocks, Groups, Group Types, and Block Types for both execution and management)
   - **Sets** (repetitions of a Group's internal sequence) and **Rounds** (repetitions of a Routine's `Main` zone)
 - **Numbers & Time:** Always format durations as zero-padded `MM:SS` (`01:00`, `00:42`, `28:15`).
 

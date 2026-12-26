@@ -4,7 +4,8 @@ export const en = {
   app_name: 'Interval Timer',
 
   // Bottom Navigation
-  tab_timers: 'Timers',
+  tab_timers: 'Timer',
+  tab_saved: 'Saved',
   tab_groups: 'Routines',
   tab_menu: 'Menu',
 
@@ -58,9 +59,9 @@ export const en = {
   save_timer_cd: 'Save timer',
   delete_timer_cd: 'Delete selected timer',
   unpin_timer_cd: 'Unpin from quick access',
-  timer_unpinned_snackbar: 'Removed "{0}" from Quick Access (still in Library)',
-  delete_timer_title: 'Delete from Library?',
-  delete_timer_message: 'Permanently remove "{0}" from your Library?',
+  timer_unpinned_snackbar: 'Removed "{0}" from Quick Access (still in Saved)',
+  delete_timer_title: 'Delete saved timer?',
+  delete_timer_message: 'Permanently remove "{0}" from Saved?',
   timer_updated_snackbar: 'Updated "{0}"',
   deselect_item_cd: 'Deselect {0}',
   expand_saved_timers_cd: 'Expand saved timers',
@@ -174,7 +175,7 @@ export const en = {
   rounds_disabled_hint: 'Applies to Main sequence (locked at 1 while Main is empty)',
   add_item_cta: 'Add',
   quick_add_title: 'Add to Routine',
-  quick_add_library_section: 'From your Library (adds a copy)',
+  quick_add_library_section: 'From Saved (adds a copy)',
   quick_add_templates_section: 'Templates',
   template_exercise_title: 'Standard Exercise',
   template_exercise_desc: '3 sets • 01:00 work / 01:00 rest',
@@ -182,8 +183,8 @@ export const en = {
   template_compound_desc: '1 set • ideal for warm-up, stretch, or superset',
   template_block_title: 'Simple Time Block',
   template_block_desc: 'Single duration (e.g. hydration, transition)',
-  save_to_library_cta: 'Save to Library',
-  saved_to_library_snackbar: 'Saved "{0}" to Library',
+  save_to_library_cta: 'Save for reuse',
+  saved_to_library_snackbar: 'Saved "{0}" to Saved',
   add_block_cta: 'Add Block / Step',
   add_subgroup_cta: 'Add Subgroup',
   group_type_label: 'Group Type',
@@ -212,7 +213,7 @@ export const en = {
   menu_library_subtitle: 'Reusable blocks, exercises, groups, and custom types',
   library_tab_items: 'Items',
   library_tab_types: 'Types & Tags',
-  library_search_placeholder: 'Search library items…',
+  library_search_placeholder: 'Search saved items…',
   library_filter_all: 'All',
   library_filter_quick: 'Quick Access',
   library_filter_blocks: 'Blocks',
@@ -223,8 +224,8 @@ export const en = {
   library_pin_disabled_hint: 'Only simple 5-part exercises can be pinned to Quick Access',
   library_unpinned_compat_snackbar: 'Saved. "{0}" was unpinned from Quick Access because it is now compound.',
   library_new_cta: 'New',
-  library_delete_title: 'Delete from Library?',
-  library_delete_message: '"{0}" will be permanently removed from your Library.',
+  library_delete_title: 'Delete saved item?',
+  library_delete_message: '"{0}" will be permanently removed from Saved.',
   group_types_section: 'Group Types',
   block_types_section: 'Block Types',
   block_types_builtin_hint: 'Built-in types cannot be edited or deleted.',
@@ -344,7 +345,7 @@ export const en = {
 
   faq_q1: 'What is the difference between a Timer and a Routine?',
   faq_a1:
-    'The Timers tab is a fast 5-field shortcut for simple single exercises pinned to Quick Access. A Routine structures your full workout into 3 zones: Start (once, e.g. warm-up), Main sequence (repeated × Rounds), and End (once, e.g. stretch).',
+    'The Timer tab is a fast 5-field shortcut for simple single exercises pinned to Quick Access. A Routine structures your full workout into 3 zones: Start (once, e.g. warm-up), Main sequence (repeated × Rounds), and End (once, e.g. stretch).',
   faq_q2: 'What are Time Blocks and Groups?',
   faq_a2:
     'A Time Block is a single duration with a semantic type (Work, Rest, Preparation, Cool Down, Transition, or a custom type) and an optional name. A Group repeats blocks or Level-2 subgroups across sets—letting you build classic exercises, guided warm-ups, bilateral stretches, supersets, or Pomodoro flows.',
@@ -357,9 +358,9 @@ export const en = {
   faq_q5: 'Where is my data stored and does it work offline?',
   faq_a5:
     'Everything is stored locally in your browser (localStorage) — zero accounts, zero tracking, and no backend server. After your first visit, a Service Worker caches the app on your device so it launches and runs offline. You can clear all data anytime from your browser site settings.',
-  faq_q6: 'How does the Library work with Routines and Quick Access?',
+  faq_q6: 'How does Saved work with Routines and Quick Access?',
   faq_a6:
-    'Menu → Library holds all reusable blocks, exercises, compound groups, and custom types. Inserting an item into a Routine creates an independent copy so editing one workout never breaks another. Simple 5-part exercises can be pinned to appear in the Timers Quick Access bar.',
+    'The Saved tab holds all reusable blocks, exercises, compound groups, and custom types so you can launch or manage them in one place. Inserting an item into a Routine creates an independent copy so editing one workout never breaks another. Simple 5-part exercises can be pinned to appear in the Timer Quick Access bar.',
 
   about_tagline: 'Minimalist, zero-backend interval timer and workout routine builder.',
   about_privacy_title: 'Local-First & Offline',
@@ -384,7 +385,8 @@ export const es: Record<StringKey, string> = {
   app_name: 'Interval Timer',
 
   // Barra de navegación inferior
-  tab_timers: 'Temporizadores',
+  tab_timers: 'Temporizador',
+  tab_saved: 'Guardados',
   tab_groups: 'Rutinas',
   tab_menu: 'Menú',
 
@@ -438,9 +440,9 @@ export const es: Record<StringKey, string> = {
   save_timer_cd: 'Guardar temporizador',
   delete_timer_cd: 'Eliminar de la biblioteca',
   unpin_timer_cd: 'Quitar de acceso rápido',
-  timer_unpinned_snackbar: '«{0}» quitado de Acceso rápido (sigue en Biblioteca)',
-  delete_timer_title: '¿Eliminar de la Biblioteca?',
-  delete_timer_message: '¿Eliminar «{0}» permanentemente de tu Biblioteca?',
+  timer_unpinned_snackbar: '«{0}» quitado de Acceso rápido (sigue en Guardados)',
+  delete_timer_title: '¿Eliminar de Guardados?',
+  delete_timer_message: '¿Eliminar «{0}» permanentemente de Guardados?',
   timer_updated_snackbar: '"{0}" actualizado',
   deselect_item_cd: 'Deseleccionar {0}',
   expand_saved_timers_cd: 'Expandir temporizadores guardados',
@@ -555,7 +557,7 @@ export const es: Record<StringKey, string> = {
   rounds_disabled_hint: 'Aplica a la secuencia principal (fijo en 1 mientras esté vacía)',
   add_item_cta: 'Añadir',
   quick_add_title: 'Añadir a la rutina',
-  quick_add_library_section: 'De tu Biblioteca (añade una copia)',
+  quick_add_library_section: 'De Guardados (añade una copia)',
   quick_add_templates_section: 'Plantillas',
   template_exercise_title: 'Ejercicio estándar',
   template_exercise_desc: '3 series • 01:00 trabajo / 01:00 descanso',
@@ -563,8 +565,8 @@ export const es: Record<StringKey, string> = {
   template_compound_desc: '1 serie • ideal para calentamiento, estiramiento o superserie',
   template_block_title: 'Bloque de tiempo simple',
   template_block_desc: 'Duración única (ej. hidratación, transición)',
-  save_to_library_cta: 'Guardar en Biblioteca',
-  saved_to_library_snackbar: '«{0}» guardado en Biblioteca',
+  save_to_library_cta: 'Guardar para reutilizar',
+  saved_to_library_snackbar: '«{0}» guardado en Guardados',
   add_block_cta: 'Añadir bloque / paso',
   add_subgroup_cta: 'Añadir subgrupo',
   group_type_label: 'Tipo de grupo',
@@ -593,7 +595,7 @@ export const es: Record<StringKey, string> = {
   menu_library_subtitle: 'Bloques, ejercicios, grupos reutilizables y tipos personalizados',
   library_tab_items: 'Elementos',
   library_tab_types: 'Tipos y etiquetas',
-  library_search_placeholder: 'Buscar en la biblioteca…',
+  library_search_placeholder: 'Buscar en guardados…',
   library_filter_all: 'Todos',
   library_filter_quick: 'Acceso rápido',
   library_filter_blocks: 'Bloques',
@@ -604,8 +606,8 @@ export const es: Record<StringKey, string> = {
   library_pin_disabled_hint: 'Solo ejercicios simples de 5 campos pueden fijarse en Acceso rápido',
   library_unpinned_compat_snackbar: 'Guardado. «{0}» se quitó de Acceso rápido por ser compuesto.',
   library_new_cta: 'Nuevo',
-  library_delete_title: '¿Eliminar de la Biblioteca?',
-  library_delete_message: '«{0}» se eliminará permanentemente de tu Biblioteca.',
+  library_delete_title: '¿Eliminar de Guardados?',
+  library_delete_message: '«{0}» se eliminará permanentemente de Guardados.',
   group_types_section: 'Tipos de grupo',
   block_types_section: 'Tipos de bloque',
   block_types_builtin_hint: 'Los tipos fijos no pueden editarse ni eliminarse.',
@@ -725,7 +727,7 @@ export const es: Record<StringKey, string> = {
 
   faq_q1: '¿Qué diferencia hay entre un Temporizador y una Rutina?',
   faq_a1:
-    'La pestaña Temporizadores es un acceso rápido de 5 campos para ejercicios simples fijados. Una Rutina organiza tu sesión en 3 zonas: Al inicio (1 vez, ej. calentamiento), Secuencia principal (× Rondas) y Al final (1 vez, ej. estiramiento).',
+    'La pestaña Temporizador es un acceso rápido de 5 campos para ejercicios simples fijados. Una Rutina organiza tu sesión en 3 zonas: Al inicio (1 vez, ej. calentamiento), Secuencia principal (× Rondas) y Al final (1 vez, ej. estiramiento).',
   faq_q2: '¿Qué son los Bloques de tiempo y los Grupos?',
   faq_a2:
     'Un Bloque es una duración única con tipo semántico (Trabajo, Descanso, Preparación, Enfriamiento, Transición o personalizado) y nombre opcional. Un Grupo repite bloques o subgrupos de Nivel 2 por series, permitiendo ejercicios clásicos, calentamientos guiados, estiramientos bilaterales, superseries o Pomodoros.',
@@ -738,9 +740,9 @@ export const es: Record<StringKey, string> = {
   faq_q5: '¿Dónde se guardan mis datos y funciona sin conexión?',
   faq_a5:
     'Todo se guarda localmente en tu navegador (localStorage): sin cuentas, sin rastreo y sin servidor. Tras tu primera visita, un Service Worker guarda la app en tu dispositivo para que abra y funcione sin internet. Puedes borrar los datos desde los ajustes de tu navegador.',
-  faq_q6: '¿Cómo funciona la Biblioteca con las Rutinas y Acceso rápido?',
+  faq_q6: '¿Cómo funciona Guardados con las Rutinas y Acceso rápido?',
   faq_a6:
-    'Menú → Biblioteca guarda todos tus bloques, ejercicios, grupos compuestos y tipos personalizados. Al añadir un elemento a una Rutina se crea una copia independiente para no alterar otras rutinas. Los ejercicios simples de 5 campos pueden fijarse en Acceso rápido de Temporizadores.',
+    'La pestaña Guardados reúne todos tus bloques, ejercicios, grupos compuestos y tipos personalizados para ejecutarlos o gestionarlos en un solo lugar. Al añadir un elemento a una Rutina se crea una copia independiente para no alterar otras rutinas. Los ejercicios simples de 5 campos pueden fijarse en Acceso rápido de Temporizador.',
 
   about_tagline: 'Temporizador de intervalos minimalista y constructor de rutinas sin servidor.',
   about_privacy_title: 'Local-First y sin conexión',

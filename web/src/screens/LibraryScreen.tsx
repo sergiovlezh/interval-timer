@@ -8,7 +8,6 @@ import {
 } from '../components/GroupNodeEditor.tsx';
 import {
   AddIcon,
-  ArrowBackIcon,
   CloseIcon,
   CopyIcon,
   DeleteIcon,
@@ -52,8 +51,8 @@ import { generateId } from '../services/storage.ts';
 
 interface LibraryScreenProps {
   registerBackInterceptor: (handler: BackInterceptor | null) => void;
-  onBack: () => void;
   onNavigateToActiveTimer: () => void;
+  onSubViewActiveChange?: (active: boolean) => void;
 }
 
 type LibraryTab = 'items' | 'types';
@@ -102,8 +101,8 @@ function itemMatchesQuery(
 
 export function LibraryScreen({
   registerBackInterceptor,
-  onBack,
   onNavigateToActiveTimer,
+  onSubViewActiveChange,
 }: LibraryScreenProps) {
   const { t } = useI18n();
   const {
@@ -199,6 +198,17 @@ export function LibraryScreen({
   const [btName, setBtName] = useState('');
   const [btRole, setBtRole] = useState<BlockRole>('WORK');
   const [btColor, setBtColor] = useState<SemanticColorKey>('MINT_TEAL');
+
+  // Notify parent shell when a full-screen drill-down editor is open so it hides the bottom bar
+  useEffect(() => {
+    onSubViewActiveChange?.(editingGroup !== null);
+  }, [editingGroup, onSubViewActiveChange]);
+
+  useEffect(() => {
+    return () => {
+      onSubViewActiveChange?.(false);
+    };
+  }, [onSubViewActiveChange]);
 
   // Intercept browser Back while editing a group drill-down
   useEffect(() => {
@@ -477,7 +487,7 @@ export function LibraryScreen({
             depth={2}
             breadcrumbs={[
               {
-                label: t('menu_library_title'),
+                label: t('tab_saved'),
                 onClick: () => {
                   setDrillSubGroupId(null);
                   setEditingGroup(null);
@@ -545,7 +555,7 @@ export function LibraryScreen({
           depth={1}
           breadcrumbs={[
             {
-              label: t('menu_library_title'),
+              label: t('tab_saved'),
               onClick: () => setEditingGroup(null),
             },
             {
@@ -641,16 +651,8 @@ export function LibraryScreen({
 
   return (
     <div className="flex flex-1 flex-col">
-      <header className="pt-safe sticky top-0 z-10 flex min-h-16 items-center gap-1 bg-background px-2">
-        <button
-          type="button"
-          aria-label={t('action_back')}
-          onClick={onBack}
-          className="flex h-12 w-12 items-center justify-center rounded-full text-on-surface hover:bg-surface-container"
-        >
-          <ArrowBackIcon className="h-6 w-6" />
-        </button>
-        <h1 className="text-2xl font-normal text-on-surface">{t('menu_library_title')}</h1>
+      <header className="pt-safe sticky top-0 z-10 flex min-h-16 items-center bg-background px-4">
+        <h1 className="text-2xl font-normal text-on-surface">{t('tab_saved')}</h1>
       </header>
 
       {storageWarning ? (
@@ -665,7 +667,7 @@ export function LibraryScreen({
       {/* Accessible 2-Tab Bar */}
       <div
         role="tablist"
-        aria-label={t('menu_library_title')}
+        aria-label={t('tab_saved')}
         className="mx-4 mb-3 flex rounded-full bg-surface-container p-1"
       >
         <button
@@ -697,7 +699,7 @@ export function LibraryScreen({
       </div>
 
       {tab === 'items' ? (
-        <div className="flex flex-1 flex-col gap-3 px-4 pb-24">
+        <div className="flex flex-1 flex-col gap-3 px-4 pb-36">
           {/* Search Input */}
           <div className="relative flex items-center">
             <SearchIcon className="pointer-events-none absolute left-3.5 h-5 w-5 text-on-surface-variant" />
@@ -1005,7 +1007,7 @@ export function LibraryScreen({
           )}
 
           {/* Floating + New CTA */}
-          <div className="pointer-events-none fixed inset-x-0 bottom-[calc(1.25rem+env(safe-area-inset-bottom,0px))] z-20 mx-auto flex max-w-[520px] justify-end px-4">
+          <div className="pointer-events-none fixed inset-x-0 bottom-[calc(5.25rem+env(safe-area-inset-bottom,0px))] z-20 mx-auto flex max-w-[520px] justify-end px-4">
             <button
               type="button"
               onClick={() => setShowNewPicker(true)}
@@ -1017,7 +1019,7 @@ export function LibraryScreen({
           </div>
         </div>
       ) : (
-        <div className="pb-safe flex flex-1 flex-col gap-6 px-4 pb-10">
+        <div className="pb-safe flex flex-1 flex-col gap-6 px-4 pb-24">
           {/* Group Types Section */}
           <section className="flex flex-col gap-3">
             <div className="flex items-center justify-between gap-2">
@@ -1499,7 +1501,7 @@ export function LibraryScreen({
         <div
           role="status"
           aria-live="polite"
-          className="fixed inset-x-4 bottom-20 z-50 mx-auto max-w-[480px] rounded-2xl bg-surface-container-highest px-4 py-3 text-sm font-medium text-on-surface shadow-lg"
+          className="fixed inset-x-4 bottom-[calc(5.5rem+env(safe-area-inset-bottom,0px))] z-50 mx-auto max-w-[480px] rounded-2xl bg-surface-container-highest px-4 py-3 text-sm font-medium text-on-surface shadow-lg"
         >
           {snackbar}
         </div>
