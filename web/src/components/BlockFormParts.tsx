@@ -2,7 +2,7 @@ import { useId, useState } from 'react';
 import { formatDurationSeconds } from '../domain/formatters.ts';
 import { MAX_TARGET_REPS, VALID_BLOCK_ICONS, type TimeBlockIconKey } from '../domain/models.ts';
 import { useI18n } from '../i18n/index.tsx';
-import { AddIcon, RemoveIcon, TimeBlockIcon } from './Icons.tsx';
+import { AddIcon, ExpandLessIcon, ExpandMoreIcon, RemoveIcon, TimeBlockIcon } from './Icons.tsx';
 
 const EMOJIS = [
   '⏱️', '💧', '🧘', '🏋️', '⚡', '⏸️', '🏃', '🔥', '💪', '🤸', '🚴', '🥊',
@@ -179,6 +179,10 @@ export function RepsConfigSection({
   const { t } = useI18n();
   const checkId = useId();
   const repsId = useId();
+  const [expanded, setExpanded] = useState<boolean>(
+    () => Boolean(manualAdvance || (targetReps && targetReps >= 1)),
+  );
+  const isOpen = expanded || (manualAdvance && !targetReps);
 
   const handleInput = (raw: string) => {
     const digits = raw.replace(/\D/g, '');
@@ -192,74 +196,103 @@ export function RepsConfigSection({
 
   return (
     <div
-      className={`flex flex-col gap-2.5 ${
-        compact ? 'pt-1' : 'rounded-3xl bg-surface-container p-4'
+      className={`flex flex-col ${
+        compact ? 'pt-0.5' : 'rounded-3xl bg-surface-container px-4 py-2'
       }`}
     >
-      <label
-        htmlFor={checkId}
-        className="flex cursor-pointer items-start gap-2.5 text-left"
+      <button
+        type="button"
+        aria-expanded={isOpen}
+        onClick={() => setExpanded((prev) => !prev)}
+        className="flex min-h-10 w-full items-center justify-between gap-2 text-left"
       >
-        <input
-          id={checkId}
-          type="checkbox"
-          checked={manualAdvance}
-          onChange={(e) => onChangeManual(e.target.checked)}
-          className="mt-0.5 h-4 w-4 shrink-0 accent-primary"
-        />
-        <div className="min-w-0 flex-1">
-          <p className={`${compact ? 'text-xs' : 'text-sm'} font-semibold text-on-surface`}>
-            {t('reps_manual_toggle')}
-          </p>
-          <p className="text-[11px] leading-snug text-on-surface-variant">
-            {t('reps_manual_desc')}
-          </p>
-        </div>
-      </label>
-
-      <div className="flex items-center justify-between gap-2">
-        <label htmlFor={repsId} className="min-w-0 text-xs font-medium text-on-surface-variant">
-          <span>{t('reps_label')}</span>{' '}
-          <span className={manualAdvance && !targetReps ? 'text-error' : 'opacity-75'}>
-            ({manualAdvance ? t('reps_required_hint') : t('reps_optional_hint')})
+        <div className="flex min-w-0 items-center gap-2">
+          <span
+            className={`${compact ? 'text-xs' : 'text-sm'} truncate font-semibold text-on-surface-variant`}
+          >
+            {t('reps_options_title')}
           </span>
-        </label>
-        <div className="flex shrink-0 items-center gap-1.5">
-          <button
-            type="button"
-            aria-label={t('decrease_cd', t('reps_label'))}
-            disabled={!targetReps || targetReps <= 1}
-            onClick={() =>
-              onChangeReps(targetReps && targetReps > 1 ? targetReps - 1 : undefined)
-            }
-            className="flex h-9 w-9 items-center justify-center rounded-full bg-surface-container-high text-on-surface disabled:opacity-35"
-          >
-            <RemoveIcon className="h-4 w-4" />
-          </button>
-          <input
-            id={repsId}
-            type="text"
-            inputMode="numeric"
-            value={targetReps ?? ''}
-            onChange={(e) => handleInput(e.target.value)}
-            placeholder={t('reps_placeholder')}
-            className={`font-mono-tnum min-h-9 w-16 rounded-full border bg-surface-container-high px-2 text-center text-sm font-bold text-on-surface placeholder:text-xs placeholder:font-normal placeholder:text-on-surface-variant/60 focus:border-primary focus:outline-none ${
-              manualAdvance && !targetReps ? 'border-error' : 'border-transparent'
-            }`}
-          />
-          <button
-            type="button"
-            aria-label={t('increase_cd', t('reps_label'))}
-            disabled={(targetReps ?? 0) >= MAX_TARGET_REPS}
-            onClick={() =>
-              onChangeReps(Math.min(MAX_TARGET_REPS, (targetReps ?? 0) + 1))
-            }
-            className="flex h-9 w-9 items-center justify-center rounded-full bg-surface-container-high text-on-surface disabled:opacity-35"
-          >
-            <AddIcon className="h-4 w-4" />
-          </button>
+          {!isOpen && targetReps && targetReps >= 1 ? (
+            <span className="shrink-0 rounded-full bg-surface-container-high px-2 py-0.5 text-[10px] font-semibold text-primary">
+              {t('reps_badge', targetReps)}
+            </span>
+          ) : null}
         </div>
-      </div>
+        {isOpen ? (
+          <ExpandLessIcon className="h-5 w-5 shrink-0 text-on-surface-variant" />
+        ) : (
+          <ExpandMoreIcon className="h-5 w-5 shrink-0 text-on-surface-variant" />
+        )}
+      </button>
+
+      {isOpen ? (
+        <div className="flex flex-col gap-2.5 pb-2 pt-1.5">
+          <label
+            htmlFor={checkId}
+            className="flex cursor-pointer items-start gap-2.5 text-left"
+          >
+            <input
+              id={checkId}
+              type="checkbox"
+              checked={manualAdvance}
+              onChange={(e) => onChangeManual(e.target.checked)}
+              className="mt-0.5 h-4 w-4 shrink-0 accent-primary"
+            />
+            <div className="min-w-0 flex-1">
+              <p className={`${compact ? 'text-xs' : 'text-sm'} font-semibold text-on-surface`}>
+                {t('reps_manual_toggle')}
+              </p>
+              <p className="text-[11px] leading-snug text-on-surface-variant">
+                {t('reps_manual_desc')}
+              </p>
+            </div>
+          </label>
+
+          <div className="flex items-center justify-between gap-2">
+            <label htmlFor={repsId} className="min-w-0 text-xs font-medium text-on-surface-variant">
+              <span>{t('reps_label')}</span>{' '}
+              <span className={manualAdvance && !targetReps ? 'text-error' : 'opacity-75'}>
+                ({manualAdvance ? t('reps_required_hint') : t('reps_optional_hint')})
+              </span>
+            </label>
+            <div className="flex shrink-0 items-center gap-1.5">
+              <button
+                type="button"
+                aria-label={t('decrease_cd', t('reps_label'))}
+                disabled={!targetReps || targetReps <= 1}
+                onClick={() =>
+                  onChangeReps(targetReps && targetReps > 1 ? targetReps - 1 : undefined)
+                }
+                className="flex h-9 w-9 items-center justify-center rounded-full bg-surface-container-high text-on-surface disabled:opacity-35"
+              >
+                <RemoveIcon className="h-4 w-4" />
+              </button>
+              <input
+                id={repsId}
+                type="text"
+                inputMode="numeric"
+                value={targetReps ?? ''}
+                onChange={(e) => handleInput(e.target.value)}
+                placeholder={t('reps_placeholder')}
+                className={`font-mono-tnum min-h-9 w-16 rounded-full border bg-surface-container-high px-2 text-center text-sm font-bold text-on-surface placeholder:text-xs placeholder:font-normal placeholder:text-on-surface-variant/60 focus:border-primary focus:outline-none ${
+                  manualAdvance && !targetReps ? 'border-error' : 'border-transparent'
+                }`}
+              />
+              <button
+                type="button"
+                aria-label={t('increase_cd', t('reps_label'))}
+                disabled={(targetReps ?? 0) >= MAX_TARGET_REPS}
+                onClick={() =>
+                  onChangeReps(Math.min(MAX_TARGET_REPS, (targetReps ?? 0) + 1))
+                }
+                className="flex h-9 w-9 items-center justify-center rounded-full bg-surface-container-high text-on-surface disabled:opacity-35"
+              >
+                <AddIcon className="h-4 w-4" />
+              </button>
+            </div>
+          </div>
+        </div>
+      ) : null}
     </div>
   );
 }
