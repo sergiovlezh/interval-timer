@@ -166,6 +166,9 @@ fun SettingsScreen(
     onSkipFinalRestChange = { enabled ->
       scope.launch { settingsDataStore.setSkipFinalRestOnLastSet(enabled) }
     },
+    onSkipNestedPrepCooldownChange = { enabled ->
+      scope.launch { settingsDataStore.setSkipNestedPrepAndCooldown(enabled) }
+    },
     onLanguageTagChange = { tag ->
       AppLanguageManager.setLanguageTag(context, tag)
     },
@@ -193,6 +196,7 @@ internal fun SettingsContent(
   onAlertSoundStyleChange: (AlertSoundStyle) -> Unit,
   onKeepScreenOnChange: (Boolean) -> Unit,
   onSkipFinalRestChange: (Boolean) -> Unit,
+  onSkipNestedPrepCooldownChange: (Boolean) -> Unit,
   onLanguageTagChange: (String?) -> Unit,
   modifier: Modifier = Modifier,
 ) {
@@ -484,6 +488,16 @@ internal fun SettingsContent(
           checked = settings.skipFinalRestOnLastSet,
           onCheckedChange = onSkipFinalRestChange,
         )
+        SettingsSwitchRow(
+          label = stringResource(R.string.settings_skip_nested_prep_cooldown),
+          checked = settings.skipNestedPrepAndCooldown,
+          onCheckedChange = onSkipNestedPrepCooldownChange,
+        )
+        Text(
+          text = stringResource(R.string.settings_skip_nested_prep_cooldown_desc),
+          style = MaterialTheme.typography.bodySmall,
+          color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
       }
 
       // Section 5: General
@@ -675,6 +689,7 @@ private fun SettingsContentPreview() {
       onAlertSoundStyleChange = {},
       onKeepScreenOnChange = {},
       onSkipFinalRestChange = {},
+      onSkipNestedPrepCooldownChange = {},
       onLanguageTagChange = {},
     )
   }

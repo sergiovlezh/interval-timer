@@ -112,7 +112,35 @@ fun TimersScreen(
   }
 
   fun launchWorkout(workout: ExpandedWorkout) {
-    if (sessionController.startWorkout(workout, forceReplace = true) is StartResult.Started) {
+    val v2Workout = com.sergiovlezh.intervaltimer.domain.engine.expandRoutine(
+      com.sergiovlezh.intervaltimer.domain.model.Routine(
+        id = workout.id,
+        name = workout.title,
+        rounds = 1,
+        mainItems = workout.steps.mapIndexed { idx, s ->
+          com.sergiovlezh.intervaltimer.domain.model.TimeBlockV2(
+            id = "${workout.id}_$idx",
+            name = s.label,
+            typeId = when (s.phase) {
+              com.sergiovlezh.intervaltimer.domain.model.IntervalPhase.WORK ->
+                com.sergiovlezh.intervaltimer.domain.model.BUILTIN_BLOCK_TYPE_WORK
+              com.sergiovlezh.intervaltimer.domain.model.IntervalPhase.REST ->
+                com.sergiovlezh.intervaltimer.domain.model.BUILTIN_BLOCK_TYPE_REST
+              com.sergiovlezh.intervaltimer.domain.model.IntervalPhase.PREP ->
+                com.sergiovlezh.intervaltimer.domain.model.BUILTIN_BLOCK_TYPE_PREP
+              com.sergiovlezh.intervaltimer.domain.model.IntervalPhase.COOL_DOWN ->
+                com.sergiovlezh.intervaltimer.domain.model.BUILTIN_BLOCK_TYPE_COOLDOWN
+              com.sergiovlezh.intervaltimer.domain.model.IntervalPhase.BLOCK ->
+                com.sergiovlezh.intervaltimer.domain.model.BUILTIN_BLOCK_TYPE_TRANSITION
+            },
+            durationSeconds = s.durationSeconds.coerceAtLeast(1),
+          )
+        },
+      ),
+    )
+    if (sessionController.startWorkout(v2Workout, forceReplace = true) is
+      com.sergiovlezh.intervaltimer.domain.engine.StartResultV2.Started
+    ) {
       onNavigateToActiveTimer()
     }
   }

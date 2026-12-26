@@ -15,6 +15,7 @@ import android.os.VibratorManager
 import com.sergiovlezh.intervaltimer.domain.model.AlertSoundStyle
 import com.sergiovlezh.intervaltimer.domain.model.AlertVolume
 import com.sergiovlezh.intervaltimer.domain.model.IntervalPhase
+import com.sergiovlezh.intervaltimer.domain.model.SoundCueProfile
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -69,8 +70,22 @@ class TimerFeedbackManager(context: Context) {
     volume: AlertVolume,
     duckAudio: Boolean,
   ) {
+    val profile = when (phase) {
+      IntervalPhase.WORK -> SoundCueProfile.WORK
+      IntervalPhase.REST, IntervalPhase.COOL_DOWN -> SoundCueProfile.REST
+      IntervalPhase.PREP, IntervalPhase.BLOCK -> SoundCueProfile.NEUTRAL
+    }
+    playPhaseChanged(style = style, soundProfile = profile, volume = volume, duckAudio = duckAudio)
+  }
+
+  fun playPhaseChanged(
+    style: AlertSoundStyle,
+    soundProfile: SoundCueProfile,
+    volume: AlertVolume,
+    duckAudio: Boolean,
+  ) {
     if (volume == AlertVolume.MUTE) return
-    val pcm = TimerToneSynthesizer.synthesizePhaseChanged(style, phase, volume)
+    val pcm = TimerToneSynthesizer.synthesizePhaseChanged(style, soundProfile, volume)
     val durationMs = TimerToneSynthesizer.durationMs(pcm)
     playPcmAsync(
       pcm = pcm,

@@ -2,14 +2,14 @@ package com.sergiovlezh.intervaltimer.service
 
 import android.content.Context
 import com.sergiovlezh.intervaltimer.data.local.prefs.SettingsDataStore
-import com.sergiovlezh.intervaltimer.domain.engine.ActiveTimerEngine
-import com.sergiovlezh.intervaltimer.domain.engine.ActiveTimerState
-import com.sergiovlezh.intervaltimer.domain.engine.StartResult
-import com.sergiovlezh.intervaltimer.domain.engine.TimerCueEvent
+import com.sergiovlezh.intervaltimer.domain.engine.ActiveTimerEngineV2
+import com.sergiovlezh.intervaltimer.domain.engine.ActiveTimerStateV2
+import com.sergiovlezh.intervaltimer.domain.engine.StartResultV2
+import com.sergiovlezh.intervaltimer.domain.engine.TimerCueEventV2
 import com.sergiovlezh.intervaltimer.domain.engine.TimerStatus
 import com.sergiovlezh.intervaltimer.domain.model.AlertVolume
 import com.sergiovlezh.intervaltimer.domain.model.CenterTapAction
-import com.sergiovlezh.intervaltimer.domain.model.ExpandedWorkout
+import com.sergiovlezh.intervaltimer.domain.model.ExpandedWorkoutV2
 import com.sergiovlezh.intervaltimer.domain.model.TimerSettings
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -20,11 +20,11 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
 
 /**
- * Coordinates [ActiveTimerEngine] ticks, [TimerForegroundService] lifecycle, and [TimerFeedbackManager] cues.
+ * Coordinates [ActiveTimerEngineV2] ticks, [TimerForegroundService] lifecycle, and [TimerFeedbackManager] cues.
  */
 class TimerSessionController(
   context: Context,
-  private val engine: ActiveTimerEngine,
+  private val engine: ActiveTimerEngineV2,
   private val settingsDataStore: SettingsDataStore,
   private val feedbackManager: TimerFeedbackManager,
 ) {
@@ -35,11 +35,11 @@ class TimerSessionController(
   private var latestSettings: TimerSettings = TimerSettings()
 
   @Volatile
-  private var lastStartedWorkout: ExpandedWorkout? = null
+  private var lastStartedWorkout: ExpandedWorkoutV2? = null
 
   private var tickJob: Job? = null
 
-  val state: StateFlow<ActiveTimerState> = engine.state
+  val state: StateFlow<ActiveTimerStateV2> = engine.state
 
   init {
     scope.launch {
@@ -53,11 +53,11 @@ class TimerSessionController(
   }
 
   fun startWorkout(
-    workout: ExpandedWorkout,
+    workout: ExpandedWorkoutV2,
     forceReplace: Boolean = false,
-  ): StartResult {
+  ): StartResultV2 {
     val result = engine.start(workout = workout, forceReplace = forceReplace)
-    if (result is StartResult.Started) {
+    if (result is StartResultV2.Started) {
       lastStartedWorkout = workout
       ensureTicking()
       TimerForegroundService.start(appContext)
@@ -65,14 +65,15 @@ class TimerSessionController(
     return result
   }
 
-  fun repeatLastWorkout(): StartResult? {
+  fun repeatLastWorkout(): StartResultV2? {
     val workout = lastStartedWorkout ?: engine.state.value.workout ?: return null
     return startWorkout(workout = workout, forceReplace = true)
   }
 
   fun pause() {
-    engine.pause()
+    val events = engine.pause()
     feedbackManager.releaseAudioFocus()
+    dispatchCueEvents(events)
     syncTickLoopToState()
   }
 
@@ -82,10 +83,11 @@ class TimerSessionController(
   }
 
   fun togglePauseResume() {
-    engine.togglePauseResume()
+    val events = engine.togglePauseResume()
     if (engine.state.value.status != TimerStatus.RUNNING) {
       feedbackManager.releaseAudioFocus()
     }
+    dispatchCueEvents(events)
     syncTickLoopToState()
   }
 
@@ -164,12 +166,12 @@ class TimerSessionController(
     }
   }
 
-  private fun dispatchCueEvents(events: List<TimerCueEvent>) {
+  private fun dispatchCueEvents(events: List<TimerCueEventV2>) {
     if (events.isEmpty()) return
     val settings = latestSettings
     for (event in events) {
       when (event) {
-        is TimerCueEvent.CountdownBeep -> {
+        is TimerCueEventV2.CountdownBeep -> {
           if (settings.countdownBeepsEnabled) {
             feedbackManager.playCountdownBeep(
               style = settings.alertSoundStyle,
@@ -181,10 +183,10 @@ class TimerSessionController(
             }
           }
         }
-        is TimerCueEvent.PhaseChanged -> {
+        is TimerCueEventV2.PhaseChanged -> {
           feedbackManager.playPhaseChanged(
             style = settings.alertSoundStyle,
-            phase = event.step.phase,
+            soundProfile = event.step.soundProfile,
             volume = settings.alertVolume,
             duckAudio = settings.audioDuckingEnabled,
           )
@@ -192,7 +194,7 @@ class TimerSessionController(
             feedbackManager.vibratePhaseChange()
           }
         }
-        is TimerCueEvent.WorkoutCompleted -> {
+        is TimerCueEventV2.WorkoutCompleted -> {
           feedbackManager.playWorkoutCompleted(
             style = settings.alertSoundStyle,
             volume = settings.alertVolume,
