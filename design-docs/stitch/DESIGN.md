@@ -15,12 +15,15 @@ The color system defaults to a **True OLED Dark** theme on pure black (`#000000`
 
 - **Primary (`#46EFD4` dark / `#006B5D` light) & Mint Teal (`#00D2B8`):** Drives primary actions, Extended FABs, active navigation indicators, and active timer progress rings.
 - **Secondary (`#4FD8EB` dark / `#006874` light):** Supports secondary tonal actions and complementary highlights.
-- **Semantic Interval Phase Accents (OLED-harmonized):**
+- **Semantic Interval Phase Accents (OLED-harmonized, plus `v2.0` extended type swatches):**
   - **Preparation (`#FFB951`):** Warm amber for pre-workout countdowns and optional warm-up indicators.
   - **Work (`#00E5C3`):** Energetic mint teal for active work intervals and set timers.
   - **Rest (`#7CC8FF`):** Calm sky blue for recovery intervals between sets.
   - **Cool Down (`#D0BCFF`):** Soft lavender for post-workout cool-down phases.
-  - **Time Block (`#B8C8D0`):** Neutral tonal slate for standalone, non-set transition or mobility blocks inside routines.
+  - **Time Block / Transition (`#B8C8D0` dark / `#4A626D` light):** Neutral slate for standalone, non-set transition or mobility blocks inside routines.
+  - **Coral (`#FF8A80` dark / `#B3261E` light):** Extended swatch for supersets and high-intensity group tags.
+  - **Cyan (`#4FD8EB` dark / `#006874` light):** Extended swatch for mobility and custom block/group types.
+  - **Mono (`#E2E2E5` dark / `#1A1C1E` light, container `#3B4046` dark / `#D4D6DC` light):** Neutral swatch separated from `surface-container-highest` (`PAUSED` badge).
 
 ```yaml
 colors:
@@ -327,11 +330,13 @@ Interface copy is **concise, action-oriented, and scannable** mid-workout:
 
 - **Tone of voice:** Direct, encouraging, and utility-first—never chatty or cluttered.
 - **Capitalisation:** Sentence case for helper subtitles and settings descriptions; Title Case for screen titles, tab labels, card headers, and button actions (`Edit Group`, `Add Exercise`, `Keep Screen On`). Phase badges use uppercase (`WORK`, `REST`, `PREPARATION`, `COOL DOWN`).
-- **Terminology:** Keep concepts consistent across every screen:
-  - **Timer** (single-exercise 5-part interval configuration)
-  - **Group** (multi-exercise saved routine, never "Playlist" or "Folder")
-  - **Time Block** (standalone single-duration block inside a Group)
-  - **Sets** (work + rest cycles) and **Rounds** (full-group repetitions)
+- **Terminology (`spec v2.0`):** Keep concepts consistent across every screen:
+  - **Timer** (Quick Builder 5-field shortcut in the `Timers` tab for simple single-group intervals)
+  - **Routine** (top-level workout with 3 zones: `Start` once, `Main` repeated × Rounds, `End` once)
+  - **Group / WorkoutGroup** (repeatable container of Time Blocks and optional Level-2 subgroups, e.g., Exercise, Warm-up, Stretch, Superset)
+  - **Time Block** (atomic single-duration block with a `BlockType` and optional name inside a Group)
+  - **Library** (unified catalog in `Menu → Library` holding reusable Blocks, Groups, Group Types, and Block Types)
+  - **Sets** (repetitions of a Group's internal sequence) and **Rounds** (repetitions of a Routine's `Main` zone)
 - **Numbers & Time:** Always format durations as zero-padded `MM:SS` (`01:00`, `00:42`, `28:15`).
 
 ## Components

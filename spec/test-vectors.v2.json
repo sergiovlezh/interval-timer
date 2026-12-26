@@ -1,0 +1,466 @@
+{
+  "schemaVersion": 2,
+  "vectors": [
+    {
+      "id": "v1-equiv-single-timer-skip-final-rest",
+      "description": "v1 parity: 3 sets of 60s work / 60s rest with 5s prep and 0s cool down, skipping last rest (305s)",
+      "settings": {
+        "skipFinalRestOnLastSet": true,
+        "skipNestedPrepAndCooldown": true
+      },
+      "input": {
+        "type": "libraryItem",
+        "item": {
+          "kind": "group",
+          "id": "t-default",
+          "name": "Quick Timer",
+          "groupTypeId": "gt-exercise",
+          "sets": 3,
+          "startBlock": { "kind": "block", "id": "b-prep", "name": "", "typeId": "builtin:prep", "durationSeconds": 5, "iconName": "timer" },
+          "items": [
+            { "kind": "block", "id": "b-work", "name": "", "typeId": "builtin:work", "durationSeconds": 60, "iconName": "timer" },
+            { "kind": "block", "id": "b-rest", "name": "", "typeId": "builtin:rest", "durationSeconds": 60, "iconName": "timer" }
+          ],
+          "endBlock": null,
+          "pinnedToQuickAccess": true
+        }
+      },
+      "expected": {
+        "totalDurationSeconds": 305,
+        "stepCount": 6,
+        "distinctElements": 1,
+        "workSets": 3,
+        "steps": [
+          { "blockTypeId": "builtin:prep", "role": "TRANSITION", "soundProfile": "NEUTRAL", "origin": "GROUP_START", "durationSeconds": 5, "title": "Quick Timer" },
+          { "blockTypeId": "builtin:work", "role": "WORK", "soundProfile": "WORK", "origin": "GROUP_STEP", "durationSeconds": 60, "title": "Quick Timer", "setIndex": 1, "stepUnitIndex": 1 },
+          { "blockTypeId": "builtin:rest", "role": "REST", "soundProfile": "REST", "origin": "GROUP_STEP", "durationSeconds": 60, "title": "Quick Timer", "setIndex": 1, "stepUnitIndex": 1 },
+          { "blockTypeId": "builtin:work", "role": "WORK", "soundProfile": "WORK", "origin": "GROUP_STEP", "durationSeconds": 60, "title": "Quick Timer", "setIndex": 2, "stepUnitIndex": 1 },
+          { "blockTypeId": "builtin:rest", "role": "REST", "soundProfile": "REST", "origin": "GROUP_STEP", "durationSeconds": 60, "title": "Quick Timer", "setIndex": 2, "stepUnitIndex": 1 },
+          { "blockTypeId": "builtin:work", "role": "WORK", "soundProfile": "WORK", "origin": "GROUP_STEP", "durationSeconds": 60, "title": "Quick Timer", "setIndex": 3, "stepUnitIndex": 1 }
+        ]
+      }
+    },
+    {
+      "id": "v1-equiv-single-timer-keep-final-rest-with-cooldown",
+      "description": "v1 parity: 2 sets of 45s work / 15s rest with 10s prep and 30s cool down, keeping final rest (160s)",
+      "settings": {
+        "skipFinalRestOnLastSet": false,
+        "skipNestedPrepAndCooldown": true
+      },
+      "input": {
+        "type": "libraryItem",
+        "item": {
+          "kind": "group",
+          "id": "t-hiit",
+          "name": "HIIT",
+          "groupTypeId": "gt-exercise",
+          "sets": 2,
+          "startBlock": { "kind": "block", "id": "b-p", "name": "", "typeId": "builtin:prep", "durationSeconds": 10, "iconName": "timer" },
+          "items": [
+            { "kind": "block", "id": "b-w", "name": "", "typeId": "builtin:work", "durationSeconds": 45, "iconName": "timer" },
+            { "kind": "block", "id": "b-r", "name": "", "typeId": "builtin:rest", "durationSeconds": 15, "iconName": "timer" }
+          ],
+          "endBlock": { "kind": "block", "id": "b-c", "name": "", "typeId": "builtin:cooldown", "durationSeconds": 30, "iconName": "timer" },
+          "pinnedToQuickAccess": true
+        }
+      },
+      "expected": {
+        "totalDurationSeconds": 160,
+        "stepCount": 6,
+        "distinctElements": 1,
+        "workSets": 2,
+        "steps": [
+          { "blockTypeId": "builtin:prep", "role": "TRANSITION", "soundProfile": "NEUTRAL", "origin": "GROUP_START", "durationSeconds": 10, "title": "HIIT" },
+          { "blockTypeId": "builtin:work", "role": "WORK", "soundProfile": "WORK", "origin": "GROUP_STEP", "durationSeconds": 45, "title": "HIIT", "setIndex": 1, "stepUnitIndex": 1 },
+          { "blockTypeId": "builtin:rest", "role": "REST", "soundProfile": "REST", "origin": "GROUP_STEP", "durationSeconds": 15, "title": "HIIT", "setIndex": 1, "stepUnitIndex": 1 },
+          { "blockTypeId": "builtin:work", "role": "WORK", "soundProfile": "WORK", "origin": "GROUP_STEP", "durationSeconds": 45, "title": "HIIT", "setIndex": 2, "stepUnitIndex": 1 },
+          { "blockTypeId": "builtin:rest", "role": "REST", "soundProfile": "REST", "origin": "GROUP_STEP", "durationSeconds": 15, "title": "HIIT", "setIndex": 2, "stepUnitIndex": 1 },
+          { "blockTypeId": "builtin:cooldown", "role": "TRANSITION", "soundProfile": "REST", "origin": "GROUP_END", "durationSeconds": 30, "title": "HIIT" }
+        ]
+      }
+    },
+    {
+      "id": "v1-equiv-multi-round-with-standalone-block",
+      "description": "v1 parity: 2 rounds combining a standalone Setup block (builtin:transition) and Push-ups (180s)",
+      "settings": {
+        "skipFinalRestOnLastSet": true,
+        "skipNestedPrepAndCooldown": true
+      },
+      "input": {
+        "type": "routine",
+        "routine": {
+          "id": "g-circuit",
+          "name": "Mini Circuit",
+          "rounds": 2,
+          "startItems": [],
+          "mainItems": [
+            { "kind": "block", "id": "b-setup", "name": "Setup", "typeId": "builtin:transition", "durationSeconds": 15, "iconName": "timer" },
+            {
+              "kind": "group",
+              "id": "e-pushups",
+              "name": "Push-ups",
+              "groupTypeId": "gt-exercise",
+              "sets": 2,
+              "startBlock": null,
+              "items": [
+                { "kind": "block", "id": "b-pw", "name": "", "typeId": "builtin:work", "durationSeconds": 30, "iconName": "timer" },
+                { "kind": "block", "id": "b-pr", "name": "", "typeId": "builtin:rest", "durationSeconds": 15, "iconName": "timer" }
+              ],
+              "endBlock": null,
+              "pinnedToQuickAccess": false
+            }
+          ],
+          "endItems": []
+        }
+      },
+      "expected": {
+        "totalDurationSeconds": 180,
+        "stepCount": 8,
+        "distinctElements": 2,
+        "workSets": 4,
+        "steps": [
+          { "blockTypeId": "builtin:transition", "role": "TRANSITION", "soundProfile": "NEUTRAL", "origin": "STANDALONE_BLOCK", "durationSeconds": 15, "title": "Setup", "zone": "MAIN", "roundIndex": 1 },
+          { "blockTypeId": "builtin:work", "role": "WORK", "soundProfile": "WORK", "origin": "GROUP_STEP", "durationSeconds": 30, "title": "Push-ups", "setIndex": 1, "zone": "MAIN", "roundIndex": 1 },
+          { "blockTypeId": "builtin:rest", "role": "REST", "soundProfile": "REST", "origin": "GROUP_STEP", "durationSeconds": 15, "title": "Push-ups", "setIndex": 1, "zone": "MAIN", "roundIndex": 1 },
+          { "blockTypeId": "builtin:work", "role": "WORK", "soundProfile": "WORK", "origin": "GROUP_STEP", "durationSeconds": 30, "title": "Push-ups", "setIndex": 2, "zone": "MAIN", "roundIndex": 1 },
+          { "blockTypeId": "builtin:transition", "role": "TRANSITION", "soundProfile": "NEUTRAL", "origin": "STANDALONE_BLOCK", "durationSeconds": 15, "title": "Setup", "zone": "MAIN", "roundIndex": 2 },
+          { "blockTypeId": "builtin:work", "role": "WORK", "soundProfile": "WORK", "origin": "GROUP_STEP", "durationSeconds": 30, "title": "Push-ups", "setIndex": 1, "zone": "MAIN", "roundIndex": 2 },
+          { "blockTypeId": "builtin:rest", "role": "REST", "soundProfile": "REST", "origin": "GROUP_STEP", "durationSeconds": 15, "title": "Push-ups", "setIndex": 1, "zone": "MAIN", "roundIndex": 2 },
+          { "blockTypeId": "builtin:work", "role": "WORK", "soundProfile": "WORK", "origin": "GROUP_STEP", "durationSeconds": 30, "title": "Push-ups", "setIndex": 2, "zone": "MAIN", "roundIndex": 2 }
+        ]
+      }
+    },
+    {
+      "id": "routine-3-zones-multi-round-warmup-stretch",
+      "description": "3-zone routine: Warm-up (3 steps) runs once, Main runs 2 rounds, Stretching runs once",
+      "settings": {
+        "skipFinalRestOnLastSet": true,
+        "skipNestedPrepAndCooldown": true
+      },
+      "input": {
+        "type": "routine",
+        "routine": {
+          "id": "r-arms-core",
+          "name": "Brazos y Core",
+          "rounds": 2,
+          "startItems": [
+            {
+              "kind": "group",
+              "id": "g-warmup",
+              "name": "Calentamiento",
+              "groupTypeId": "gt-warmup",
+              "sets": 1,
+              "startBlock": null,
+              "items": [
+                { "kind": "block", "id": "wu-1", "name": "Elevación de brazos", "typeId": "builtin:work", "durationSeconds": 45, "iconName": "timer" },
+                { "kind": "block", "id": "wu-2", "name": "Trote en el puesto", "typeId": "builtin:work", "durationSeconds": 60, "iconName": "timer" },
+                { "kind": "block", "id": "wu-3", "name": "Payasitos", "typeId": "builtin:work", "durationSeconds": 45, "iconName": "timer" }
+              ],
+              "endBlock": null,
+              "pinnedToQuickAccess": false
+            }
+          ],
+          "mainItems": [
+            {
+              "kind": "group",
+              "id": "g-push",
+              "name": "Flexiones",
+              "groupTypeId": "gt-exercise",
+              "sets": 2,
+              "startBlock": null,
+              "items": [
+                { "kind": "block", "id": "pu-w", "name": "", "typeId": "builtin:work", "durationSeconds": 45, "iconName": "timer" },
+                { "kind": "block", "id": "pu-r", "name": "", "typeId": "builtin:rest", "durationSeconds": 15, "iconName": "timer" }
+              ],
+              "endBlock": { "kind": "block", "id": "pu-e", "name": "", "typeId": "builtin:cooldown", "durationSeconds": 30, "iconName": "timer" },
+              "pinnedToQuickAccess": false
+            }
+          ],
+          "endItems": [
+            {
+              "kind": "group",
+              "id": "g-stretch",
+              "name": "Estiramiento",
+              "groupTypeId": "gt-stretch",
+              "sets": 1,
+              "startBlock": null,
+              "items": [
+                { "kind": "block", "id": "st-1", "name": "Estiramiento de bíceps", "typeId": "builtin:work", "durationSeconds": 30, "iconName": "self_improvement" },
+                { "kind": "block", "id": "st-2", "name": "Estiramiento de brazos", "typeId": "builtin:work", "durationSeconds": 30, "iconName": "self_improvement" }
+              ],
+              "endBlock": null,
+              "pinnedToQuickAccess": false
+            }
+          ]
+        }
+      },
+      "expected": {
+        "totalDurationSeconds": 480,
+        "stepCount": 13,
+        "distinctElements": 6,
+        "workSets": 9,
+        "steps": [
+          { "blockTypeId": "builtin:work", "role": "WORK", "soundProfile": "WORK", "origin": "GROUP_STEP", "durationSeconds": 45, "title": "Calentamiento - Elevación de brazos", "stepUnitIndex": 1, "zone": "START" },
+          { "blockTypeId": "builtin:work", "role": "WORK", "soundProfile": "WORK", "origin": "GROUP_STEP", "durationSeconds": 60, "title": "Calentamiento - Trote en el puesto", "stepUnitIndex": 2, "zone": "START" },
+          { "blockTypeId": "builtin:work", "role": "WORK", "soundProfile": "WORK", "origin": "GROUP_STEP", "durationSeconds": 45, "title": "Calentamiento - Payasitos", "stepUnitIndex": 3, "zone": "START" },
+          { "blockTypeId": "builtin:work", "role": "WORK", "soundProfile": "WORK", "origin": "GROUP_STEP", "durationSeconds": 45, "title": "Flexiones", "setIndex": 1, "zone": "MAIN", "roundIndex": 1 },
+          { "blockTypeId": "builtin:rest", "role": "REST", "soundProfile": "REST", "origin": "GROUP_STEP", "durationSeconds": 15, "title": "Flexiones", "setIndex": 1, "zone": "MAIN", "roundIndex": 1 },
+          { "blockTypeId": "builtin:work", "role": "WORK", "soundProfile": "WORK", "origin": "GROUP_STEP", "durationSeconds": 45, "title": "Flexiones", "setIndex": 2, "zone": "MAIN", "roundIndex": 1 },
+          { "blockTypeId": "builtin:cooldown", "role": "TRANSITION", "soundProfile": "REST", "origin": "GROUP_END", "durationSeconds": 30, "title": "Flexiones", "zone": "MAIN", "roundIndex": 1 },
+          { "blockTypeId": "builtin:work", "role": "WORK", "soundProfile": "WORK", "origin": "GROUP_STEP", "durationSeconds": 45, "title": "Flexiones", "setIndex": 1, "zone": "MAIN", "roundIndex": 2 },
+          { "blockTypeId": "builtin:rest", "role": "REST", "soundProfile": "REST", "origin": "GROUP_STEP", "durationSeconds": 15, "title": "Flexiones", "setIndex": 1, "zone": "MAIN", "roundIndex": 2 },
+          { "blockTypeId": "builtin:work", "role": "WORK", "soundProfile": "WORK", "origin": "GROUP_STEP", "durationSeconds": 45, "title": "Flexiones", "setIndex": 2, "zone": "MAIN", "roundIndex": 2 },
+          { "blockTypeId": "builtin:cooldown", "role": "TRANSITION", "soundProfile": "REST", "origin": "GROUP_END", "durationSeconds": 30, "title": "Flexiones", "zone": "MAIN", "roundIndex": 2 },
+          { "blockTypeId": "builtin:work", "role": "WORK", "soundProfile": "WORK", "origin": "GROUP_STEP", "durationSeconds": 30, "title": "Estiramiento - Estiramiento de bíceps", "stepUnitIndex": 1, "zone": "END" },
+          { "blockTypeId": "builtin:work", "role": "WORK", "soundProfile": "WORK", "origin": "GROUP_STEP", "durationSeconds": 30, "title": "Estiramiento - Estiramiento de brazos", "stepUnitIndex": 2, "zone": "END" }
+        ]
+      }
+    },
+    {
+      "id": "nested-level2-skip-prep-cooldown-true",
+      "description": "Level-2 subgroup startBlock (5s) and endBlock (10s) are omitted when skipNestedPrepAndCooldown is true; Level-1 prep/cooldown still run",
+      "settings": {
+        "skipFinalRestOnLastSet": true,
+        "skipNestedPrepAndCooldown": true
+      },
+      "input": {
+        "type": "libraryItem",
+        "item": {
+          "kind": "group",
+          "id": "g-l1",
+          "name": "Estiramiento",
+          "groupTypeId": "gt-stretch",
+          "sets": 1,
+          "startBlock": { "kind": "block", "id": "l1-p", "name": "", "typeId": "builtin:prep", "durationSeconds": 5, "iconName": "timer" },
+          "items": [
+            {
+              "kind": "group",
+              "id": "g-l2",
+              "name": "Estiramiento lateral",
+              "groupTypeId": "gt-stretch",
+              "sets": 1,
+              "startBlock": { "kind": "block", "id": "l2-p", "name": "", "typeId": "builtin:prep", "durationSeconds": 5, "iconName": "timer" },
+              "items": [
+                { "kind": "block", "id": "l2-1", "name": "Izquierda", "typeId": "builtin:work", "durationSeconds": 30, "iconName": "self_improvement" },
+                { "kind": "block", "id": "l2-2", "name": "Derecha", "typeId": "builtin:work", "durationSeconds": 30, "iconName": "self_improvement" }
+              ],
+              "endBlock": { "kind": "block", "id": "l2-e", "name": "", "typeId": "builtin:cooldown", "durationSeconds": 10, "iconName": "timer" },
+              "pinnedToQuickAccess": false
+            }
+          ],
+          "endBlock": { "kind": "block", "id": "l1-e", "name": "", "typeId": "builtin:cooldown", "durationSeconds": 10, "iconName": "timer" },
+          "pinnedToQuickAccess": false
+        }
+      },
+      "expected": {
+        "totalDurationSeconds": 75,
+        "stepCount": 4,
+        "distinctElements": 3,
+        "workSets": 2,
+        "steps": [
+          { "blockTypeId": "builtin:prep", "role": "TRANSITION", "soundProfile": "NEUTRAL", "origin": "GROUP_START", "durationSeconds": 5, "title": "Estiramiento" },
+          { "blockTypeId": "builtin:work", "role": "WORK", "soundProfile": "WORK", "origin": "GROUP_STEP", "durationSeconds": 30, "title": "Estiramiento - Estiramiento lateral (Izquierda)", "stepUnitIndex": 1 },
+          { "blockTypeId": "builtin:work", "role": "WORK", "soundProfile": "WORK", "origin": "GROUP_STEP", "durationSeconds": 30, "title": "Estiramiento - Estiramiento lateral (Derecha)", "stepUnitIndex": 2 },
+          { "blockTypeId": "builtin:cooldown", "role": "TRANSITION", "soundProfile": "REST", "origin": "GROUP_END", "durationSeconds": 10, "title": "Estiramiento" }
+        ]
+      }
+    },
+    {
+      "id": "nested-level2-skip-prep-cooldown-false",
+      "description": "Same Level-2 subgroup keeps startBlock (5s) and endBlock (10s) when skipNestedPrepAndCooldown is false",
+      "settings": {
+        "skipFinalRestOnLastSet": true,
+        "skipNestedPrepAndCooldown": false
+      },
+      "input": {
+        "type": "libraryItem",
+        "item": {
+          "kind": "group",
+          "id": "g-l1",
+          "name": "Estiramiento",
+          "groupTypeId": "gt-stretch",
+          "sets": 1,
+          "startBlock": { "kind": "block", "id": "l1-p", "name": "", "typeId": "builtin:prep", "durationSeconds": 5, "iconName": "timer" },
+          "items": [
+            {
+              "kind": "group",
+              "id": "g-l2",
+              "name": "Estiramiento lateral",
+              "groupTypeId": "gt-stretch",
+              "sets": 1,
+              "startBlock": { "kind": "block", "id": "l2-p", "name": "", "typeId": "builtin:prep", "durationSeconds": 5, "iconName": "timer" },
+              "items": [
+                { "kind": "block", "id": "l2-1", "name": "Izquierda", "typeId": "builtin:work", "durationSeconds": 30, "iconName": "self_improvement" },
+                { "kind": "block", "id": "l2-2", "name": "Derecha", "typeId": "builtin:work", "durationSeconds": 30, "iconName": "self_improvement" }
+              ],
+              "endBlock": { "kind": "block", "id": "l2-e", "name": "", "typeId": "builtin:cooldown", "durationSeconds": 10, "iconName": "timer" },
+              "pinnedToQuickAccess": false
+            }
+          ],
+          "endBlock": { "kind": "block", "id": "l1-e", "name": "", "typeId": "builtin:cooldown", "durationSeconds": 10, "iconName": "timer" },
+          "pinnedToQuickAccess": false
+        }
+      },
+      "expected": {
+        "totalDurationSeconds": 90,
+        "stepCount": 6,
+        "distinctElements": 4,
+        "workSets": 2,
+        "steps": [
+          { "blockTypeId": "builtin:prep", "role": "TRANSITION", "soundProfile": "NEUTRAL", "origin": "GROUP_START", "durationSeconds": 5, "title": "Estiramiento" },
+          { "blockTypeId": "builtin:prep", "role": "TRANSITION", "soundProfile": "NEUTRAL", "origin": "GROUP_START", "durationSeconds": 5, "title": "Estiramiento - Estiramiento lateral" },
+          { "blockTypeId": "builtin:work", "role": "WORK", "soundProfile": "WORK", "origin": "GROUP_STEP", "durationSeconds": 30, "title": "Estiramiento - Estiramiento lateral (Izquierda)", "stepUnitIndex": 1 },
+          { "blockTypeId": "builtin:work", "role": "WORK", "soundProfile": "WORK", "origin": "GROUP_STEP", "durationSeconds": 30, "title": "Estiramiento - Estiramiento lateral (Derecha)", "stepUnitIndex": 2 },
+          { "blockTypeId": "builtin:cooldown", "role": "TRANSITION", "soundProfile": "REST", "origin": "GROUP_END", "durationSeconds": 10, "title": "Estiramiento - Estiramiento lateral" },
+          { "blockTypeId": "builtin:cooldown", "role": "TRANSITION", "soundProfile": "REST", "origin": "GROUP_END", "durationSeconds": 10, "title": "Estiramiento" }
+        ]
+      }
+    },
+    {
+      "id": "superset-3-sets-named-blocks",
+      "description": "3-set superset [Press 45s, Remo 45s, Descanso 90s] skipping unnamed trailing rest on final set (8 steps, 450s)",
+      "settings": {
+        "skipFinalRestOnLastSet": true,
+        "skipNestedPrepAndCooldown": true
+      },
+      "input": {
+        "type": "libraryItem",
+        "item": {
+          "kind": "group",
+          "id": "g-sup",
+          "name": "Empuje-Tirón",
+          "groupTypeId": "gt-superset",
+          "sets": 3,
+          "startBlock": null,
+          "items": [
+            { "kind": "block", "id": "s-1", "name": "Press", "typeId": "builtin:work", "durationSeconds": 45, "iconName": "timer" },
+            { "kind": "block", "id": "s-2", "name": "Remo", "typeId": "builtin:work", "durationSeconds": 45, "iconName": "timer" },
+            { "kind": "block", "id": "s-r", "name": "", "typeId": "builtin:rest", "durationSeconds": 90, "iconName": "timer" }
+          ],
+          "endBlock": null,
+          "pinnedToQuickAccess": false
+        }
+      },
+      "expected": {
+        "totalDurationSeconds": 450,
+        "stepCount": 8,
+        "distinctElements": 3,
+        "workSets": 6,
+        "steps": [
+          { "blockTypeId": "builtin:work", "role": "WORK", "soundProfile": "WORK", "origin": "GROUP_STEP", "durationSeconds": 45, "title": "Empuje-Tirón - Press", "setIndex": 1, "stepUnitIndex": 1 },
+          { "blockTypeId": "builtin:work", "role": "WORK", "soundProfile": "WORK", "origin": "GROUP_STEP", "durationSeconds": 45, "title": "Empuje-Tirón - Remo", "setIndex": 1, "stepUnitIndex": 2 },
+          { "blockTypeId": "builtin:rest", "role": "REST", "soundProfile": "REST", "origin": "GROUP_STEP", "durationSeconds": 90, "title": "Empuje-Tirón", "setIndex": 1, "stepUnitIndex": 2 },
+          { "blockTypeId": "builtin:work", "role": "WORK", "soundProfile": "WORK", "origin": "GROUP_STEP", "durationSeconds": 45, "title": "Empuje-Tirón - Press", "setIndex": 2, "stepUnitIndex": 1 },
+          { "blockTypeId": "builtin:work", "role": "WORK", "soundProfile": "WORK", "origin": "GROUP_STEP", "durationSeconds": 45, "title": "Empuje-Tirón - Remo", "setIndex": 2, "stepUnitIndex": 2 },
+          { "blockTypeId": "builtin:rest", "role": "REST", "soundProfile": "REST", "origin": "GROUP_STEP", "durationSeconds": 90, "title": "Empuje-Tirón", "setIndex": 2, "stepUnitIndex": 2 },
+          { "blockTypeId": "builtin:work", "role": "WORK", "soundProfile": "WORK", "origin": "GROUP_STEP", "durationSeconds": 45, "title": "Empuje-Tirón - Press", "setIndex": 3, "stepUnitIndex": 1 },
+          { "blockTypeId": "builtin:work", "role": "WORK", "soundProfile": "WORK", "origin": "GROUP_STEP", "durationSeconds": 45, "title": "Empuje-Tirón - Remo", "setIndex": 3, "stepUnitIndex": 2 }
+        ]
+      }
+    },
+    {
+      "id": "rest-guards-single-rest-and-named-trailing-rest",
+      "description": "Neither a single-block REST group nor a named trailing REST block (Tomar agua) is silently omitted when skipFinalRestOnLastSet is true",
+      "settings": {
+        "skipFinalRestOnLastSet": true,
+        "skipNestedPrepAndCooldown": true
+      },
+      "input": {
+        "type": "routine",
+        "routine": {
+          "id": "r-guards",
+          "name": "Rest Guards",
+          "rounds": 1,
+          "startItems": [],
+          "mainItems": [
+            {
+              "kind": "group",
+              "id": "g-only-rest",
+              "name": "Pausa",
+              "groupTypeId": null,
+              "sets": 1,
+              "startBlock": null,
+              "items": [
+                { "kind": "block", "id": "ro-1", "name": "", "typeId": "builtin:rest", "durationSeconds": 20, "iconName": "timer" }
+              ],
+              "endBlock": null,
+              "pinnedToQuickAccess": false
+            },
+            {
+              "kind": "group",
+              "id": "g-named-rest",
+              "name": "Calentamiento",
+              "groupTypeId": "gt-warmup",
+              "sets": 1,
+              "startBlock": null,
+              "items": [
+                { "kind": "block", "id": "nr-1", "name": "Trote", "typeId": "builtin:work", "durationSeconds": 60, "iconName": "timer" },
+                { "kind": "block", "id": "nr-2", "name": "Tomar agua", "typeId": "builtin:rest", "durationSeconds": 30, "iconName": "water_drop" }
+              ],
+              "endBlock": null,
+              "pinnedToQuickAccess": false
+            }
+          ],
+          "endItems": []
+        }
+      },
+      "expected": {
+        "totalDurationSeconds": 110,
+        "stepCount": 3,
+        "distinctElements": 3,
+        "workSets": 1,
+        "steps": [
+          { "blockTypeId": "builtin:rest", "role": "REST", "soundProfile": "REST", "origin": "GROUP_STEP", "durationSeconds": 20, "title": "Pausa", "setIndex": 1, "zone": "MAIN", "roundIndex": 1 },
+          { "blockTypeId": "builtin:work", "role": "WORK", "soundProfile": "WORK", "origin": "GROUP_STEP", "durationSeconds": 60, "title": "Calentamiento - Trote", "setIndex": 1, "stepUnitIndex": 1, "zone": "MAIN", "roundIndex": 1 },
+          { "blockTypeId": "builtin:rest", "role": "REST", "soundProfile": "REST", "origin": "GROUP_STEP", "durationSeconds": 30, "title": "Calentamiento - Tomar agua", "setIndex": 1, "stepUnitIndex": 2, "zone": "MAIN", "roundIndex": 1 }
+        ]
+      }
+    },
+    {
+      "id": "custom-block-type-rest-role",
+      "description": "Custom block type bt:rest:custom-recovery inherits REST soundProfile and skipFinalRestOnLastSet rule",
+      "settings": {
+        "skipFinalRestOnLastSet": true,
+        "skipNestedPrepAndCooldown": true
+      },
+      "blockTypes": [
+        {
+          "id": "bt:rest:custom-recovery",
+          "name": "RESPIRACIÓN",
+          "role": "REST",
+          "soundProfile": "REST",
+          "colorKey": "CYAN",
+          "isBuiltIn": false
+        }
+      ],
+      "input": {
+        "type": "libraryItem",
+        "item": {
+          "kind": "group",
+          "id": "g-custom",
+          "name": "Core",
+          "groupTypeId": "gt-exercise",
+          "sets": 2,
+          "startBlock": null,
+          "items": [
+            { "kind": "block", "id": "cw-1", "name": "", "typeId": "builtin:work", "durationSeconds": 40, "iconName": "timer" },
+            { "kind": "block", "id": "cr-1", "name": "", "typeId": "bt:rest:custom-recovery", "durationSeconds": 20, "iconName": "timer" }
+          ],
+          "endBlock": null,
+          "pinnedToQuickAccess": false
+        }
+      },
+      "expected": {
+        "totalDurationSeconds": 100,
+        "stepCount": 3,
+        "distinctElements": 1,
+        "workSets": 2,
+        "steps": [
+          { "blockTypeId": "builtin:work", "role": "WORK", "soundProfile": "WORK", "origin": "GROUP_STEP", "durationSeconds": 40, "title": "Core", "setIndex": 1, "stepUnitIndex": 1 },
+          { "blockTypeId": "bt:rest:custom-recovery", "role": "REST", "soundProfile": "REST", "origin": "GROUP_STEP", "durationSeconds": 20, "title": "Core", "setIndex": 1, "stepUnitIndex": 1 },
+          { "blockTypeId": "builtin:work", "role": "WORK", "soundProfile": "WORK", "origin": "GROUP_STEP", "durationSeconds": 40, "title": "Core", "setIndex": 2, "stepUnitIndex": 1 }
+        ]
+      }
+    }
+  ]
+}
