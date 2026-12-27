@@ -367,11 +367,20 @@ export function LibraryScreen({
   const handleDuplicateItem = (item: LibraryItem) => {
     const cloned = cloneTreeWithFreshIds(item, generateId);
     const baseName = getItemDisplayName(item, t);
+    const copySuffix = t('groups_copy_suffix');
+    const displayName = baseName || t('phase_time_block');
+    const copyName = baseName ? `${baseName} (${copySuffix})` : '';
     const nextItem: LibraryItem =
       cloned.kind === 'group'
-        ? { ...cloned, name: baseName ? `${baseName} (2)` : '', pinnedToQuickAccess: false }
-        : { ...cloned, name: baseName ? `${baseName} (2)` : '', defaultNameKey: undefined };
+        ? { ...cloned, name: copyName, pinnedToQuickAccess: false }
+        : { ...cloned, name: copyName, defaultNameKey: undefined };
     saveLibraryItem(nextItem);
+    showToast({
+      message: t('item_duplicated_snackbar', displayName),
+      onUndo: () => {
+        deleteLibraryItem(nextItem.id);
+      },
+    });
   };
 
   const openItem = (item: LibraryItem) => {

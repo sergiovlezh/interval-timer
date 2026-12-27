@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useI18n } from '../i18n/index.tsx';
 import { CloseIcon, ErrorOutlineIcon } from './Icons.tsx';
-import { useIsDesktopPointer } from './useIsDesktopPointer.ts';
+import { useMediaQuery } from './useIsDesktopPointer.ts';
 
 export interface ToastState {
   message: string;
@@ -56,6 +56,7 @@ interface UndoToastProps {
 }
 
 const SWIPE_DISMISS_PX = 72;
+const DESKTOP_CLOSE_QUERY = '(min-width: 768px) and (hover: hover) and (pointer: fine)';
 
 export function UndoToast({
   toast,
@@ -65,7 +66,7 @@ export function UndoToast({
   bottomClass = 'bottom-[calc(5.5rem+env(safe-area-inset-bottom,0px))]',
 }: UndoToastProps) {
   const { t } = useI18n();
-  const isDesktop = useIsDesktopPointer();
+  const showCloseButton = useMediaQuery(DESKTOP_CLOSE_QUERY);
   const [dx, setDx] = useState(0);
   const dragRef = useRef<{ id: number; startX: number } | null>(null);
 
@@ -112,7 +113,7 @@ export function UndoToast({
         opacity: dx !== 0 ? Math.max(0.2, 1 - Math.abs(dx) / 240) : undefined,
         touchAction: 'pan-y',
       }}
-      className={`fixed inset-x-4 ${bottomClass} z-50 mx-auto flex max-w-[480px] items-center justify-between gap-2 rounded-2xl py-2 pl-4 ${isDesktop ? 'pr-2' : 'pr-4'} text-sm font-medium shadow-lg ${
+      className={`fixed inset-x-4 ${bottomClass} z-50 mx-auto flex max-w-[480px] items-center justify-between gap-2 rounded-2xl py-2 pl-4 ${showCloseButton ? 'pr-2' : 'pr-4'} text-sm font-medium shadow-lg ${
         isError
           ? 'border border-error/40 bg-error-container text-on-error-container'
           : 'bg-surface-container-highest text-on-surface'
@@ -137,7 +138,7 @@ export function UndoToast({
           {t('action_undo')}
         </button>
       ) : null}
-      {isDesktop ? (
+      {showCloseButton ? (
         <button
           type="button"
           aria-label={t('action_dismiss')}

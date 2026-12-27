@@ -127,10 +127,17 @@ export function GroupsScreen({
   };
 
   const handleDuplicate = (routine: Routine) => {
-    const copy = cloneRoutineWithFreshIds(routine, generateId);
-    saveRoutine({
-      ...copy,
+    const copy: Routine = {
+      ...cloneRoutineWithFreshIds(routine, generateId),
       name: `${routine.name} (${t('groups_copy_suffix')})`,
+    };
+    saveRoutine(copy);
+    showToast({
+      message: t('item_duplicated_snackbar', routine.name),
+      onUndo: () => {
+        deleteRoutine(copy.id);
+        setExpandedRoutineId((cur) => (cur === copy.id ? null : cur));
+      },
     });
   };
 
