@@ -39,6 +39,7 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FabPosition
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -237,6 +238,52 @@ fun TimersScreenV2(
   Scaffold(
     containerColor = MaterialTheme.colorScheme.background,
     snackbarHost = { UndoSnackbarHost(snackbarHostState) },
+    floatingActionButtonPosition = FabPosition.Center,
+    floatingActionButton = {
+      Button(
+        onClick = {
+          if (missingReps) return@Button
+          selectedTimer?.let { timer ->
+            scope.launch { repository.touchLibraryItemUsed(timer.id) }
+          }
+          val group = quickBuilderValuesToGroup(
+            values = values,
+            name = selectedTimer?.name.orEmpty(),
+            genId = { UUID.randomUUID().toString() },
+            existing = selectedTimer,
+            defaultTagIds = defaultTagIds,
+          )
+          val workout = expandLibraryItem(
+            group,
+            com.sergiovlezh.intervaltimer.domain.engine.ExpanderOptions(
+              skipFinalRestOnLastSet = settings.skipFinalRestOnLastSet,
+              skipNestedPrepAndCooldown = settings.skipNestedPrepAndCooldown,
+            ),
+          )
+          if (sessionController.startWorkout(workout, forceReplace = true) is StartResultV2.Started) {
+            onNavigateToActiveTimer()
+          }
+        },
+        enabled = !missingReps,
+        shape = CircleShape,
+        elevation = ButtonDefaults.buttonElevation(
+          defaultElevation = 6.dp,
+          pressedElevation = 8.dp,
+        ),
+        colors = ButtonDefaults.buttonColors(
+          containerColor = MaterialTheme.colorScheme.primaryContainer,
+          contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+        ),
+        modifier = Modifier.height(56.dp),
+      ) {
+        Icon(Icons.Rounded.PlayArrow, contentDescription = null)
+        Spacer(Modifier.width(8.dp))
+        Text(
+          text = stringResource(R.string.start_with_duration, totalDisplay),
+          style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
+        )
+      }
+    },
     topBar = {
       TopAppBar(
         title = {
@@ -257,7 +304,7 @@ fun TimersScreenV2(
         .padding(innerPadding)
         .verticalScroll(rememberScrollState())
         .padding(horizontal = 16.dp)
-        .padding(bottom = 24.dp),
+        .padding(bottom = 96.dp),
       verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
       // Quick Access section (max 10 compatible: pinned first + recent)
@@ -609,47 +656,6 @@ fun TimersScreenV2(
             }
           }
         }
-      }
-
-      // Primary Start CTA
-      Button(
-        onClick = {
-          if (missingReps) return@Button
-          selectedTimer?.let { timer ->
-            scope.launch { repository.touchLibraryItemUsed(timer.id) }
-          }
-          val group = quickBuilderValuesToGroup(
-            values = values,
-            name = selectedTimer?.name.orEmpty(),
-            genId = { UUID.randomUUID().toString() },
-            existing = selectedTimer,
-            defaultTagIds = defaultTagIds,
-          )
-          val workout = expandLibraryItem(
-            group,
-            com.sergiovlezh.intervaltimer.domain.engine.ExpanderOptions(
-              skipFinalRestOnLastSet = settings.skipFinalRestOnLastSet,
-              skipNestedPrepAndCooldown = settings.skipNestedPrepAndCooldown,
-            ),
-          )
-          if (sessionController.startWorkout(workout, forceReplace = true) is StartResultV2.Started) {
-            onNavigateToActiveTimer()
-          }
-        },
-        enabled = !missingReps,
-        shape = CircleShape,
-        colors = ButtonDefaults.buttonColors(
-          containerColor = MaterialTheme.colorScheme.primaryContainer,
-          contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
-        ),
-        modifier = Modifier.fillMaxWidth().height(56.dp),
-      ) {
-        Icon(Icons.Rounded.PlayArrow, contentDescription = null)
-        Spacer(Modifier.width(8.dp))
-        Text(
-          text = stringResource(R.string.start_with_duration, totalDisplay),
-          style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
-        )
       }
     }
   }
