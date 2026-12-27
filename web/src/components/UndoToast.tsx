@@ -1,11 +1,12 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useI18n } from '../i18n/index.tsx';
-import { CloseIcon } from './Icons.tsx';
+import { CloseIcon, ErrorOutlineIcon } from './Icons.tsx';
 import { useIsDesktopPointer } from './useIsDesktopPointer.ts';
 
 export interface ToastState {
   message: string;
   onUndo?: () => void;
+  variant?: 'default' | 'error';
 }
 
 /** Shared toast state with auto-dismiss that can be paused (pointer down / focus inside). */
@@ -94,10 +95,12 @@ export function UndoToast({
     }
   };
 
+  const isError = toast.variant === 'error';
+
   return (
     <div
-      role="status"
-      aria-live="polite"
+      role={isError ? 'alert' : 'status'}
+      aria-live={isError ? 'assertive' : 'polite'}
       onPointerDown={onPointerDown}
       onPointerMove={onPointerMove}
       onPointerUp={(e) => endDrag(e, false)}
@@ -109,8 +112,15 @@ export function UndoToast({
         opacity: dx !== 0 ? Math.max(0.2, 1 - Math.abs(dx) / 240) : undefined,
         touchAction: 'pan-y',
       }}
-      className={`fixed inset-x-4 ${bottomClass} z-50 mx-auto flex max-w-[480px] items-center justify-between gap-2 rounded-2xl bg-surface-container-highest py-2 pl-4 ${isDesktop ? 'pr-2' : 'pr-4'} text-sm font-medium text-on-surface shadow-lg`}
+      className={`fixed inset-x-4 ${bottomClass} z-50 mx-auto flex max-w-[480px] items-center justify-between gap-2 rounded-2xl py-2 pl-4 ${isDesktop ? 'pr-2' : 'pr-4'} text-sm font-medium shadow-lg ${
+        isError
+          ? 'border border-error/40 bg-error-container text-on-error-container'
+          : 'bg-surface-container-highest text-on-surface'
+      }`}
     >
+      {isError ? (
+        <ErrorOutlineIcon className="h-5 w-5 shrink-0 text-error" aria-hidden="true" />
+      ) : null}
       <span className="min-w-0 flex-1 py-1">{toast.message}</span>
       {toast.onUndo ? (
         <button
@@ -120,7 +130,9 @@ export function UndoToast({
             onDismiss();
             undo?.();
           }}
-          className="shrink-0 rounded-full px-2.5 py-1 text-sm font-semibold text-primary hover:bg-primary/10"
+          className={`shrink-0 rounded-full px-2.5 py-1 text-sm font-semibold ${
+            isError ? 'text-error hover:bg-error/10' : 'text-primary hover:bg-primary/10'
+          }`}
         >
           {t('action_undo')}
         </button>
@@ -130,7 +142,11 @@ export function UndoToast({
           type="button"
           aria-label={t('action_dismiss')}
           onClick={onDismiss}
-          className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-on-surface-variant hover:bg-surface-container-high"
+          className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full ${
+            isError
+              ? 'text-on-error-container/80 hover:bg-error/15'
+              : 'text-on-surface-variant hover:bg-surface-container-high'
+          }`}
         >
           <CloseIcon className="h-4 w-4" />
         </button>

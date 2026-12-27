@@ -168,7 +168,10 @@ export function LibraryScreen({
       sessionController.startWorkout(workout, true);
       onNavigateToActiveTimer();
     } catch {
-      showToast({ message: t('routine_max_steps_error', MAX_EXPANDED_STEPS) });
+      showToast({
+        message: t('routine_max_steps_error', MAX_EXPANDED_STEPS),
+        variant: 'error',
+      });
     }
   };
 
@@ -189,7 +192,10 @@ export function LibraryScreen({
     const res = setLibraryItemPinned(item.id, nextPinned);
     if (!res.ok) {
       if (res.reason === 'limit') {
-        showToast({ message: t('timer_pin_limit_snackbar', MAX_QUICK_ACCESS_TIMERS) });
+        showToast({
+          message: t('timer_pin_limit_snackbar', MAX_QUICK_ACCESS_TIMERS),
+          variant: 'error',
+        });
       }
       return;
     }

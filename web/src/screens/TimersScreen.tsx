@@ -250,7 +250,10 @@ export function TimersScreen({
     const res = setLibraryItemPinned(id, nextPinned);
     if (!res.ok) {
       if (res.reason === 'limit') {
-        showToast({ message: t('timer_pin_limit_snackbar', MAX_QUICK_ACCESS_TIMERS) });
+        showToast({
+          message: t('timer_pin_limit_snackbar', MAX_QUICK_ACCESS_TIMERS),
+          variant: 'error',
+        });
       }
       return;
     }
