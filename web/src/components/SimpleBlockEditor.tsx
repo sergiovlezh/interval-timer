@@ -4,11 +4,13 @@ import { MAX_DURATION_SECONDS } from '../domain/formatters.ts';
 import {
   ESTIMATED_SECONDS_PER_REP,
   type BlockTypeDefinition,
+  type GroupTypeDefinition,
   type TimeBlock,
 } from '../domain/models.ts';
 import { supportsRepsBlockType } from '../domain/treeUtils.ts';
 import { useI18n } from '../i18n/index.tsx';
 import { DurationCard, IconPicker, RepsConfigSection, type IconValue } from './BlockFormParts.tsx';
+import { CompactTagSelector } from './CompactTagSelector.tsx';
 import { DurationPickerDialog } from './DurationPickerDialog.tsx';
 import { resolveBlockTypeLabel } from './GroupNodeEditor.tsx';
 import { ArrowBackIcon } from './Icons.tsx';
@@ -19,6 +21,8 @@ interface SimpleBlockEditorProps {
   initialBlock: TimeBlock;
   isNew: boolean;
   blockTypes: readonly BlockTypeDefinition[];
+  groupTypes: readonly GroupTypeDefinition[];
+  onCreateTag: (newTag: GroupTypeDefinition) => void;
   onBack: () => void;
   onSave: (block: TimeBlock) => void;
 }
@@ -28,6 +32,8 @@ export function SimpleBlockEditor({
   initialBlock,
   isNew,
   blockTypes,
+  groupTypes,
+  onCreateTag,
   onBack,
   onSave,
 }: SimpleBlockEditorProps) {
@@ -36,6 +42,7 @@ export function SimpleBlockEditor({
   const [name, setName] = useState(
     initialBlock.name || (initialBlock.defaultNameKey ? t(initialBlock.defaultNameKey) : ''),
   );
+  const [tagIds, setTagIds] = useState<string[]>(() => initialBlock.tagIds ?? []);
   const [typeId, setTypeId] = useState(initialBlock.typeId);
   const [seconds, setSeconds] = useState(initialBlock.durationSeconds);
   const [targetReps, setTargetReps] = useState<number | undefined>(initialBlock.targetReps);
@@ -60,6 +67,7 @@ export function SimpleBlockEditor({
       kind: 'block',
       id: initialBlock.id,
       name: name.trim(),
+      ...(tagIds.length > 0 ? { tagIds } : {}),
       typeId,
       durationSeconds: Math.max(1, seconds),
       iconName: icon.iconName,
@@ -116,6 +124,13 @@ export function SimpleBlockEditor({
             className="min-h-12 w-full rounded-xl border border-outline bg-surface-container px-3.5 text-base text-on-surface placeholder:text-on-surface-variant/60 focus:border-primary focus:outline-none"
           />
         </label>
+
+        <CompactTagSelector
+          allTags={groupTypes}
+          selectedTagIds={tagIds}
+          onChangeSelected={setTagIds}
+          onCreateTag={onCreateTag}
+        />
 
         <div className="flex flex-col gap-2">
           <span className="text-xs font-medium text-on-surface-variant">{t('block_type_label')}</span>

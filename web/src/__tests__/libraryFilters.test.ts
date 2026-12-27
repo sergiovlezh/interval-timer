@@ -37,7 +37,7 @@ describe('libraryFilters', () => {
   const nested = group('nested', {
     items: [group('inner')],
   });
-  const block = work('blk', 'Water');
+  const block = { ...work('blk', 'Water'), tagIds: ['t2'] };
   const items: LibraryItem[] = [simple, compound, nested, block];
 
   it('classifies kinds', () => {
@@ -53,7 +53,8 @@ describe('libraryFilters', () => {
     expect(f({})).toHaveLength(4);
     expect(f({ itemTypes: ['block'] })).toEqual(['blk']);
     expect(f({ itemTypes: ['group', 'compound'] })).toEqual(['simple', 'compound', 'nested']);
-    expect(f({ tagIds: ['t2'] })).toEqual(['compound']);
+    expect(f({ tagIds: ['t2'] })).toEqual(['compound', 'blk']);
+    expect(f({ itemTypes: ['block'], tagIds: ['t2'] })).toEqual(['blk']);
     expect(f({ tagIds: ['t1'] })).toEqual(['simple', 'compound']);
     expect(f({ pinnedOnly: true })).toEqual(['simple']);
     expect(f({}, 'inner')).toEqual(['nested']);

@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { BackInterceptor } from '../App.tsx';
+import { CompactTagSelector } from '../components/CompactTagSelector.tsx';
 import { BlockEditorModal, QuickAddSheet } from '../components/EditGroupModals.tsx';
-import { GroupNodeEditor, resolveGroupTypeLabel } from '../components/GroupNodeEditor.tsx';
+import { GroupNodeEditor } from '../components/GroupNodeEditor.tsx';
 import {
   AddIcon,
   ArrowBackIcon,
@@ -264,6 +265,7 @@ export function EditGroupScreen({
     settings,
     saveRoutine,
     saveLibraryItem,
+    saveGroupType,
   } = useApp();
   const isDesktop = useIsDesktopPointer();
 
@@ -416,12 +418,6 @@ export function EditGroupScreen({
     return () => registerBackInterceptor(null);
   }, [registerBackInterceptor, pickSavedZone, drillPath.kind, stepBackDrill]);
 
-  const toggleTag = (tagId: string) => {
-    setTagIds((prev) =>
-      prev.includes(tagId) ? prev.filter((id) => id !== tagId) : [...prev, tagId],
-    );
-  };
-
   const handleSaveRoutine = () => {
     if (validationError !== null) return;
     saveRoutine({
@@ -546,6 +542,7 @@ export function EditGroupScreen({
             onChange={(next) => updateL1Group(drillPath.zone, next)}
             onBack={stepBackDrill}
             onSaveToLibrary={handleSaveGroupToLibrary}
+            showTags={false}
             onOpenAddBlock={() =>
               setBlockEditor({
                 block: {
@@ -874,40 +871,13 @@ export function EditGroupScreen({
           />
         </label>
 
-        {/* Multi-select Tags */}
-        {groupTypes.length > 0 ? (
-          <div className="flex flex-col gap-1.5">
-            <span className="text-xs font-medium text-on-surface-variant">
-              {t('routine_tags_label')}
-            </span>
-            <div className="flex flex-wrap gap-2">
-              {groupTypes.map((gt) => {
-                const selected = tagIds.includes(gt.id);
-                const colors = getSemanticColorVars(gt.colorKey);
-                return (
-                  <button
-                    key={gt.id}
-                    type="button"
-                    aria-pressed={selected}
-                    onClick={() => toggleTag(gt.id)}
-                    className={`flex min-h-9 items-center gap-1.5 rounded-full border px-3 text-xs font-medium ${
-                      selected
-                        ? 'border-transparent bg-primary-container text-on-primary-container'
-                        : 'border-outline-variant bg-surface-container text-on-surface'
-                    }`}
-                  >
-                    <span
-                      className="h-2 w-2 rounded-full"
-                      style={{ backgroundColor: selected ? 'currentColor' : colors.accentVar }}
-                      aria-hidden="true"
-                    />
-                    <span>{resolveGroupTypeLabel(gt, t)}</span>
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-        ) : null}
+        {/* Compact Multi-select Tags */}
+        <CompactTagSelector
+          allTags={groupTypes}
+          selectedTagIds={tagIds}
+          onChangeSelected={setTagIds}
+          onCreateTag={saveGroupType}
+        />
 
         {/* Rounds Card */}
         <div className="flex items-center justify-between rounded-3xl bg-surface-container p-4">

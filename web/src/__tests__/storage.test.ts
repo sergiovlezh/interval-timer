@@ -344,6 +344,46 @@ describe('storage', () => {
     expect(after.routines[0].tagIds).toEqual(['gt-b']);
   });
 
+  it('persists simple block tagIds (deduped) and strips deleted tag in library and routine zones', () => {
+    localStorage.setItem(
+      STORAGE_KEYS_V2.library,
+      JSON.stringify([
+        {
+          kind: 'block',
+          id: 'blk-tags',
+          name: 'Hydration',
+          tagIds: ['gt-a', 'gt-b', 'gt-a'],
+          typeId: 'builtin:transition',
+          durationSeconds: 60,
+          iconName: 'water_drop',
+        },
+      ]),
+    );
+    const lib = loadLibrary();
+    expect(lib[0].kind === 'block' && lib[0].tagIds).toEqual(['gt-a', 'gt-b']);
+
+    const routine: Routine = {
+      id: 'r-blk-tags',
+      name: 'Flow',
+      rounds: 1,
+      tagIds: [],
+      startItems: [lib[0]],
+      mainItems: [],
+      endItems: [],
+    };
+    saveRoutines([routine]);
+    const loadedRoutines = loadRoutines();
+    expect(
+      loadedRoutines[0].startItems[0].kind === 'block' && loadedRoutines[0].startItems[0].tagIds,
+    ).toEqual(['gt-a', 'gt-b']);
+
+    const after = deleteGroupTypeAndNullify('gt-a', [], lib, loadedRoutines);
+    expect(after.library[0].kind === 'block' && after.library[0].tagIds).toEqual(['gt-b']);
+    expect(
+      after.routines[0].startItems[0].kind === 'block' && after.routines[0].startItems[0].tagIds,
+    ).toEqual(['gt-b']);
+  });
+
   it('sanitizes targetReps and manualAdvance (allowed on Work/General only)', () => {
     localStorage.setItem(
       STORAGE_KEYS_V2.library,

@@ -109,6 +109,11 @@
           "type": "string",
           "enum": ["preset_hydration_name", "preset_transition_name"]
         },
+        "tagIds": {
+          "type": "array",
+          "items": { "type": "string", "minLength": 1 },
+          "uniqueItems": true
+        },
         "typeId": { "type": "string", "minLength": 1 },
         "durationSeconds": { "type": "integer", "minimum": 1, "maximum": 3599 },
         "iconName": { "$ref": "#/$defs/blockIconKey" },

@@ -285,7 +285,11 @@ export function computeRoutineExpandedStepCount(
 }
 
 function cloneBlockWithFreshId(block: TimeBlockV2, genId: () => string): TimeBlockV2 {
-  return { ...block, id: genId() };
+  return {
+    ...block,
+    id: genId(),
+    ...(block.tagIds ? { tagIds: [...block.tagIds] } : {}),
+  };
 }
 
 /** Deep-clones a TimeBlock or WorkoutGroup tree assigning new IDs to every node. */

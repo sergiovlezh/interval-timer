@@ -94,6 +94,7 @@ export interface TimeBlock {
   id: string;
   name: string;
   defaultNameKey?: DefaultSeedBlockNameKey;
+  tagIds?: string[];
   typeId: string;
   durationSeconds: number;
   iconName: TimeBlockIconKey;

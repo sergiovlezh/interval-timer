@@ -112,6 +112,7 @@ export function LibraryScreen({
     deleteLibraryItem,
     setLibraryItemPinned,
     touchLibraryItemUsed,
+    saveGroupType,
   } = useApp();
   const isDesktop = useIsDesktopPointer();
   const isDesktopViewport = useIsDesktopViewport();
@@ -529,6 +530,8 @@ export function LibraryScreen({
           initialBlock={editingRootBlock.block}
           isNew={editingRootBlock.isNew}
           blockTypes={blockTypes}
+          groupTypes={groupTypes}
+          onCreateTag={saveGroupType}
           onBack={() => setEditingRootBlock(null)}
           onSave={handleSaveRootBlock}
         />
@@ -586,6 +589,7 @@ export function LibraryScreen({
           onChange={setEditingGroup}
           onBack={() => setEditingGroup(null)}
           onSave={handleSaveRootGroup}
+          onCreateTag={saveGroupType}
           onOpenAddBlock={() =>
             setBlockModalState({ block: newWorkBlock(45), isNew: true, target: 'l1' })
           }
@@ -788,6 +792,9 @@ export function LibraryScreen({
                 const bt = resolveBlockType(item.typeId, blockTypes);
                 const colors = getSemanticColorVars(bt.colorKey);
                 const hasVisual = Boolean(item.iconEmoji) || item.iconName !== 'none';
+                const blockTags = (item.tagIds ?? [])
+                  .map((id) => groupTypes.find((g) => g.id === id))
+                  .filter((g): g is NonNullable<typeof g> => g !== undefined);
                 return (
                   <article key={item.id} className={cardClass} {...cardProps}>
                     <div className="flex items-start justify-between gap-3">
@@ -818,6 +825,18 @@ export function LibraryScreen({
                             >
                               {resolveBlockTypeLabel(bt, t)}
                             </span>
+                            {blockTags.map((tag) => {
+                              const c = getSemanticColorVars(tag.colorKey);
+                              return (
+                                <span
+                                  key={tag.id}
+                                  className="rounded-full px-2 py-0.5 text-[11px] font-semibold"
+                                  style={{ backgroundColor: c.containerVar, color: c.onContainerVar }}
+                                >
+                                  {resolveGroupTypeLabel(tag, t)}
+                                </span>
+                              );
+                            })}
                             <span className="font-mono-tnum">
                               {formatEstimatedDurationSeconds(duration, isEstimated)}
                             </span>

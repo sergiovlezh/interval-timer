@@ -1,5 +1,6 @@
 import { useId, useMemo, useState } from 'react';
 import { BuilderDurationRow } from './BuilderDurationRow.tsx';
+import { CompactTagSelector } from './CompactTagSelector.tsx';
 import { DurationPickerDialog } from './DurationPickerDialog.tsx';
 import {
   AddIcon,
@@ -82,6 +83,8 @@ interface GroupNodeEditorProps {
   onEditBlock: (block: TimeBlock) => void;
   onOpenAddSubGroup?: () => void;
   onDrillIntoSubGroup?: (subGroupId: string) => void;
+  showTags?: boolean;
+  onCreateTag?: (newTag: GroupTypeDefinition) => void;
 }
 
 export function GroupNodeEditor({
@@ -100,6 +103,8 @@ export function GroupNodeEditor({
   onEditBlock,
   onOpenAddSubGroup,
   onDrillIntoSubGroup,
+  showTags = true,
+  onCreateTag,
 }: GroupNodeEditorProps) {
   const { t } = useI18n();
   const nameId = useId();
@@ -169,14 +174,6 @@ export function GroupNodeEditor({
       items: group.items.map((it) =>
         it.kind === 'block' && it.id === blockId ? { ...it, durationSeconds: clamped } : it,
       ),
-    });
-  };
-
-  const toggleTag = (tagId: string) => {
-    const has = group.tagIds.includes(tagId);
-    onChange({
-      ...group,
-      tagIds: has ? group.tagIds.filter((id) => id !== tagId) : [...group.tagIds, tagId],
     });
   };
 
@@ -337,39 +334,14 @@ export function GroupNodeEditor({
           ) : null}
         </div>
 
-        {/* Multi-select Tags (root groups only) */}
-        {depth === 1 && groupTypes.length > 0 ? (
-          <div className="flex flex-col gap-1.5">
-            <span className="text-xs font-medium text-on-surface-variant">
-              {t('group_tags_label')}
-            </span>
-            <div className="flex flex-wrap gap-2">
-              {groupTypes.map((gt) => {
-                const selected = group.tagIds.includes(gt.id);
-                const colors = getSemanticColorVars(gt.colorKey);
-                return (
-                  <button
-                    key={gt.id}
-                    type="button"
-                    aria-pressed={selected}
-                    onClick={() => toggleTag(gt.id)}
-                    className={`flex min-h-9 items-center gap-1.5 rounded-full border px-3 text-xs font-medium ${
-                      selected
-                        ? 'border-transparent bg-primary-container text-on-primary-container'
-                        : 'border-outline-variant bg-surface-container text-on-surface'
-                    }`}
-                  >
-                    <span
-                      className="h-2 w-2 rounded-full"
-                      style={{ backgroundColor: selected ? 'currentColor' : colors.accentVar }}
-                      aria-hidden="true"
-                    />
-                    <span>{resolveGroupTypeLabel(gt, t)}</span>
-                  </button>
-                );
-              })}
-            </div>
-          </div>
+        {/* Compact Multi-select Tags (standalone root groups only, hidden at depth 2 or inside routines) */}
+        {depth === 1 && showTags && onCreateTag ? (
+          <CompactTagSelector
+            allTags={groupTypes}
+            selectedTagIds={group.tagIds}
+            onChangeSelected={(nextTagIds) => onChange({ ...group, tagIds: nextTagIds })}
+            onCreateTag={onCreateTag}
+          />
         ) : null}
 
         {/* Preparation (above Sets, same order as the Timer tab) */}

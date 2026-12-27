@@ -422,11 +422,22 @@ function sanitizeTimeBlock(raw: unknown, requireName: boolean): TimeBlock | null
       ? obj.lastUsedAt
       : undefined;
 
+  const tagIds = Array.isArray(obj.tagIds)
+    ? Array.from(
+        new Set(
+          obj.tagIds
+            .filter((x): x is string => typeof x === 'string' && x.trim().length > 0)
+            .map((x) => x.trim()),
+        ),
+      )
+    : [];
+
   const base: TimeBlock = defaultNameKey
     ? { kind: 'block', id: obj.id, name, defaultNameKey, typeId, durationSeconds, iconName }
     : { kind: 'block', id: obj.id, name, typeId, durationSeconds, iconName };
   return {
     ...base,
+    ...(tagIds.length > 0 ? { tagIds } : {}),
     ...(iconEmoji !== undefined ? { iconEmoji } : {}),
     ...(targetReps !== undefined ? { targetReps } : {}),
     ...(manualAdvance ? { manualAdvance: true } : {}),
@@ -843,7 +854,12 @@ export function deleteBlockTypeAndReassign(
 }
 
 function nullifyGroupTypeInNode<T extends LibraryItem>(node: T, removedId: string): T {
-  if (node.kind === 'block') return node;
+  if (node.kind === 'block') {
+    if (!node.tagIds || !node.tagIds.includes(removedId)) return node;
+    const nextTagIds = node.tagIds.filter((id) => id !== removedId);
+    const { tagIds: _dropped, ...rest } = node;
+    return (nextTagIds.length > 0 ? { ...rest, tagIds: nextTagIds } : rest) as T;
+  }
   return {
     ...node,
     tagIds: node.tagIds.filter((id) => id !== removedId),

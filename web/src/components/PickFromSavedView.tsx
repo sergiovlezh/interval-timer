@@ -149,6 +149,9 @@ export function PickFromSavedView({
                 const bt = resolveBlockType(item.typeId, blockTypes);
                 const colors = getSemanticColorVars(bt.colorKey);
                 const hasVisual = Boolean(item.iconEmoji) || item.iconName !== 'none';
+                const blockTags = (item.tagIds ?? [])
+                  .map((id) => groupTypes.find((g) => g.id === id))
+                  .filter((g): g is NonNullable<typeof g> => g !== undefined);
                 return (
                   <button
                     key={item.id}
@@ -184,6 +187,18 @@ export function PickFromSavedView({
                         >
                           {resolveBlockTypeLabel(bt, t)}
                         </span>
+                        {blockTags.map((tag) => {
+                          const c = getSemanticColorVars(tag.colorKey);
+                          return (
+                            <span
+                              key={tag.id}
+                              className="rounded-full px-2 py-0.5 text-[11px] font-semibold"
+                              style={{ backgroundColor: c.containerVar, color: c.onContainerVar }}
+                            >
+                              {resolveGroupTypeLabel(tag, t)}
+                            </span>
+                          );
+                        })}
                         <span className="font-mono-tnum">
                           {formatEstimatedDurationSeconds(duration, isEstimated)}
                         </span>

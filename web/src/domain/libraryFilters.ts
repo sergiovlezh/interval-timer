@@ -51,8 +51,8 @@ export function filterLibraryItems(
       return false;
     }
     if (state.tagIds.length > 0) {
-      if (item.kind !== 'group') return false;
-      if (!item.tagIds.some((id) => state.tagIds.includes(id))) return false;
+      const itemTagIds = item.tagIds ?? [];
+      if (!itemTagIds.some((id) => state.tagIds.includes(id))) return false;
     }
     if (state.pinnedOnly) {
       if (!(item.kind === 'group' && item.pinnedToQuickAccess && isQuickBuilderCompatible(item))) {
