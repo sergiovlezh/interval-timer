@@ -202,6 +202,17 @@ fun TimersScreenV2(
     }
   }
 
+  fun clearBuilder() {
+    sets = 3
+    prepSeconds = 5
+    workSeconds = 60
+    restSeconds = 60
+    coolDownSeconds = 0
+    workTargetReps = null
+    workManualAdvance = false
+    selectedTimerId = null
+  }
+
   Scaffold(
     containerColor = MaterialTheme.colorScheme.background,
     snackbarHost = { UndoSnackbarHost(snackbarHostState) },
@@ -432,6 +443,17 @@ fun TimersScreenV2(
                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
               )
             }
+          }
+
+          TextButton(
+            onClick = ::clearBuilder,
+            contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp),
+          ) {
+            Text(
+              text = stringResource(R.string.action_clear),
+              style = MaterialTheme.typography.labelLarge,
+              color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
           }
         }
       }
