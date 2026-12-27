@@ -547,23 +547,6 @@ fun TimersScreenV2(
           modifier = Modifier.padding(16.dp),
           verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-          // Sets
-          BuilderStepperRow(
-            title = stringResource(R.string.sets_title),
-            subtitle = stringResource(R.string.sets_subtitle),
-            accentColor = MaterialTheme.colorScheme.primary,
-            displayValue = sets.toString(),
-            compact = compact,
-            tintValueWithAccent = false,
-            canDecrease = sets > 1,
-            canIncrease = sets < 99,
-            onDecrease = { sets = (sets - 1).coerceAtLeast(1) },
-            onIncrease = { sets = (sets + 1).coerceAtMost(99) },
-            onValueClick = null,
-          )
-
-          HorizontalDivider(color = dividerColor)
-
           // Preparation (optional)
           if (prepSeconds > 0) {
             BuilderStepperRow(
@@ -590,6 +573,23 @@ fun TimersScreenV2(
               Text(stringResource(R.string.add_preparation_cta), maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
           }
+
+          HorizontalDivider(color = dividerColor)
+
+          // Sets
+          BuilderStepperRow(
+            title = stringResource(R.string.sets_title),
+            subtitle = stringResource(R.string.sets_subtitle),
+            accentColor = MaterialTheme.colorScheme.primary,
+            displayValue = sets.toString(),
+            compact = compact,
+            tintValueWithAccent = false,
+            canDecrease = sets > 1,
+            canIncrease = sets < 99,
+            onDecrease = { sets = (sets - 1).coerceAtLeast(1) },
+            onIncrease = { sets = (sets + 1).coerceAtMost(99) },
+            onValueClick = null,
+          )
 
           HorizontalDivider(color = dividerColor)
 
