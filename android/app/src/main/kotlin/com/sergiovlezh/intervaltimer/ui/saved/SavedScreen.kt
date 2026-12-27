@@ -28,7 +28,6 @@ import androidx.compose.material.icons.rounded.FilterList
 import androidx.compose.material.icons.rounded.FitnessCenter
 import androidx.compose.material.icons.rounded.Layers
 import androidx.compose.material.icons.rounded.PlayArrow
-import androidx.compose.material.icons.rounded.PushPin
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.Timer
 import androidx.compose.material3.Badge
@@ -89,6 +88,7 @@ import com.sergiovlezh.intervaltimer.domain.model.TimeBlockV2
 import com.sergiovlezh.intervaltimer.domain.model.TimerSettings
 import com.sergiovlezh.intervaltimer.domain.model.WorkoutGroup
 import com.sergiovlezh.intervaltimer.service.TimerSessionController
+import com.sergiovlezh.intervaltimer.ui.components.PinToggleIconButton
 import com.sergiovlezh.intervaltimer.ui.components.SavedFilterSheet
 import com.sergiovlezh.intervaltimer.ui.components.UndoSnackbarHost
 import com.sergiovlezh.intervaltimer.ui.components.showErrorSnackbar
@@ -291,7 +291,7 @@ fun SavedScreen(
                   }
                 }
               },
-              onTogglePin = if (item is WorkoutGroup && isQuickBuilderCompatible(item)) {
+              onTogglePin = if (item is WorkoutGroup && (item.pinnedToQuickAccess || isQuickBuilderCompatible(item))) {
                 {
                   val label = getDisplayName(item)
                   val nextPinned = !item.pinnedToQuickAccess
@@ -538,21 +538,16 @@ private fun SavedItemCard(
         verticalAlignment = Alignment.CenterVertically,
       ) {
         if (onTogglePin != null && item is WorkoutGroup) {
-          IconButton(onClick = onTogglePin, modifier = Modifier.size(38.dp)) {
-            Icon(
-              Icons.Rounded.PushPin,
-              contentDescription = stringResource(
-                if (item.pinnedToQuickAccess) R.string.library_unpin_cd else R.string.library_pin_cd,
-                displayName,
-              ),
-              tint = if (item.pinnedToQuickAccess) {
-                MaterialTheme.colorScheme.primary
-              } else {
-                MaterialTheme.colorScheme.onSurfaceVariant
-              },
-              modifier = Modifier.size(18.dp),
-            )
-          }
+          PinToggleIconButton(
+            pinned = item.pinnedToQuickAccess,
+            contentDescription = stringResource(
+              if (item.pinnedToQuickAccess) R.string.library_unpin_cd else R.string.library_pin_cd,
+              displayName,
+            ),
+            onClick = onTogglePin,
+            buttonSize = 38.dp,
+            iconSize = 18.dp,
+          )
         }
         IconButton(onClick = onDuplicate, modifier = Modifier.size(38.dp)) {
           Icon(

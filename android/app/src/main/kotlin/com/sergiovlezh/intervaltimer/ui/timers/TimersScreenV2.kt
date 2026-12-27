@@ -95,6 +95,7 @@ import com.sergiovlezh.intervaltimer.domain.model.TimerSettings
 import com.sergiovlezh.intervaltimer.domain.model.WorkoutGroup
 import com.sergiovlezh.intervaltimer.service.TimerSessionController
 import com.sergiovlezh.intervaltimer.ui.components.DurationPickerDialog
+import com.sergiovlezh.intervaltimer.ui.components.PinToggleIconButton
 import com.sergiovlezh.intervaltimer.ui.components.RepsConfigSection
 import com.sergiovlezh.intervaltimer.ui.components.UndoSnackbarHost
 import com.sergiovlezh.intervaltimer.ui.components.showErrorSnackbar
@@ -338,7 +339,13 @@ fun TimersScreenV2(
         Row(verticalAlignment = Alignment.CenterVertically) {
           if (selectedTimer != null) {
             val isPinned = selectedTimer.pinnedToQuickAccess
-            IconButton(
+            PinToggleIconButton(
+              pinned = isPinned,
+              contentDescription = stringResource(
+                if (isPinned) R.string.unpin_timer_cd else R.string.pin_timer_cd,
+              ),
+              buttonSize = 40.dp,
+              iconSize = 20.dp,
               onClick = {
                 val target = selectedTimer
                 val nextPinned = !isPinned
@@ -367,15 +374,7 @@ fun TimersScreenV2(
                   }
                 }
               },
-            ) {
-              Icon(
-                imageVector = Icons.Rounded.PushPin,
-                contentDescription = stringResource(
-                  if (isPinned) R.string.unpin_timer_cd else R.string.pin_timer_cd,
-                ),
-                tint = if (isPinned) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
-              )
-            }
+            )
           }
 
           IconButton(
