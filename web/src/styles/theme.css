@@ -422,8 +422,23 @@ dialog::backdrop {
   animation: drawer-slide-in 260ms cubic-bezier(0.2, 0, 0, 1);
 }
 
+/* Bottom sheet slide-up animation (mobile) */
+@keyframes sheet-slide-up {
+  from {
+    transform: translateY(100%);
+  }
+  to {
+    transform: translateY(0);
+  }
+}
+
+.animate-sheet-up {
+  animation: sheet-slide-up 260ms cubic-bezier(0.2, 0, 0, 1);
+}
+
 @media (prefers-reduced-motion: reduce) {
-  .animate-drawer-in {
+  .animate-drawer-in,
+  .animate-sheet-up {
     animation: none;
   }
   *,
