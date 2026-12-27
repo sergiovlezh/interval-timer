@@ -114,7 +114,7 @@
     <string name="timer_created_snackbar">Saved \"%1$s\"</string>
     <string name="timer_deleted_snackbar">Deleted \"%1$s\"</string>
     <string name="timer_pinned_snackbar">Pinned \"%1$s\" to Quick Access</string>
-    <string name="timer_pin_limit_snackbar">Quick Access allows up to %1$d pinned timers</string>
+    <string name="timer_pin_limit_snackbar">Couldn\'t pin — limit of %1$d pinned timers reached. Unpin one first.</string>
     <string name="timer_unpinned_snackbar">Removed \"%1$s\" from Quick Access (still in Saved)</string>
     <string name="quick_access_more_cd">See all saved timers in Saved</string>
     <string name="quick_access_caption_all">Quick Access shows %1$d (max %2$d) · All items are in Saved</string>

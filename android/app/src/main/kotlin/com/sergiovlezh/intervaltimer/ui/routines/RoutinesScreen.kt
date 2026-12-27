@@ -83,6 +83,7 @@ import com.sergiovlezh.intervaltimer.domain.model.WorkoutGroup
 import com.sergiovlezh.intervaltimer.service.TimerSessionController
 import com.sergiovlezh.intervaltimer.ui.components.SavedFilterSheet
 import com.sergiovlezh.intervaltimer.ui.components.UndoSnackbarHost
+import com.sergiovlezh.intervaltimer.ui.components.showErrorSnackbar
 import com.sergiovlezh.intervaltimer.ui.components.resolveDefaultNameKey
 import com.sergiovlezh.intervaltimer.ui.components.resolveGroupTypeLabel
 import com.sergiovlezh.intervaltimer.ui.components.resolveLibraryItemDisplayName
@@ -169,7 +170,7 @@ fun RoutinesScreen(
           onNavigateToActiveTimer()
         }
       }.onFailure {
-        snackbarHostState.showSnackbar(
+        snackbarHostState.showErrorSnackbar(
           resources.getString(R.string.routine_max_steps_error, MAX_EXPANDED_STEPS),
         )
       }

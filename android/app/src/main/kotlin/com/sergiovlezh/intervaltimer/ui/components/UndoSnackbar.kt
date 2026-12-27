@@ -1,13 +1,22 @@
 package com.sergiovlezh.intervaltimer.ui.components
 
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.ErrorOutline
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Snackbar
 import androidx.compose.material3.SnackbarData
+import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarResult
+import androidx.compose.material3.SnackbarVisuals
 import androidx.compose.material3.SwipeToDismissBox
 import androidx.compose.material3.SwipeToDismissBoxValue
 import androidx.compose.material3.Text
@@ -15,8 +24,30 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberSwipeToDismissBoxState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+
+/** Custom snackbar visuals carrying optional error styling. */
+data class AppSnackbarVisuals(
+  override val message: String,
+  override val actionLabel: String? = null,
+  override val withDismissAction: Boolean = false,
+  override val duration: SnackbarDuration = SnackbarDuration.Short,
+  val isError: Boolean = false,
+) : SnackbarVisuals
+
+/** Displays an error-styled snackbar with error container colors and alert icon. */
+suspend fun SnackbarHostState.showErrorSnackbar(
+  message: String,
+  duration: SnackbarDuration = SnackbarDuration.Long,
+): SnackbarResult = showSnackbar(
+  AppSnackbarVisuals(
+    message = message,
+    duration = duration,
+    isError = true,
+  ),
+)
 
 /**
  * Swipe-to-dismiss Undo Snackbar (no close × button on Android),
@@ -32,11 +63,22 @@ fun UndoSnackbarHost(
     hostState = hostState,
     modifier = modifier.padding(horizontal = 16.dp, vertical = 12.dp),
   ) { data: SnackbarData ->
+    val isError = (data.visuals as? AppSnackbarVisuals)?.isError == true
     val dismissState = rememberSwipeToDismissBoxState()
     LaunchedEffect(dismissState.currentValue) {
       if (dismissState.currentValue != SwipeToDismissBoxValue.Settled) {
         data.dismiss()
       }
+    }
+    val containerColor = if (isError) {
+      MaterialTheme.colorScheme.errorContainer
+    } else {
+      MaterialTheme.colorScheme.inverseSurface
+    }
+    val contentColor = if (isError) {
+      MaterialTheme.colorScheme.onErrorContainer
+    } else {
+      MaterialTheme.colorScheme.inverseOnSurface
     }
     SwipeToDismissBox(
       state = dismissState,
@@ -44,23 +86,36 @@ fun UndoSnackbarHost(
       content = {
         Snackbar(
           shape = RoundedCornerShape(16.dp),
-          containerColor = MaterialTheme.colorScheme.inverseSurface,
-          contentColor = MaterialTheme.colorScheme.inverseOnSurface,
+          containerColor = containerColor,
+          contentColor = contentColor,
           action = data.visuals.actionLabel?.let { label ->
             {
               TextButton(onClick = { data.performAction() }) {
                 Text(
                   text = label,
-                  color = MaterialTheme.colorScheme.inversePrimary,
+                  color = if (isError) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.inversePrimary,
                 )
               }
             }
           },
         ) {
-          Text(
-            text = data.visuals.message,
-            style = MaterialTheme.typography.bodyMedium,
-          )
+          Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+          ) {
+            if (isError) {
+              Icon(
+                imageVector = Icons.Rounded.ErrorOutline,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.error,
+                modifier = Modifier.size(20.dp),
+              )
+            }
+            Text(
+              text = data.visuals.message,
+              style = MaterialTheme.typography.bodyMedium,
+            )
+          }
         }
       },
     )

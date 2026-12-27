@@ -97,6 +97,7 @@ import com.sergiovlezh.intervaltimer.service.TimerSessionController
 import com.sergiovlezh.intervaltimer.ui.components.DurationPickerDialog
 import com.sergiovlezh.intervaltimer.ui.components.RepsConfigSection
 import com.sergiovlezh.intervaltimer.ui.components.UndoSnackbarHost
+import com.sergiovlezh.intervaltimer.ui.components.showErrorSnackbar
 import com.sergiovlezh.intervaltimer.ui.components.visualTokens
 import java.util.UUID
 import kotlinx.coroutines.launch
@@ -358,7 +359,7 @@ fun TimersScreenV2(
                       }
                     }
                     PinResult.LimitReached -> {
-                      snackbarHostState.showSnackbar(
+                      snackbarHostState.showErrorSnackbar(
                         resources.getString(R.string.timer_pin_limit_snackbar, MAX_QUICK_ACCESS_TIMERS),
                       )
                     }

@@ -114,7 +114,7 @@
     <string name="timer_created_snackbar">«%1$s» guardado</string>
     <string name="timer_deleted_snackbar">«%1$s» eliminado</string>
     <string name="timer_pinned_snackbar">«%1$s» fijado en Acceso rápido</string>
-    <string name="timer_pin_limit_snackbar">Acceso rápido permite hasta %1$d temporizadores fijados</string>
+    <string name="timer_pin_limit_snackbar">No se pudo fijar: alcanzaste el límite de %1$d temporizadores fijados. Desfija uno primero.</string>
     <string name="timer_unpinned_snackbar">«%1$s» quitado de Acceso rápido (sigue en Guardados)</string>
     <string name="quick_access_more_cd">Ver todos los temporizadores en Guardados</string>
     <string name="quick_access_caption_all">Acceso rápido muestra %1$d (máx. %2$d) · Todos tus elementos están en Guardados</string>

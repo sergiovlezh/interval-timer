@@ -91,6 +91,7 @@ import com.sergiovlezh.intervaltimer.domain.model.WorkoutGroup
 import com.sergiovlezh.intervaltimer.service.TimerSessionController
 import com.sergiovlezh.intervaltimer.ui.components.SavedFilterSheet
 import com.sergiovlezh.intervaltimer.ui.components.UndoSnackbarHost
+import com.sergiovlezh.intervaltimer.ui.components.showErrorSnackbar
 import com.sergiovlezh.intervaltimer.ui.components.resolveDefaultNameKey
 import com.sergiovlezh.intervaltimer.ui.components.resolveGroupTypeLabel
 import com.sergiovlezh.intervaltimer.ui.components.resolveLibraryItemDisplayName
@@ -284,7 +285,7 @@ fun SavedScreen(
                       onNavigateToActiveTimer()
                     }
                   }.onFailure {
-                    snackbarHostState.showSnackbar(
+                    snackbarHostState.showErrorSnackbar(
                       resources.getString(R.string.routine_max_steps_error, MAX_EXPANDED_STEPS),
                     )
                   }
@@ -310,7 +311,7 @@ fun SavedScreen(
                         }
                       }
                       PinResult.LimitReached -> {
-                        snackbarHostState.showSnackbar(
+                        snackbarHostState.showErrorSnackbar(
                           resources.getString(R.string.timer_pin_limit_snackbar, MAX_QUICK_ACCESS_TIMERS),
                         )
                       }
