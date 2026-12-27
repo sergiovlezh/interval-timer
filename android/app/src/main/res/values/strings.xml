@@ -331,6 +331,8 @@
     <string name="palette_cobalt">Cobalt Blue</string>
     <string name="palette_amber">Amber Gold</string>
     <string name="palette_mono">Monochrome White</string>
+    <string name="settings_compact_timer_builder">Compact timer layout</string>
+    <string name="settings_compact_timer_builder_subtitle">Place label and controls on a single row in Timer</string>
 
     <string name="settings_section_sound">Sound &amp; Haptics</string>
     <string name="settings_countdown_beeps">3-2-1 Countdown Beeps</string>

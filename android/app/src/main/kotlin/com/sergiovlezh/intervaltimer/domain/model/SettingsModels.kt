@@ -58,4 +58,5 @@ data class TimerSettings(
   val keepScreenOn: Boolean = true,
   val skipFinalRestOnLastSet: Boolean = true,
   val skipNestedPrepAndCooldown: Boolean = true,
+  val compactTimerBuilder: Boolean = false,
 )

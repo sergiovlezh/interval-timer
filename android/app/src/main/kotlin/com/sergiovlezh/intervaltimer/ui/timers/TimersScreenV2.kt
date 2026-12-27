@@ -41,6 +41,7 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FabPosition
 import androidx.compose.material3.FilledTonalIconButton
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
@@ -535,6 +536,8 @@ fun TimersScreenV2(
       }
 
       // Main 5-part Builder Card
+      val compact = settings.compactTimerBuilder
+      val dividerColor = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.25f)
       Surface(
         shape = RoundedCornerShape(24.dp),
         color = MaterialTheme.colorScheme.surfaceContainer,
@@ -550,12 +553,16 @@ fun TimersScreenV2(
             subtitle = stringResource(R.string.sets_subtitle),
             accentColor = MaterialTheme.colorScheme.primary,
             displayValue = sets.toString(),
+            compact = compact,
+            tintValueWithAccent = false,
             canDecrease = sets > 1,
             canIncrease = sets < 99,
             onDecrease = { sets = (sets - 1).coerceAtLeast(1) },
             onIncrease = { sets = (sets + 1).coerceAtMost(99) },
             onValueClick = null,
           )
+
+          HorizontalDivider(color = dividerColor)
 
           // Preparation (optional)
           if (prepSeconds > 0) {
@@ -564,11 +571,13 @@ fun TimersScreenV2(
               subtitle = stringResource(R.string.preparation_subtitle),
               accentColor = SemanticColorKey.AMBER.visualTokens().accent,
               displayValue = formatDurationSeconds(prepSeconds),
+              compact = compact,
               canDecrease = prepSeconds > 0,
               canIncrease = prepSeconds < MAX_DURATION_SECONDS,
               onDecrease = { prepSeconds = (prepSeconds - 5).coerceAtLeast(0) },
               onIncrease = { prepSeconds = (prepSeconds + 5).coerceAtMost(MAX_DURATION_SECONDS) },
               onValueClick = { editingField = TimerField.PREP },
+              onRemove = { prepSeconds = 0 },
             )
           } else {
             OutlinedButton(
@@ -582,6 +591,8 @@ fun TimersScreenV2(
             }
           }
 
+          HorizontalDivider(color = dividerColor)
+
           // Work
           val workDisplay = if (isEstimated && workTargetReps != null) {
             formatEstimatedDurationSeconds(workTargetReps!! * ESTIMATED_SECONDS_PER_REP, true)
@@ -593,6 +604,7 @@ fun TimersScreenV2(
             subtitle = stringResource(R.string.work_subtitle),
             accentColor = SemanticColorKey.MINT_TEAL.visualTokens().accent,
             displayValue = workDisplay,
+            compact = compact,
             disabled = workManualAdvance,
             canDecrease = !workManualAdvance && workSeconds > 1,
             canIncrease = !workManualAdvance && workSeconds < MAX_DURATION_SECONDS,
@@ -618,18 +630,23 @@ fun TimersScreenV2(
             )
           }
 
+          HorizontalDivider(color = dividerColor)
+
           // Rest
           BuilderStepperRow(
             title = stringResource(R.string.rest_title),
             subtitle = stringResource(R.string.rest_subtitle),
             accentColor = SemanticColorKey.SKY_BLUE.visualTokens().accent,
             displayValue = formatDurationSeconds(restSeconds),
+            compact = compact,
             canDecrease = restSeconds > 0,
             canIncrease = restSeconds < MAX_DURATION_SECONDS,
             onDecrease = { restSeconds = (restSeconds - 5).coerceAtLeast(0) },
             onIncrease = { restSeconds = (restSeconds + 5).coerceAtMost(MAX_DURATION_SECONDS) },
             onValueClick = { editingField = TimerField.REST },
           )
+
+          HorizontalDivider(color = dividerColor)
 
           // Cool Down (optional)
           if (coolDownSeconds > 0) {
@@ -638,11 +655,13 @@ fun TimersScreenV2(
               subtitle = stringResource(R.string.cool_down_subtitle),
               accentColor = SemanticColorKey.LAVENDER.visualTokens().accent,
               displayValue = formatDurationSeconds(coolDownSeconds),
+              compact = compact,
               canDecrease = coolDownSeconds > 0,
               canIncrease = coolDownSeconds < MAX_DURATION_SECONDS,
               onDecrease = { coolDownSeconds = (coolDownSeconds - 5).coerceAtLeast(0) },
               onIncrease = { coolDownSeconds = (coolDownSeconds + 5).coerceAtMost(MAX_DURATION_SECONDS) },
               onValueClick = { editingField = TimerField.COOL_DOWN },
+              onRemove = { coolDownSeconds = 0 },
             )
           } else {
             OutlinedButton(
@@ -844,85 +863,197 @@ private fun BuilderStepperRow(
   displayValue: String,
   canDecrease: Boolean,
   canIncrease: Boolean,
+  compact: Boolean = false,
+  tintValueWithAccent: Boolean = true,
   disabled: Boolean = false,
   onDecrease: () -> Unit,
   onIncrease: () -> Unit,
   onValueClick: (() -> Unit)?,
+  onRemove: (() -> Unit)? = null,
 ) {
-  Row(
-    modifier = Modifier
-      .fillMaxWidth()
-      .alpha(if (disabled) 0.55f else 1f),
-    verticalAlignment = Alignment.CenterVertically,
-    horizontalArrangement = Arrangement.SpaceBetween,
-  ) {
+  if (compact) {
     Row(
+      modifier = Modifier
+        .fillMaxWidth()
+        .alpha(if (disabled) 0.55f else 1f),
       verticalAlignment = Alignment.CenterVertically,
-      horizontalArrangement = Arrangement.spacedBy(8.dp),
-      modifier = Modifier.weight(1f).padding(end = 8.dp),
+      horizontalArrangement = Arrangement.SpaceBetween,
     ) {
-      Box(
-        modifier = Modifier
-          .size(8.dp)
-          .clip(CircleShape)
-          .background(accentColor),
-      )
-      Column {
-        Text(
-          text = title,
-          style = MaterialTheme.typography.titleSmall,
-          color = MaterialTheme.colorScheme.onSurface,
-          maxLines = 1,
-          overflow = TextOverflow.Ellipsis,
+      Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        modifier = Modifier.weight(1f).padding(end = 8.dp),
+      ) {
+        Box(
+          modifier = Modifier
+            .size(8.dp)
+            .clip(CircleShape)
+            .background(accentColor),
         )
-        Text(
-          text = subtitle,
-          style = MaterialTheme.typography.bodySmall,
-          color = MaterialTheme.colorScheme.onSurfaceVariant,
-          maxLines = 1,
-          overflow = TextOverflow.Ellipsis,
-        )
+        Column {
+          Text(
+            text = title,
+            style = MaterialTheme.typography.titleSmall,
+            color = MaterialTheme.colorScheme.onSurface,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+          )
+          Text(
+            text = subtitle,
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+          )
+        }
+      }
+
+      Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(4.dp),
+      ) {
+        FilledTonalIconButton(
+          onClick = onDecrease,
+          enabled = canDecrease && !disabled,
+          modifier = Modifier.size(40.dp),
+          colors = IconButtonDefaults.filledTonalIconButtonColors(
+            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+          ),
+        ) {
+          Icon(Icons.Rounded.Remove, contentDescription = null, modifier = Modifier.size(18.dp))
+        }
+
+        Surface(
+          onClick = { onValueClick?.invoke() },
+          enabled = onValueClick != null && !disabled,
+          shape = CircleShape,
+          color = MaterialTheme.colorScheme.surfaceContainerHigh,
+        ) {
+          Text(
+            text = displayValue,
+            style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
+            color = if (tintValueWithAccent) accentColor else MaterialTheme.colorScheme.onSurface,
+            modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+          )
+        }
+
+        FilledTonalIconButton(
+          onClick = onIncrease,
+          enabled = canIncrease && !disabled,
+          modifier = Modifier.size(40.dp),
+          colors = IconButtonDefaults.filledTonalIconButtonColors(
+            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+          ),
+        ) {
+          Icon(Icons.Rounded.Add, contentDescription = null, modifier = Modifier.size(18.dp))
+        }
       }
     }
-
-    Row(
-      verticalAlignment = Alignment.CenterVertically,
-      horizontalArrangement = Arrangement.spacedBy(4.dp),
+  } else {
+    Column(
+      modifier = Modifier
+        .fillMaxWidth()
+        .padding(vertical = 2.dp)
+        .alpha(if (disabled) 0.55f else 1f),
+      verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-      FilledTonalIconButton(
-        onClick = onDecrease,
-        enabled = canDecrease && !disabled,
-        modifier = Modifier.size(40.dp),
-        colors = IconButtonDefaults.filledTonalIconButtonColors(
-          containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-        ),
+      Row(
+        modifier = Modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.SpaceBetween,
       ) {
-        Icon(Icons.Rounded.Remove, contentDescription = null, modifier = Modifier.size(18.dp))
+        Row(
+          verticalAlignment = Alignment.CenterVertically,
+          horizontalArrangement = Arrangement.spacedBy(10.dp),
+          modifier = Modifier.weight(1f),
+        ) {
+          Box(
+            modifier = Modifier
+              .size(10.dp)
+              .clip(CircleShape)
+              .background(accentColor),
+          )
+          Column {
+            Text(
+              text = title,
+              style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
+              color = MaterialTheme.colorScheme.onSurface,
+              maxLines = 1,
+              overflow = TextOverflow.Ellipsis,
+            )
+            Text(
+              text = subtitle,
+              style = MaterialTheme.typography.bodySmall,
+              color = MaterialTheme.colorScheme.onSurfaceVariant,
+              maxLines = 1,
+              overflow = TextOverflow.Ellipsis,
+            )
+          }
+        }
+        if (onRemove != null) {
+          IconButton(
+            onClick = onRemove,
+            modifier = Modifier.size(36.dp),
+          ) {
+            Icon(
+              imageVector = Icons.Rounded.Close,
+              contentDescription = stringResource(R.string.remove_item_cd, title),
+              tint = MaterialTheme.colorScheme.onSurfaceVariant,
+              modifier = Modifier.size(18.dp),
+            )
+          }
+        }
       }
 
-      Surface(
-        onClick = { onValueClick?.invoke() },
-        enabled = onValueClick != null && !disabled,
-        shape = CircleShape,
-        color = MaterialTheme.colorScheme.surfaceContainerHigh,
+      Row(
+        modifier = Modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End),
       ) {
-        Text(
-          text = displayValue,
-          style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
-          color = MaterialTheme.colorScheme.onSurface,
-          modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
-        )
-      }
+        FilledTonalIconButton(
+          onClick = onDecrease,
+          enabled = canDecrease && !disabled,
+          modifier = Modifier.size(48.dp),
+          colors = IconButtonDefaults.filledTonalIconButtonColors(
+            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+          ),
+        ) {
+          Icon(Icons.Rounded.Remove, contentDescription = null, modifier = Modifier.size(20.dp))
+        }
 
-      FilledTonalIconButton(
-        onClick = onIncrease,
-        enabled = canIncrease && !disabled,
-        modifier = Modifier.size(40.dp),
-        colors = IconButtonDefaults.filledTonalIconButtonColors(
-          containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-        ),
-      ) {
-        Icon(Icons.Rounded.Add, contentDescription = null, modifier = Modifier.size(18.dp))
+        Surface(
+          onClick = { onValueClick?.invoke() },
+          enabled = onValueClick != null && !disabled,
+          shape = CircleShape,
+          color = MaterialTheme.colorScheme.surfaceContainerHigh,
+        ) {
+          Box(
+            modifier = Modifier
+              .size(width = 96.dp, height = 48.dp),
+            contentAlignment = Alignment.Center,
+          ) {
+            Text(
+              text = displayValue,
+              style = MaterialTheme.typography.titleLarge.copy(
+                fontWeight = FontWeight.Bold,
+                fontFeatureSettings = "tnum",
+              ),
+              color = if (tintValueWithAccent) accentColor else MaterialTheme.colorScheme.onSurface,
+              maxLines = 1,
+            )
+          }
+        }
+
+        FilledTonalIconButton(
+          onClick = onIncrease,
+          enabled = canIncrease && !disabled,
+          modifier = Modifier.size(48.dp),
+          colors = IconButtonDefaults.filledTonalIconButtonColors(
+            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+          ),
+        ) {
+          Icon(Icons.Rounded.Add, contentDescription = null, modifier = Modifier.size(20.dp))
+        }
       }
     }
   }

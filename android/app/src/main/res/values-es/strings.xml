@@ -331,6 +331,8 @@
     <string name="palette_cobalt">Azul Cobalto</string>
     <string name="palette_amber">Ámbar Dorado</string>
     <string name="palette_mono">Blanco Monocromo</string>
+    <string name="settings_compact_timer_builder">Modo compacto en Temporizador</string>
+    <string name="settings_compact_timer_builder_subtitle">Alinear nombre y controles en una sola fila</string>
 
     <string name="settings_section_sound">Sonido y vibración</string>
     <string name="settings_countdown_beeps">Pitidos de cuenta regresiva 3-2-1</string>

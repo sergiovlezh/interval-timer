@@ -37,6 +37,7 @@ class SettingsDataStoreTest {
     assertEquals(AlertVolume.LOUD, defaults.alertVolume)
     assertTrue(defaults.audioDuckingEnabled)
     assertTrue(defaults.skipNestedPrepAndCooldown)
+    assertFalse(defaults.compactTimerBuilder)
     assertEquals(defaults, settingsStore.settings.first())
     assertFalse(settingsStore.isSeedInitialized())
 
@@ -54,6 +55,7 @@ class SettingsDataStoreTest {
     settingsStore.setKeepScreenOn(false)
     settingsStore.setSkipFinalRestOnLastSet(false)
     settingsStore.setSkipNestedPrepAndCooldown(false)
+    settingsStore.setCompactTimerBuilder(true)
     settingsStore.markSeedInitialized()
 
     val updated = settingsStore.settings.first()
@@ -73,6 +75,7 @@ class SettingsDataStoreTest {
         keepScreenOn = false,
         skipFinalRestOnLastSet = false,
         skipNestedPrepAndCooldown = false,
+        compactTimerBuilder = true,
       ),
       updated,
     )

@@ -173,6 +173,9 @@ fun SettingsScreen(
     onSkipNestedPrepCooldownChange = { enabled ->
       scope.launch { settingsDataStore.setSkipNestedPrepAndCooldown(enabled) }
     },
+    onCompactTimerBuilderChange = { enabled ->
+      scope.launch { settingsDataStore.setCompactTimerBuilder(enabled) }
+    },
     onLanguageTagChange = { tag ->
       AppLanguageManager.setLanguageTag(context, tag)
     },
@@ -201,6 +204,7 @@ internal fun SettingsContent(
   onKeepScreenOnChange: (Boolean) -> Unit,
   onSkipFinalRestChange: (Boolean) -> Unit,
   onSkipNestedPrepCooldownChange: (Boolean) -> Unit,
+  onCompactTimerBuilderChange: (Boolean) -> Unit,
   onLanguageTagChange: (String?) -> Unit,
   modifier: Modifier = Modifier,
 ) {
@@ -405,6 +409,15 @@ internal fun SettingsContent(
             }
           }
         }
+
+        HorizontalDivider(color = MaterialTheme.colorScheme.surfaceContainerHigh)
+
+        SettingsSwitchRow(
+          label = stringResource(R.string.settings_compact_timer_builder),
+          subtitle = stringResource(R.string.settings_compact_timer_builder_subtitle),
+          checked = settings.compactTimerBuilder,
+          onCheckedChange = onCompactTimerBuilderChange,
+        )
       }
 
       // Section 3: Sound & Haptics
@@ -657,6 +670,7 @@ private fun SettingsSwitchRow(
   label: String,
   checked: Boolean,
   onCheckedChange: (Boolean) -> Unit,
+  subtitle: String? = null,
 ) {
   Row(
     modifier = Modifier
@@ -666,14 +680,24 @@ private fun SettingsSwitchRow(
     horizontalArrangement = Arrangement.SpaceBetween,
     verticalAlignment = Alignment.CenterVertically,
   ) {
-    Text(
-      text = label,
+    Column(
       modifier = Modifier
         .weight(1f)
         .padding(end = 12.dp),
-      style = MaterialTheme.typography.bodyMedium,
-      color = MaterialTheme.colorScheme.onSurface,
-    )
+    ) {
+      Text(
+        text = label,
+        style = MaterialTheme.typography.bodyMedium,
+        color = MaterialTheme.colorScheme.onSurface,
+      )
+      if (subtitle != null) {
+        Text(
+          text = subtitle,
+          style = MaterialTheme.typography.bodySmall,
+          color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+      }
+    }
     Switch(
       checked = checked,
       onCheckedChange = onCheckedChange,
@@ -704,6 +728,7 @@ private fun SettingsContentPreview() {
       onKeepScreenOnChange = {},
       onSkipFinalRestChange = {},
       onSkipNestedPrepCooldownChange = {},
+      onCompactTimerBuilderChange = {},
       onLanguageTagChange = {},
     )
   }
