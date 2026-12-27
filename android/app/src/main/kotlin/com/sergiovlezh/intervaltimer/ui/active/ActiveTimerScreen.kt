@@ -149,6 +149,8 @@ fun ActiveTimerScreen(
   if (state.status == TimerStatus.COMPLETED && workout != null) {
     WorkoutCompleteView(
       workout = workout,
+      actualTotalSeconds = state.actualTotalDurationSeconds,
+      stepActualSeconds = { index -> state.actualStepSeconds(index) },
       onRepeat = { sessionController.repeatLastWorkout() },
       onDone = {
         sessionController.stop()
@@ -842,30 +844,32 @@ private fun QueueSectionRow(
 @Composable
 private fun WorkoutCompleteView(
   workout: ExpandedWorkoutV2,
+  actualTotalSeconds: Int,
+  stepActualSeconds: (Int) -> Int,
   onRepeat: () -> Unit,
   onDone: () -> Unit,
 ) {
   val summary = remember(workout) { computeWorkoutSummaryCounts(workout) }
-  val workSec = remember(workout) {
-    workout.steps.filter { it.role == BlockRole.WORK }.sumOf { it.durationSeconds }
+  val workSec = remember(workout, actualTotalSeconds) {
+    workout.steps.filter { it.role == BlockRole.WORK }.sumOf { stepActualSeconds(it.index) }
   }
-  val restSec = remember(workout) {
-    workout.steps.filter { it.role == BlockRole.REST }.sumOf { it.durationSeconds }
+  val restSec = remember(workout, actualTotalSeconds) {
+    workout.steps.filter { it.role == BlockRole.REST }.sumOf { stepActualSeconds(it.index) }
   }
-  val prepSec = remember(workout) {
-    workout.steps.filter { it.blockTypeId == BUILTIN_BLOCK_TYPE_PREP }.sumOf { it.durationSeconds }
+  val prepSec = remember(workout, actualTotalSeconds) {
+    workout.steps.filter { it.blockTypeId == BUILTIN_BLOCK_TYPE_PREP }.sumOf { stepActualSeconds(it.index) }
   }
-  val coolSec = remember(workout) {
-    workout.steps.filter { it.blockTypeId == BUILTIN_BLOCK_TYPE_COOLDOWN }.sumOf { it.durationSeconds }
+  val coolSec = remember(workout, actualTotalSeconds) {
+    workout.steps.filter { it.blockTypeId == BUILTIN_BLOCK_TYPE_COOLDOWN }.sumOf { stepActualSeconds(it.index) }
   }
-  val blockSec = remember(workout) {
+  val blockSec = remember(workout, actualTotalSeconds) {
     workout.steps
       .filter {
         it.role == BlockRole.TRANSITION &&
           it.blockTypeId != BUILTIN_BLOCK_TYPE_PREP &&
           it.blockTypeId != BUILTIN_BLOCK_TYPE_COOLDOWN
       }
-      .sumOf { it.durationSeconds }
+      .sumOf { stepActualSeconds(it.index) }
   }
 
   Column(
@@ -916,7 +920,7 @@ private fun WorkoutCompleteView(
     ) {
       SummaryStatCard(
         label = stringResource(R.string.workout_complete_total_time),
-        value = formatEstimatedDurationSeconds(workout.totalDurationSeconds, workout.hasEstimatedDuration),
+        value = formatDurationSeconds(actualTotalSeconds),
         modifier = Modifier.weight(1.2f),
       )
       SummaryStatCard(
