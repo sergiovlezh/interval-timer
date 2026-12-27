@@ -67,9 +67,9 @@ import com.sergiovlezh.intervaltimer.domain.model.GroupTypeDefinition
 import com.sergiovlezh.intervaltimer.domain.model.TimeBlockV2
 import com.sergiovlezh.intervaltimer.domain.model.WorkoutGroup
 import com.sergiovlezh.intervaltimer.ui.components.BlockEditorDialog
+import com.sergiovlezh.intervaltimer.ui.components.CompactTagSelector
 import com.sergiovlezh.intervaltimer.ui.components.DurationPickerDialog
 import com.sergiovlezh.intervaltimer.ui.components.ReorderableColumn
-import com.sergiovlezh.intervaltimer.ui.components.TagMultiSelector
 import com.sergiovlezh.intervaltimer.ui.components.blockTypeLabelRes
 import com.sergiovlezh.intervaltimer.ui.components.visualTokens
 import java.util.UUID
@@ -94,6 +94,8 @@ fun GroupNodeEditorScreen(
   onSave: () -> Unit,
   onDrillIntoSubGroup: (String) -> Unit,
   onAddSubGroup: () -> Unit,
+  showTags: Boolean = depth == 1,
+  onCreateTag: (GroupTypeDefinition) -> Unit = {},
 ) {
   val evalOpts = remember(skipFinalRestOnLastSet, skipNestedPrepAndCooldown) {
     TreeEvalOptions(
@@ -212,15 +214,15 @@ fun GroupNodeEditorScreen(
         modifier = Modifier.fillMaxWidth(),
       )
 
-      // Multi-select Tags (no "None")
-      TagMultiSelector(
-        allTags = allTags,
-        selectedTagIds = group.tagIds,
-        onToggle = { id ->
-          val next = if (id in group.tagIds) group.tagIds - id else group.tagIds + id
-          onChange(group.copy(tagIds = next))
-        },
-      )
+      // Compact Multi-select Tags (standalone root groups only, hidden at depth 2 or inside routines)
+      if (depth == 1 && showTags) {
+        CompactTagSelector(
+          allTags = allTags,
+          selectedTagIds = group.tagIds,
+          onChangeSelected = { next -> onChange(group.copy(tagIds = next)) },
+          onCreateTag = onCreateTag,
+        )
+      }
 
       // Preparation (startBlock) ABOVE Sets (hidden at Level 2 when skipNestedPrepAndCooldown is on)
       if (!hideStartEnd) {

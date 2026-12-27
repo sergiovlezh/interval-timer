@@ -432,10 +432,9 @@ private fun SavedItemCard(
       is WorkoutGroup -> if (isCompoundGroup(item)) R.string.item_kind_compound else R.string.item_kind_group
     },
   )
-  val itemTags = if (item is WorkoutGroup) {
-    allTags.filter { it.id in item.tagIds }
-  } else {
-    emptyList()
+  val itemTags = when (item) {
+    is WorkoutGroup -> allTags.filter { it.id in item.tagIds }
+    is TimeBlockV2 -> allTags.filter { it.id in item.tagIds }
   }
 
   Surface(

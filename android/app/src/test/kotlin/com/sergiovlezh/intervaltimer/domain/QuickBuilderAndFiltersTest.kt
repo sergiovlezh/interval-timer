@@ -78,7 +78,13 @@ class QuickBuilderAndFiltersTest {
 
   @Test
   fun compoundGroupIsIncompatibleWithQuickBuilderAndFiltersCorrectly() {
-    val block = TimeBlockV2(id = "b1", name = "Water", typeId = BUILTIN_BLOCK_TYPE_TRANSITION, durationSeconds = 90)
+    val block = TimeBlockV2(
+      id = "b1",
+      name = "Water",
+      tagIds = listOf("gt-warmup"),
+      typeId = BUILTIN_BLOCK_TYPE_TRANSITION,
+      durationSeconds = 90,
+    )
     val simple = quickBuilderValuesToGroup(
       values = QuickBuilderValues(),
       name = "Squat",
@@ -98,6 +104,7 @@ class QuickBuilderAndFiltersTest {
     val library = listOf(block, simple, compound)
 
     assertEquals(listOf(block), filterLibraryItems(library, SavedItemsFilterState(itemTypes = listOf(SavedItemKindFilter.BLOCK)), "") { it.name })
+    assertEquals(listOf(block), filterLibraryItems(library, SavedItemsFilterState(tagIds = listOf("gt-warmup")), "") { it.name })
     assertEquals(listOf(simple), filterLibraryItems(library, SavedItemsFilterState(pinnedOnly = true), "") { it.name })
     assertEquals(listOf(compound), filterLibraryItems(library, SavedItemsFilterState(tagIds = listOf("gt-superset")), "") { it.name })
     assertEquals(listOf(compound), filterLibraryItems(library, SavedItemsFilterState(), "press") { it.name })

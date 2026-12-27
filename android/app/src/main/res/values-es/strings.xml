@@ -72,6 +72,14 @@
     <string name="edit_tag_title">Editar etiqueta</string>
     <string name="add_tag_cta">Nueva etiqueta</string>
     <string name="tags_section_title">Etiquetas</string>
+    <string name="tags_add_cta">Agregar etiquetas</string>
+    <string name="tags_search_or_create_placeholder">Buscar o crear etiqueta…</string>
+    <string name="tags_create_inline_cta">Crear \"%1$s\"</string>
+    <string name="tags_remove_chip_cd">Quitar etiqueta %1$s</string>
+    <string name="tags_expand_cd">Expandir etiquetas seleccionadas</string>
+    <string name="tags_collapse_cd">Contraer etiquetas seleccionadas</string>
+    <string name="tags_more_cd">Ver todas las etiquetas seleccionadas</string>
+    <string name="tags_no_matches_hint">Sin etiquetas que coincidan</string>
     <string name="menu_tags_subtitle">Organiza tus grupos guardados con etiquetas de color</string>
     <string name="menu_tags_title">Etiquetas</string>
     <string name="color_label">Color</string>

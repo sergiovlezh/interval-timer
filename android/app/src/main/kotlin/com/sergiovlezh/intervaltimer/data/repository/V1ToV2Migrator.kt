@@ -350,7 +350,9 @@ fun sanitizeNode(node: WorkoutNode): WorkoutNode = when (node) {
     }
     val cleanManual = if (repsAllowed && cleanReps != null && node.manualAdvance == true) true else null
     val cleanDefaultNameKey = if (node.name.trim().isNotEmpty()) null else node.defaultNameKey
+    val cleanTags = node.tagIds.map { it.trim() }.filter { it.isNotEmpty() }.distinct()
     node.copy(
+      tagIds = cleanTags,
       durationSeconds = node.durationSeconds.coerceIn(1, 3599),
       iconName = cleanIcon,
       iconEmoji = cleanEmoji,
@@ -375,7 +377,11 @@ data class TagCascadeResult(
 )
 
 private fun removeTagFromNode(node: WorkoutNode, removedId: String): WorkoutNode = when (node) {
-  is TimeBlockV2 -> node
+  is TimeBlockV2 -> if (removedId in node.tagIds) {
+    node.copy(tagIds = node.tagIds.filterNot { it == removedId })
+  } else {
+    node
+  }
   is WorkoutGroup -> node.copy(
     tagIds = node.tagIds.filterNot { it == removedId },
     items = node.items.map { removeTagFromNode(it, removedId) },

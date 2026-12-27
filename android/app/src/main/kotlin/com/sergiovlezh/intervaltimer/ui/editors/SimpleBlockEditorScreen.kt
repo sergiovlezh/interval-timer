@@ -36,10 +36,12 @@ import com.sergiovlezh.intervaltimer.domain.engine.MAX_DURATION_SECONDS
 import com.sergiovlezh.intervaltimer.domain.engine.resolveBlockType
 import com.sergiovlezh.intervaltimer.domain.engine.supportsRepsBlockType
 import com.sergiovlezh.intervaltimer.domain.model.ESTIMATED_SECONDS_PER_REP
+import com.sergiovlezh.intervaltimer.domain.model.GroupTypeDefinition
 import com.sergiovlezh.intervaltimer.domain.model.TimeBlockV2
 import com.sergiovlezh.intervaltimer.ui.components.BlockIconPicker
 import com.sergiovlezh.intervaltimer.ui.components.BlockIconSelection
 import com.sergiovlezh.intervaltimer.ui.components.BlockTypeSelector
+import com.sergiovlezh.intervaltimer.ui.components.CompactTagSelector
 import com.sergiovlezh.intervaltimer.ui.components.DurationCard
 import com.sergiovlezh.intervaltimer.ui.components.DurationPickerDialog
 import com.sergiovlezh.intervaltimer.ui.components.RepsConfigSection
@@ -52,6 +54,8 @@ import com.sergiovlezh.intervaltimer.ui.components.visualTokens
 fun SimpleBlockEditorScreen(
   initialBlock: TimeBlockV2,
   isNew: Boolean,
+  allTags: List<GroupTypeDefinition>,
+  onCreateTag: (GroupTypeDefinition) -> Unit,
   onBack: () -> Unit,
   onSave: (TimeBlockV2) -> Unit,
 ) {
@@ -62,6 +66,7 @@ fun SimpleBlockEditorScreen(
   }
 
   var name by remember(initialBlock.id) { mutableStateOf(initialResolvedName) }
+  var tagIds by remember(initialBlock.id) { mutableStateOf(initialBlock.tagIds) }
   var typeId by remember(initialBlock.id) { mutableStateOf(initialBlock.typeId) }
   var durationSeconds by remember(initialBlock.id) {
     mutableIntStateOf(initialBlock.durationSeconds.coerceIn(1, MAX_DURATION_SECONDS))
@@ -88,6 +93,7 @@ fun SimpleBlockEditorScreen(
         id = initialBlock.id,
         name = name.trim(),
         defaultNameKey = null,
+        tagIds = tagIds,
         typeId = typeId,
         durationSeconds = durationSeconds.coerceIn(1, MAX_DURATION_SECONDS),
         iconName = icon.iconName,
@@ -152,6 +158,13 @@ fun SimpleBlockEditorScreen(
         placeholder = { Text(stringResource(R.string.block_name_placeholder)) },
         singleLine = true,
         modifier = Modifier.fillMaxWidth(),
+      )
+
+      CompactTagSelector(
+        allTags = allTags,
+        selectedTagIds = tagIds,
+        onChangeSelected = { tagIds = it },
+        onCreateTag = onCreateTag,
       )
 
       BlockTypeSelector(selectedTypeId = typeId, onSelect = { typeId = it })

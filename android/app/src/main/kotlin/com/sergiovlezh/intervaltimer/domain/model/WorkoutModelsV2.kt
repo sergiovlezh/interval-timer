@@ -186,6 +186,7 @@ data class TimeBlockV2(
   @EncodeDefault(EncodeDefault.Mode.ALWAYS)
   override val name: String,
   val defaultNameKey: String? = null,
+  val tagIds: List<String> = emptyList(),
   @EncodeDefault(EncodeDefault.Mode.ALWAYS)
   val typeId: String = BUILTIN_BLOCK_TYPE_TRANSITION,
   @EncodeDefault(EncodeDefault.Mode.ALWAYS)

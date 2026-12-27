@@ -72,6 +72,14 @@
     <string name="edit_tag_title">Edit tag</string>
     <string name="add_tag_cta">New tag</string>
     <string name="tags_section_title">Tags</string>
+    <string name="tags_add_cta">Add tags</string>
+    <string name="tags_search_or_create_placeholder">Search or create tag…</string>
+    <string name="tags_create_inline_cta">Create \"%1$s\"</string>
+    <string name="tags_remove_chip_cd">Remove tag %1$s</string>
+    <string name="tags_expand_cd">Expand selected tags</string>
+    <string name="tags_collapse_cd">Collapse selected tags</string>
+    <string name="tags_more_cd">View all selected tags</string>
+    <string name="tags_no_matches_hint">No matching tags</string>
     <string name="menu_tags_subtitle">Organize saved groups with color tags</string>
     <string name="menu_tags_title">Tags</string>
     <string name="color_label">Color</string>

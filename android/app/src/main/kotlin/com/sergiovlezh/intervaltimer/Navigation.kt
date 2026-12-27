@@ -185,6 +185,10 @@ fun AppNavigation(
               SimpleBlockEditorScreen(
                 initialBlock = block,
                 isNew = route.blockId == null,
+                allTags = tags,
+                onCreateTag = { newTag ->
+                  scope.launch { container.workoutRepositoryV2.saveGroupType(newTag) }
+                },
                 onBack = { if (backStack.size > 1) backStack.removeLastOrNull() },
                 onSave = { saved ->
                   scope.launch {
@@ -268,6 +272,9 @@ fun AppNavigation(
                       container.workoutRepositoryV2.saveLibraryItem(currentGroup.copy(name = currentGroup.name.trim()))
                       if (backStack.size > 1) backStack.removeLastOrNull()
                     }
+                  },
+                  onCreateTag = { newTag ->
+                    scope.launch { container.workoutRepositoryV2.saveGroupType(newTag) }
                   },
                   onDrillIntoSubGroup = { sid -> drillSubId = sid },
                   onAddSubGroup = {

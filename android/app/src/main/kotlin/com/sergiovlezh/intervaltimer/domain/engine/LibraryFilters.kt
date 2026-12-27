@@ -50,8 +50,11 @@ fun filterLibraryItems(
       return@filter false
     }
     if (state.tagIds.isNotEmpty()) {
-      if (item !is WorkoutGroup) return@filter false
-      if (item.tagIds.none { it in state.tagIds }) return@filter false
+      val itemTagIds = when (item) {
+        is WorkoutGroup -> item.tagIds
+        is TimeBlockV2 -> item.tagIds
+      }
+      if (itemTagIds.none { it in state.tagIds }) return@filter false
     }
     if (state.pinnedOnly && !isQuickAccessCompatible(item)) {
       return@filter false

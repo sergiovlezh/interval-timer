@@ -84,8 +84,8 @@ import com.sergiovlezh.intervaltimer.domain.model.TimeBlockV2
 import com.sergiovlezh.intervaltimer.domain.model.TimerSettings
 import com.sergiovlezh.intervaltimer.domain.model.WorkoutGroup
 import com.sergiovlezh.intervaltimer.ui.components.BlockEditorDialog
+import com.sergiovlezh.intervaltimer.ui.components.CompactTagSelector
 import com.sergiovlezh.intervaltimer.ui.components.ReorderableColumn
-import com.sergiovlezh.intervaltimer.ui.components.TagMultiSelector
 import com.sergiovlezh.intervaltimer.ui.components.resolveLibraryItemDisplayName
 import com.sergiovlezh.intervaltimer.ui.components.visualTokens
 import com.sergiovlezh.intervaltimer.ui.editors.GroupNodeEditorScreen
@@ -211,6 +211,7 @@ fun EditRoutineScreen(
           },
           onBack = { drill = RoutineDrill.Root },
           onSave = { drill = RoutineDrill.Root },
+          showTags = false,
           onDrillIntoSubGroup = { subId -> drill = RoutineDrill.L2(d.zone, d.groupId, subId) },
           onAddSubGroup = {
             val newSub = WorkoutGroup(
@@ -363,11 +364,11 @@ fun EditRoutineScreen(
         modifier = Modifier.fillMaxWidth(),
       )
 
-      TagMultiSelector(
+      CompactTagSelector(
         allTags = tags,
         selectedTagIds = tagIds,
-        label = stringResource(R.string.routine_tags_label),
-        onToggle = { id -> tagIds = if (id in tagIds) tagIds - id else tagIds + id },
+        onChangeSelected = { tagIds = it },
+        onCreateTag = { newTag -> scope.launch { repository.saveGroupType(newTag) } },
       )
 
       // Unlocked Rounds Stepper ("Main sequence repetitions")

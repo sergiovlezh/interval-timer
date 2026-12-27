@@ -200,4 +200,17 @@ class V1ToV2MigratorTest {
     assertEquals(listOf("gt-exercise"), updatedRoutine.tagIds)
     assertEquals(listOf("gt-exercise"), (updatedRoutine.mainItems[0] as WorkoutGroup).tagIds)
   }
+
+  @Test
+  fun deletingTagRemovesIdFromStandaloneSimpleBlocksToo() {
+    val taggedBlock = TimeBlockV2(
+      id = "blk-1",
+      name = "Hydration",
+      tagIds = listOf("gt-warmup", "gt-stretch"),
+      durationSeconds = 60,
+    )
+    val result = deleteGroupTypeAndCascade("gt-warmup", DEFAULT_GROUP_TYPES, listOf(taggedBlock), emptyList())
+    val updated = result.library[0] as TimeBlockV2
+    assertEquals(listOf("gt-stretch"), updated.tagIds)
+  }
 }

@@ -102,6 +102,12 @@ fun resolveGroupTypeLabel(tag: GroupTypeDefinition): String {
   return resolveDefaultNameKey(tag.defaultNameKey)
 }
 
+fun resolveGroupTypeLabel(resources: Resources, tag: GroupTypeDefinition): String {
+  val trimmed = tag.name.trim()
+  if (trimmed.isNotEmpty()) return trimmed
+  return resolveDefaultNameKey(resources, tag.defaultNameKey)
+}
+
 fun resolveGroupTypeLabel(context: Context, tag: GroupTypeDefinition): String {
   val trimmed = tag.name.trim()
   if (trimmed.isNotEmpty()) return trimmed
