@@ -424,9 +424,15 @@ fun TimersScreenV2(
                     defaultTagIds = defaultTagIds,
                   )
                   repository.saveLibraryItem(updated)
-                  snackbarHostState.showSnackbar(
-                    resources.getString(R.string.timer_updated_snackbar, existing.name),
+                  val res = snackbarHostState.showSnackbar(
+                    message = resources.getString(R.string.timer_updated_snackbar, existing.name),
+                    actionLabel = resources.getString(R.string.action_undo),
+                    duration = SnackbarDuration.Short,
                   )
+                  if (res == SnackbarResult.ActionPerformed) {
+                    repository.saveLibraryItem(existing)
+                    applyTimer(existing)
+                  }
                 }
               } else {
                 showSaveModal = true
