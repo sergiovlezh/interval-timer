@@ -195,6 +195,15 @@ export function SettingsScreen({ onBack }: SettingsScreenProps) {
               })}
             </div>
           </div>
+
+          <hr className="border-surface-container-high" />
+
+          <SwitchRow
+            label={t('settings_compact_timer_builder')}
+            description={t('settings_compact_timer_builder_subtitle')}
+            checked={settings.compactTimerBuilder}
+            onChange={(compactTimerBuilder) => updateSettings({ compactTimerBuilder })}
+          />
         </SectionCard>
 
         {/* Section 3: Sound & Haptics (Audio Ducking omitted on Web; Vibration feature-detected) */}

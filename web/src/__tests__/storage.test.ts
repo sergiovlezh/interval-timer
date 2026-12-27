@@ -50,13 +50,20 @@ describe('storage', () => {
   });
 
   it('round-trips settings and language', () => {
-    saveSettings({ ...DEFAULT_SETTINGS, baseTheme: 'LIGHT', alertVolume: 'NORMAL' });
+    expect(DEFAULT_SETTINGS.compactTimerBuilder).toBe(false);
+    saveSettings({
+      ...DEFAULT_SETTINGS,
+      baseTheme: 'LIGHT',
+      alertVolume: 'NORMAL',
+      compactTimerBuilder: true,
+    });
     saveLanguage('es');
 
     expect(loadSettings()).toEqual({
       ...DEFAULT_SETTINGS,
       baseTheme: 'LIGHT',
       alertVolume: 'NORMAL',
+      compactTimerBuilder: true,
     });
     expect(loadLanguage()).toBe('es');
 

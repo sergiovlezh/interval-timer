@@ -272,6 +272,7 @@ export interface TimerSettings {
   keepScreenOn: boolean;
   skipFinalRestOnLastSet: boolean;
   skipNestedPrepAndCooldown: boolean;
+  compactTimerBuilder: boolean;
 }
 
 export const DEFAULT_SETTINGS: TimerSettings = {
@@ -288,6 +289,7 @@ export const DEFAULT_SETTINGS: TimerSettings = {
   keepScreenOn: true,
   skipFinalRestOnLastSet: true,
   skipNestedPrepAndCooldown: true,
+  compactTimerBuilder: false,
 };
 
 export const DEFAULT_BUILDER_VALUES = {

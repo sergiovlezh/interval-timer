@@ -392,6 +392,8 @@ export const en = {
   palette_cobalt: 'Cobalt Blue',
   palette_amber: 'Amber Gold',
   palette_mono: 'Monochrome White',
+  settings_compact_timer_builder: 'Compact timer layout',
+  settings_compact_timer_builder_subtitle: 'Place label and controls on a single row in Timer',
 
   settings_section_sound: 'Sound & Haptics',
   settings_countdown_beeps: '3-2-1 Countdown Beeps',
@@ -848,6 +850,8 @@ export const es: Record<StringKey, string> = {
   palette_cobalt: 'Azul Cobalto',
   palette_amber: 'Ámbar Dorado',
   palette_mono: 'Blanco Monocromo',
+  settings_compact_timer_builder: 'Modo compacto en Temporizador',
+  settings_compact_timer_builder_subtitle: 'Alinear nombre y controles en una sola fila',
 
   settings_section_sound: 'Sonido y vibración',
   settings_countdown_beeps: 'Pitidos de cuenta regresiva 3-2-1',

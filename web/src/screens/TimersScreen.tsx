@@ -541,6 +541,7 @@ export function TimersScreen({
                 subtitle={t('preparation_subtitle')}
                 valueText={formatDurationSeconds(prepSeconds)}
                 valueColorClass="text-phase-prep"
+                compact={settings.compactTimerBuilder}
                 onDecrease={() => setPrepSeconds((v) => clamp(v - 5, 0, MAX_DURATION_SECONDS))}
                 onIncrease={() => setPrepSeconds((v) => clamp(v + 5, 0, MAX_DURATION_SECONDS))}
                 onPick={() => setEditingField('PREP')}
@@ -563,28 +564,44 @@ export function TimersScreen({
             <hr className="my-3 border-outline-variant/25" />
 
             {/* Sets */}
-            <div className="flex items-center justify-between gap-3 py-1">
+            <div
+              className={`flex items-center justify-between gap-3 ${
+                settings.compactTimerBuilder ? 'py-0.5' : 'py-1'
+              }`}
+            >
               <div className="min-w-0">
-                <p className="text-base font-semibold text-on-surface">{t('sets_title')}</p>
+                <p
+                  className={`font-semibold text-on-surface ${
+                    settings.compactTimerBuilder ? 'text-sm' : 'text-base'
+                  }`}
+                >
+                  {t('sets_title')}
+                </p>
                 <p className="text-xs text-on-surface-variant">{t('sets_subtitle')}</p>
               </div>
               <div className="flex items-center gap-2">
                 <StepperButton
                   label={t('decrease_cd', t('sets_title'))}
+                  compact={settings.compactTimerBuilder}
                   onClick={() => setSets((v) => clamp(v - 1, 1, 99))}
                   disabled={sets <= 1}
                 >
-                  <RemoveIcon className="h-5 w-5" />
+                  <RemoveIcon className={settings.compactTimerBuilder ? 'h-4 w-4' : 'h-5 w-5'} />
                 </StepperButton>
-                <span className="font-mono-tnum min-w-12 text-center text-2xl font-bold text-on-surface">
+                <span
+                  className={`font-mono-tnum text-center font-bold text-on-surface ${
+                    settings.compactTimerBuilder ? 'min-w-8 text-lg' : 'min-w-12 text-2xl'
+                  }`}
+                >
                   {sets}
                 </span>
                 <StepperButton
                   label={t('increase_cd', t('sets_title'))}
+                  compact={settings.compactTimerBuilder}
                   onClick={() => setSets((v) => clamp(v + 1, 1, 99))}
                   disabled={sets >= 99}
                 >
-                  <AddIcon className="h-5 w-5" />
+                  <AddIcon className={settings.compactTimerBuilder ? 'h-4 w-4' : 'h-5 w-5'} />
                 </StepperButton>
               </div>
             </div>
@@ -606,6 +623,7 @@ export function TimersScreen({
                       : formatDurationSeconds(workSeconds)
                   }
                   valueColorClass="text-phase-work"
+                  compact={settings.compactTimerBuilder}
                   onDecrease={() => setWorkSeconds((v) => clamp(v - 5, 1, MAX_DURATION_SECONDS))}
                   onIncrease={() => setWorkSeconds((v) => clamp(v + 5, 1, MAX_DURATION_SECONDS))}
                   onPick={() => setEditingField('WORK')}
@@ -631,6 +649,7 @@ export function TimersScreen({
               subtitle={t('rest_subtitle')}
               valueText={formatDurationSeconds(restSeconds)}
               valueColorClass="text-phase-rest"
+              compact={settings.compactTimerBuilder}
               onDecrease={() => setRestSeconds((v) => clamp(v - 5, 0, MAX_DURATION_SECONDS))}
               onIncrease={() => setRestSeconds((v) => clamp(v + 5, 0, MAX_DURATION_SECONDS))}
               onPick={() => setEditingField('REST')}
@@ -648,6 +667,7 @@ export function TimersScreen({
                 subtitle={t('cool_down_subtitle')}
                 valueText={formatDurationSeconds(coolDownSeconds)}
                 valueColorClass="text-phase-cooldown"
+                compact={settings.compactTimerBuilder}
                 onDecrease={() => setCoolDownSeconds((v) => clamp(v - 5, 0, MAX_DURATION_SECONDS))}
                 onIncrease={() => setCoolDownSeconds((v) => clamp(v + 5, 0, MAX_DURATION_SECONDS))}
                 onPick={() => setEditingField('COOL_DOWN')}

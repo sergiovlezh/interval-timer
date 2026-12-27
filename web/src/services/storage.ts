@@ -276,6 +276,10 @@ export function loadSettings(): TimerSettings {
       typeof obj.skipNestedPrepAndCooldown === 'boolean'
         ? obj.skipNestedPrepAndCooldown
         : DEFAULT_SETTINGS.skipNestedPrepAndCooldown,
+    compactTimerBuilder:
+      typeof obj.compactTimerBuilder === 'boolean'
+        ? obj.compactTimerBuilder
+        : DEFAULT_SETTINGS.compactTimerBuilder,
   };
 }
 
