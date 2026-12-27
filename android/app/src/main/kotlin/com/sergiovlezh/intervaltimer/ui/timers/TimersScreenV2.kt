@@ -20,6 +20,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -130,6 +131,8 @@ fun TimersScreenV2(
   var workManualAdvance by remember { mutableStateOf(false) }
 
   var selectedTimerId by remember { mutableStateOf<String?>(null) }
+  var pendingSelectedTimerId by remember { mutableStateOf<String?>(null) }
+  val quickRowState = rememberLazyListState()
   var quickExpanded by remember { mutableStateOf(false) }
   var showSaveModal by remember { mutableStateOf(false) }
   var editingField by remember { mutableStateOf<TimerField?>(null) }
@@ -139,9 +142,26 @@ fun TimersScreenV2(
     quickAccess.visible.firstOrNull { it.id == selectedTimerId }
   }
 
-  LaunchedEffect(selectedTimerId, selectedTimer) {
-    if (selectedTimerId != null && selectedTimer == null) {
+  LaunchedEffect(library, quickAccess.visible, selectedTimerId, pendingSelectedTimerId) {
+    val pending = pendingSelectedTimerId
+    if (pending != null) {
+      if (quickAccess.visible.any { it.id == pending }) {
+        selectedTimerId = pending
+        pendingSelectedTimerId = null
+      } else if (library.any { it.id == pending }) {
+        // Persisted into library, but outside the 10-slot Quick Access window (e.g. 10 already pinned)
+        pendingSelectedTimerId = null
+        if (selectedTimerId == pending) selectedTimerId = null
+      }
+    } else if (selectedTimerId != null && selectedTimer == null) {
       selectedTimerId = null
+    }
+  }
+
+  LaunchedEffect(selectedTimerId, quickAccess.visible, quickExpanded) {
+    if (!quickExpanded && selectedTimerId != null) {
+      val idx = quickAccess.visible.indexOfFirst { it.id == selectedTimerId }
+      if (idx >= 0) quickRowState.animateScrollToItem(idx)
     }
   }
 
@@ -210,6 +230,7 @@ fun TimersScreenV2(
     coolDownSeconds = 0
     workTargetReps = null
     workManualAdvance = false
+    pendingSelectedTimerId = null
     selectedTimerId = null
   }
 
@@ -300,6 +321,7 @@ fun TimersScreenV2(
             )
           } else {
             LazyRow(
+              state = quickRowState,
               horizontalArrangement = Arrangement.spacedBy(8.dp),
               contentPadding = PaddingValues(vertical = 2.dp),
             ) {
@@ -431,6 +453,7 @@ fun TimersScreenV2(
                     duration = SnackbarDuration.Short,
                   )
                   if (res == SnackbarResult.ActionPerformed) {
+                    pendingSelectedTimerId = deleted.id
                     repository.saveLibraryItem(deleted)
                     applyTimer(deleted)
                   }
@@ -710,6 +733,7 @@ fun TimersScreenV2(
               defaultTagIds = defaultTagIds,
             )
             showSaveModal = false
+            pendingSelectedTimerId = newGroup.id
             selectedTimerId = newGroup.id
             scope.launch {
               repository.saveLibraryItem(newGroup)
@@ -720,6 +744,7 @@ fun TimersScreenV2(
               )
               if (res == SnackbarResult.ActionPerformed) {
                 repository.deleteLibraryItem(newGroup.id)
+                if (pendingSelectedTimerId == newGroup.id) pendingSelectedTimerId = null
                 if (selectedTimerId == newGroup.id) selectedTimerId = null
               }
             }
