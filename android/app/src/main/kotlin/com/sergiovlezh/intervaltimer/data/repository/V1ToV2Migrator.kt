@@ -271,6 +271,8 @@ fun decodeAndSanitizeRoutine(rawJson: String): Routine {
   val decoded = V2Json.decodeFromJsonElement(Routine.serializer(), sanitized)
   return decoded.copy(
     tagIds = decoded.tagIds.orEmpty().filter { it.isNotBlank() }.distinct(),
+    iconName = decoded.iconName?.takeIf { it in ALL_BLOCK_ICONS },
+    iconEmoji = decoded.iconEmoji?.trim()?.takeIf { it.isNotEmpty() }?.take(8),
     startItems = decoded.startItems.map(::sanitizeNode),
     mainItems = decoded.mainItems.map(::sanitizeNode),
     endItems = decoded.endItems.map(::sanitizeNode),
@@ -281,6 +283,8 @@ fun encodeRoutine(routine: Routine): String {
   val clean = routine.copy(
     rounds = routine.rounds.coerceIn(1, 99),
     tagIds = routine.tagIds?.filter { it.isNotBlank() }?.distinct(),
+    iconName = routine.iconName?.takeIf { it in ALL_BLOCK_ICONS },
+    iconEmoji = routine.iconEmoji?.trim()?.takeIf { it.isNotEmpty() }?.take(8),
     startItems = routine.startItems.map(::sanitizeNode),
     mainItems = routine.mainItems.map(::sanitizeNode),
     endItems = routine.endItems.map(::sanitizeNode),
@@ -363,6 +367,8 @@ fun sanitizeNode(node: WorkoutNode): WorkoutNode = when (node) {
   }
   is WorkoutGroup -> node.copy(
     tagIds = node.tagIds.map { it.trim() }.filter { it.isNotEmpty() }.distinct(),
+    iconName = node.iconName?.takeIf { it in ALL_BLOCK_ICONS },
+    iconEmoji = node.iconEmoji?.trim()?.takeIf { it.isNotEmpty() }?.take(8),
     sets = node.sets.coerceIn(1, 99),
     startBlock = node.startBlock?.let { sanitizeNode(it) as TimeBlockV2 },
     endBlock = node.endBlock?.let { sanitizeNode(it) as TimeBlockV2 },

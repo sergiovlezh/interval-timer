@@ -35,7 +35,6 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
@@ -50,6 +49,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.sergiovlezh.intervaltimer.R
 import com.sergiovlezh.intervaltimer.domain.engine.MAX_DURATION_SECONDS
 import com.sergiovlezh.intervaltimer.domain.engine.TreeEvalOptions
@@ -59,19 +59,27 @@ import com.sergiovlezh.intervaltimer.domain.engine.hasEstimatedGroupDuration
 import com.sergiovlezh.intervaltimer.domain.engine.isCompoundGroup
 import com.sergiovlezh.intervaltimer.domain.engine.isManualBlock
 import com.sergiovlezh.intervaltimer.domain.engine.resolveBlockType
+import com.sergiovlezh.intervaltimer.domain.engine.resolveGroupIconName
 import com.sergiovlezh.intervaltimer.domain.engine.validateWorkoutGroup
 import com.sergiovlezh.intervaltimer.domain.model.BUILTIN_BLOCK_TYPE_COOLDOWN
 import com.sergiovlezh.intervaltimer.domain.model.BUILTIN_BLOCK_TYPE_PREP
 import com.sergiovlezh.intervaltimer.domain.model.BUILTIN_BLOCK_TYPE_WORK
+import com.sergiovlezh.intervaltimer.domain.model.DEFAULT_COMPOUND_ICON
+import com.sergiovlezh.intervaltimer.domain.model.DEFAULT_GROUP_ICON
 import com.sergiovlezh.intervaltimer.domain.model.GroupTypeDefinition
 import com.sergiovlezh.intervaltimer.domain.model.TimeBlockV2
 import com.sergiovlezh.intervaltimer.domain.model.WorkoutGroup
 import com.sergiovlezh.intervaltimer.ui.components.BlockEditorDialog
+import com.sergiovlezh.intervaltimer.ui.components.BlockIconPicker
+import com.sergiovlezh.intervaltimer.ui.components.BlockIconSelection
 import com.sergiovlezh.intervaltimer.ui.components.CompactTagSelector
 import com.sergiovlezh.intervaltimer.ui.components.DurationPickerDialog
+import com.sergiovlezh.intervaltimer.ui.components.EditorSavePillButton
+import com.sergiovlezh.intervaltimer.ui.components.EditorSummaryHeader
 import com.sergiovlezh.intervaltimer.ui.components.ReorderableColumn
 import com.sergiovlezh.intervaltimer.ui.components.blockTypeLabelRes
 import com.sergiovlezh.intervaltimer.ui.components.visualTokens
+import com.sergiovlezh.intervaltimer.ui.groups.BlockVisualBadge
 import java.util.UUID
 
 /**
@@ -112,6 +120,20 @@ fun GroupNodeEditorScreen(
     hasEstimatedGroupDuration(group, evalOpts, depth)
   }
   val validationErr = validateWorkoutGroup(group, depth)
+  val kindLabel = stringResource(
+    when {
+      depth == 2 -> R.string.item_kind_subgroup
+      compound -> R.string.item_kind_compound
+      else -> R.string.item_kind_group
+    },
+  )
+  val description = stringResource(
+    when {
+      depth == 2 -> R.string.subgroup_editor_desc
+      compound -> R.string.compound_editor_desc
+      else -> R.string.group_editor_desc
+    },
+  )
 
   var editingBlock by remember { mutableStateOf<Pair<TimeBlockV2, Boolean>?>(null) }
   var pickingStartOrEnd by remember { mutableStateOf<String?>(null) } // "START" | "END"
@@ -131,7 +153,7 @@ fun GroupNodeEditorScreen(
         title = {
           Column {
             Text(
-              text = group.name.ifBlank { stringResource(R.string.group_name_editor_placeholder) },
+              text = group.name.trim().ifEmpty { kindLabel },
               style = MaterialTheme.typography.titleLarge,
               maxLines = 1,
               overflow = TextOverflow.Ellipsis,
@@ -148,9 +170,7 @@ fun GroupNodeEditorScreen(
           }
         },
         actions = {
-          TextButton(enabled = validationErr == null, onClick = onSave) {
-            Text(stringResource(R.string.action_save))
-          }
+          EditorSavePillButton(enabled = validationErr == null, onClick = onSave)
         },
         colors = TopAppBarDefaults.topAppBarColors(
           containerColor = MaterialTheme.colorScheme.background,
@@ -167,41 +187,11 @@ fun GroupNodeEditorScreen(
         .padding(horizontal = 16.dp, vertical = 8.dp),
       verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
-      // Fixed structural type badge + total duration pill
-      Row(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.SpaceBetween,
-        verticalAlignment = Alignment.CenterVertically,
-      ) {
-        Surface(
-          shape = CircleShape,
-          color = MaterialTheme.colorScheme.surfaceContainerHigh,
-        ) {
-          Text(
-            text = stringResource(
-              when {
-                depth == 2 -> R.string.item_kind_subgroup
-                compound -> R.string.item_kind_compound
-                else -> R.string.item_kind_group
-              },
-            ),
-            style = MaterialTheme.typography.labelMedium,
-            color = MaterialTheme.colorScheme.onSurface,
-            modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
-          )
-        }
-        Surface(
-          shape = CircleShape,
-          color = MaterialTheme.colorScheme.surfaceContainerHigh,
-        ) {
-          Text(
-            text = formatEstimatedDurationSeconds(totalSec, isEst),
-            style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
-            color = MaterialTheme.colorScheme.primary,
-            modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
-          )
-        }
-      }
+      EditorSummaryHeader(
+        kindLabel = kindLabel,
+        durationText = formatEstimatedDurationSeconds(totalSec, isEst),
+        description = description,
+      )
 
       // Name field
       OutlinedTextField(
@@ -223,6 +213,13 @@ fun GroupNodeEditorScreen(
           onCreateTag = onCreateTag,
         )
       }
+
+      // Collapsible Icon Picker (Group, Compound Group, and Subgroup)
+      BlockIconPicker(
+        value = BlockIconSelection(resolveGroupIconName(group), group.iconEmoji),
+        defaultIconName = if (compound) DEFAULT_COMPOUND_ICON else DEFAULT_GROUP_ICON,
+        onChange = { sel -> onChange(group.copy(iconName = sel.iconName, iconEmoji = sel.iconEmoji)) },
+      )
 
       // Preparation (startBlock) ABOVE Sets (hidden at Level 2 when skipNestedPrepAndCooldown is on)
       if (!hideStartEnd) {
@@ -357,12 +354,22 @@ fun GroupNodeEditorScreen(
                   verticalAlignment = Alignment.CenterVertically,
                 ) {
                   dragHandle()
-                  Box(
-                    modifier = Modifier
-                      .size(10.dp)
-                      .clip(CircleShape)
-                      .background(tokens.accent),
-                  )
+                  if (!child.iconEmoji.isNullOrBlank() || child.iconName != "none") {
+                    BlockVisualBadge(
+                      iconName = child.iconName,
+                      iconEmoji = child.iconEmoji,
+                      tint = tokens.accent,
+                      iconSize = 18.dp,
+                      emojiSize = 16.sp,
+                    )
+                  } else {
+                    Box(
+                      modifier = Modifier
+                        .size(10.dp)
+                        .clip(CircleShape)
+                        .background(tokens.accent),
+                    )
+                  }
                   Spacer(Modifier.width(10.dp))
                   Column(modifier = Modifier.weight(1f)) {
                     Text(
@@ -414,6 +421,17 @@ fun GroupNodeEditorScreen(
                   verticalAlignment = Alignment.CenterVertically,
                 ) {
                   dragHandle()
+                  val subIcon = resolveGroupIconName(child)
+                  if (!child.iconEmoji.isNullOrBlank() || subIcon != "none") {
+                    BlockVisualBadge(
+                      iconName = subIcon,
+                      iconEmoji = child.iconEmoji,
+                      tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                      iconSize = 18.dp,
+                      emojiSize = 16.sp,
+                    )
+                    Spacer(Modifier.width(8.dp))
+                  }
                   Column(modifier = Modifier.weight(1f).padding(start = 4.dp)) {
                     Text(
                       text = title,
@@ -464,6 +482,7 @@ fun GroupNodeEditorScreen(
               name = "",
               typeId = BUILTIN_BLOCK_TYPE_WORK,
               durationSeconds = 45,
+              iconName = "none",
             ) to true
           },
           shape = CircleShape,

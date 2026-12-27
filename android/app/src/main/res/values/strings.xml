@@ -9,11 +9,11 @@
     <string name="tab_menu">Menu</string>
 
     <!-- Interval Phases / 5 Fixed Block Types -->
-    <string name="phase_preparation">PREPARATION</string>
-    <string name="phase_work">WORK</string>
-    <string name="phase_rest">REST</string>
-    <string name="phase_cool_down">COOL DOWN</string>
-    <string name="phase_transition">GENERAL</string>
+    <string name="phase_preparation">Preparation</string>
+    <string name="phase_work">Work</string>
+    <string name="phase_rest">Rest</string>
+    <string name="phase_cool_down">Cool down</string>
+    <string name="phase_transition">General</string>
     <string name="phase_time_block">TIME BLOCK</string>
 
     <!-- Group Type Default Names -->
@@ -64,6 +64,11 @@
     <string name="item_kind_compound">Compound group</string>
     <string name="item_kind_group">Group</string>
     <string name="item_kind_block">Simple block</string>
+    <string name="item_kind_routine">Routine</string>
+    <string name="group_editor_desc">Repeatable sets of work and rest blocks. Ideal for exercises or focus sessions.</string>
+    <string name="compound_editor_desc">Combines blocks and subgroups into a repeatable sequence. Ideal for warm-ups, stretches, or supersets.</string>
+    <string name="subgroup_editor_desc">A nested set of blocks inside a compound group.</string>
+    <string name="routine_editor_desc">Organize a full session into Start, Main rounds, and End zones.</string>
     <string name="tags_empty_hint">No tags yet. Create one to categorize your groups.</string>
     <string name="tag_deleted_snackbar">Deleted tag \"%1$s\"</string>
     <string name="tag_name_placeholder">e.g. Mobility</string>

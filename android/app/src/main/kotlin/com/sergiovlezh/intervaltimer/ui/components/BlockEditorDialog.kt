@@ -30,6 +30,7 @@ import com.sergiovlezh.intervaltimer.R
 import com.sergiovlezh.intervaltimer.domain.engine.MAX_DURATION_SECONDS
 import com.sergiovlezh.intervaltimer.domain.engine.resolveBlockType
 import com.sergiovlezh.intervaltimer.domain.engine.supportsRepsBlockType
+import com.sergiovlezh.intervaltimer.domain.model.DEFAULT_BLOCK_ICON
 import com.sergiovlezh.intervaltimer.domain.model.ESTIMATED_SECONDS_PER_REP
 import com.sergiovlezh.intervaltimer.domain.model.TimeBlockV2
 
@@ -116,9 +117,11 @@ fun BlockEditorDialog(
 
         BlockTypeSelector(selectedTypeId = typeId, onSelect = { typeId = it })
 
-        if (requireName) {
-          BlockIconPicker(value = icon, onChange = { icon = it })
-        }
+        BlockIconPicker(
+          value = icon,
+          defaultIconName = if (requireName) DEFAULT_BLOCK_ICON else "none",
+          onChange = { icon = it },
+        )
 
         if (repsAllowed) {
           RepsConfigSection(

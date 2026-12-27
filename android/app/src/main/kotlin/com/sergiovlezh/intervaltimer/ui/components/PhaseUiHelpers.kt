@@ -117,19 +117,19 @@ fun resolveGroupTypeLabel(context: Context, tag: GroupTypeDefinition): String {
 @Composable
 fun resolveBlockTypeLabel(bt: BlockTypeDefinition): String =
   if (!bt.isBuiltIn && bt.name.isNotBlank()) {
-    bt.name.uppercase()
+    bt.name
   } else {
     stringResource(blockTypeLabelRes(bt.id))
   }
 
 @Composable
 fun resolveStepBadgeLabel(step: IntervalStepV2): String =
-  step.customBadgeLabel?.takeIf { it.isNotBlank() }?.uppercase()
-    ?: stringResource(blockTypeLabelRes(step.blockTypeId))
+  (step.customBadgeLabel?.takeIf { it.isNotBlank() }
+    ?: stringResource(blockTypeLabelRes(step.blockTypeId))).uppercase()
 
 fun resolveStepBadgeLabel(context: Context, step: IntervalStepV2): String =
-  step.customBadgeLabel?.takeIf { it.isNotBlank() }?.uppercase()
-    ?: context.getString(blockTypeLabelRes(step.blockTypeId))
+  (step.customBadgeLabel?.takeIf { it.isNotBlank() }
+    ?: context.getString(blockTypeLabelRes(step.blockTypeId))).uppercase()
 
 @Composable
 fun IntervalPhase.visualTokens(): PhaseVisualTokens {

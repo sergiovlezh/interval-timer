@@ -214,7 +214,7 @@ fun AppNavigation(
                   isCompound = true,
                   sets = 1,
                   items = listOf(
-                    TimeBlockV2(id = UUID.randomUUID().toString(), name = "", typeId = BUILTIN_BLOCK_TYPE_WORK, durationSeconds = 45),
+                    TimeBlockV2(id = UUID.randomUUID().toString(), name = "", typeId = BUILTIN_BLOCK_TYPE_WORK, durationSeconds = 45, iconName = "none"),
                   ),
                 )
               } else {
@@ -224,8 +224,8 @@ fun AppNavigation(
                   tagIds = emptyList(),
                   sets = 3,
                   items = listOf(
-                    TimeBlockV2(id = UUID.randomUUID().toString(), name = "", typeId = BUILTIN_BLOCK_TYPE_WORK, durationSeconds = 60),
-                    TimeBlockV2(id = UUID.randomUUID().toString(), name = "", typeId = BUILTIN_BLOCK_TYPE_REST, durationSeconds = 60),
+                    TimeBlockV2(id = UUID.randomUUID().toString(), name = "", typeId = BUILTIN_BLOCK_TYPE_WORK, durationSeconds = 60, iconName = "none"),
+                    TimeBlockV2(id = UUID.randomUUID().toString(), name = "", typeId = BUILTIN_BLOCK_TYPE_REST, durationSeconds = 60, iconName = "none"),
                   ),
                 )
               }

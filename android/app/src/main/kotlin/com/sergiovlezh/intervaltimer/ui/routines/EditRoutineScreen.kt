@@ -40,7 +40,6 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.rememberModalBottomSheetState
@@ -60,6 +59,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.sergiovlezh.intervaltimer.R
 import com.sergiovlezh.intervaltimer.data.repository.WorkoutRepositoryV2
@@ -72,10 +72,13 @@ import com.sergiovlezh.intervaltimer.domain.engine.formatEstimatedDurationSecond
 import com.sergiovlezh.intervaltimer.domain.engine.hasEstimatedLibraryItemDuration
 import com.sergiovlezh.intervaltimer.domain.engine.hasEstimatedRoutineDuration
 import com.sergiovlezh.intervaltimer.domain.engine.resolveBlockType
+import com.sergiovlezh.intervaltimer.domain.engine.resolveGroupIconName
+import com.sergiovlezh.intervaltimer.domain.engine.resolveRoutineIconName
 import com.sergiovlezh.intervaltimer.domain.engine.validateRoutine
 import com.sergiovlezh.intervaltimer.domain.model.BUILTIN_BLOCK_TYPE_REST
 import com.sergiovlezh.intervaltimer.domain.model.BUILTIN_BLOCK_TYPE_TRANSITION
 import com.sergiovlezh.intervaltimer.domain.model.BUILTIN_BLOCK_TYPE_WORK
+import com.sergiovlezh.intervaltimer.domain.model.DEFAULT_ROUTINE_ICON
 import com.sergiovlezh.intervaltimer.domain.model.MAX_EXPANDED_STEPS
 import com.sergiovlezh.intervaltimer.domain.model.Routine
 import com.sergiovlezh.intervaltimer.domain.model.RoutineEntry
@@ -84,11 +87,16 @@ import com.sergiovlezh.intervaltimer.domain.model.TimeBlockV2
 import com.sergiovlezh.intervaltimer.domain.model.TimerSettings
 import com.sergiovlezh.intervaltimer.domain.model.WorkoutGroup
 import com.sergiovlezh.intervaltimer.ui.components.BlockEditorDialog
+import com.sergiovlezh.intervaltimer.ui.components.BlockIconPicker
+import com.sergiovlezh.intervaltimer.ui.components.BlockIconSelection
 import com.sergiovlezh.intervaltimer.ui.components.CompactTagSelector
+import com.sergiovlezh.intervaltimer.ui.components.EditorSavePillButton
+import com.sergiovlezh.intervaltimer.ui.components.EditorSummaryHeader
 import com.sergiovlezh.intervaltimer.ui.components.ReorderableColumn
 import com.sergiovlezh.intervaltimer.ui.components.resolveLibraryItemDisplayName
 import com.sergiovlezh.intervaltimer.ui.components.visualTokens
 import com.sergiovlezh.intervaltimer.ui.editors.GroupNodeEditorScreen
+import com.sergiovlezh.intervaltimer.ui.groups.BlockVisualBadge
 import java.util.UUID
 import kotlinx.coroutines.launch
 
@@ -120,6 +128,7 @@ fun EditRoutineScreen(
   var name by remember { mutableStateOf("") }
   var rounds by remember { mutableIntStateOf(1) }
   var tagIds by remember { mutableStateOf<List<String>>(emptyList()) }
+  var icon by remember { mutableStateOf(BlockIconSelection(DEFAULT_ROUTINE_ICON, null)) }
   var startItems by remember { mutableStateOf<List<RoutineEntry>>(emptyList()) }
   var mainItems by remember { mutableStateOf<List<RoutineEntry>>(emptyList()) }
   var endItems by remember { mutableStateOf<List<RoutineEntry>>(emptyList()) }
@@ -137,6 +146,7 @@ fun EditRoutineScreen(
         name = existing.name
         rounds = existing.rounds
         tagIds = existing.tagIds.orEmpty()
+        icon = BlockIconSelection(resolveRoutineIconName(existing), existing.iconEmoji)
         startItems = existing.startItems
         mainItems = existing.mainItems
         endItems = existing.endItems
@@ -274,6 +284,8 @@ fun EditRoutineScreen(
     name = name,
     rounds = if (mainItems.isEmpty()) 1 else rounds,
     tagIds = tagIds,
+    iconName = icon.iconName,
+    iconEmoji = icon.iconEmoji?.takeIf { it.isNotBlank() },
     startItems = startItems,
     mainItems = mainItems,
     endItems = endItems,
@@ -296,24 +308,14 @@ fun EditRoutineScreen(
         },
         title = {
           Text(
-            text = stringResource(if (routineId == null) R.string.new_group_title else R.string.edit_group_title),
+            text = name.trim().ifEmpty { stringResource(R.string.item_kind_routine) },
             style = MaterialTheme.typography.titleLarge,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
           )
         },
         actions = {
-          Surface(
-            shape = CircleShape,
-            color = MaterialTheme.colorScheme.surfaceContainerHigh,
-            modifier = Modifier.padding(end = 4.dp),
-          ) {
-            Text(
-              text = formatEstimatedDurationSeconds(totalSec, isEst),
-              style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
-              color = MaterialTheme.colorScheme.primary,
-              modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
-            )
-          }
-          TextButton(
+          EditorSavePillButton(
             enabled = validationErr == null,
             onClick = {
               scope.launch {
@@ -321,9 +323,7 @@ fun EditRoutineScreen(
                 onBack()
               }
             },
-          ) {
-            Text(stringResource(R.string.action_save))
-          }
+          )
         },
         colors = TopAppBarDefaults.topAppBarColors(
           containerColor = MaterialTheme.colorScheme.background,
@@ -340,6 +340,12 @@ fun EditRoutineScreen(
         .padding(horizontal = 16.dp, vertical = 8.dp),
       verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
+      EditorSummaryHeader(
+        kindLabel = stringResource(R.string.item_kind_routine),
+        durationText = formatEstimatedDurationSeconds(totalSec, isEst),
+        description = stringResource(R.string.routine_editor_desc),
+      )
+
       if (validationErr == RoutineValidationError.MAX_STEPS_EXCEEDED) {
         Surface(
           shape = RoundedCornerShape(16.dp),
@@ -369,6 +375,12 @@ fun EditRoutineScreen(
         selectedTagIds = tagIds,
         onChangeSelected = { tagIds = it },
         onCreateTag = { newTag -> scope.launch { repository.saveGroupType(newTag) } },
+      )
+
+      BlockIconPicker(
+        value = icon,
+        defaultIconName = DEFAULT_ROUTINE_ICON,
+        onChange = { icon = it },
       )
 
       // Unlocked Rounds Stepper ("Main sequence repetitions")
@@ -561,8 +573,8 @@ fun EditRoutineScreen(
               name = "",
               sets = 3,
               items = listOf(
-                TimeBlockV2(id = UUID.randomUUID().toString(), name = "", typeId = BUILTIN_BLOCK_TYPE_WORK, durationSeconds = 45),
-                TimeBlockV2(id = UUID.randomUUID().toString(), name = "", typeId = BUILTIN_BLOCK_TYPE_REST, durationSeconds = 15),
+                TimeBlockV2(id = UUID.randomUUID().toString(), name = "", typeId = BUILTIN_BLOCK_TYPE_WORK, durationSeconds = 45, iconName = "none"),
+                TimeBlockV2(id = UUID.randomUUID().toString(), name = "", typeId = BUILTIN_BLOCK_TYPE_REST, durationSeconds = 15, iconName = "none"),
               ),
             )
             setListFor(targetZone, listFor(targetZone) + newGroup)
@@ -581,7 +593,7 @@ fun EditRoutineScreen(
               isCompound = true,
               sets = 1,
               items = listOf(
-                TimeBlockV2(id = UUID.randomUUID().toString(), name = "", typeId = BUILTIN_BLOCK_TYPE_WORK, durationSeconds = 45),
+                TimeBlockV2(id = UUID.randomUUID().toString(), name = "", typeId = BUILTIN_BLOCK_TYPE_WORK, durationSeconds = 45, iconName = "none"),
               ),
             )
             setListFor(targetZone, listFor(targetZone) + newGroup)
@@ -683,13 +695,24 @@ private fun RoutineZoneSection(
             verticalAlignment = Alignment.CenterVertically,
           ) {
             dragHandle()
-            Box(
-              modifier = Modifier
-                .size(10.dp)
-                .clip(CircleShape)
-                .background(accent),
-            )
-            Spacer(Modifier.width(10.dp))
+            val entryIconName = when (entry) {
+              is TimeBlockV2 -> entry.iconName
+              is WorkoutGroup -> resolveGroupIconName(entry)
+            }
+            val entryIconEmoji = when (entry) {
+              is TimeBlockV2 -> entry.iconEmoji
+              is WorkoutGroup -> entry.iconEmoji
+            }
+            if (!entryIconEmoji.isNullOrBlank() || entryIconName != "none") {
+              BlockVisualBadge(
+                iconName = entryIconName,
+                iconEmoji = entryIconEmoji,
+                tint = accent,
+                iconSize = 18.dp,
+                emojiSize = 16.sp,
+              )
+              Spacer(Modifier.width(10.dp))
+            }
             Column(modifier = Modifier.weight(1f)) {
               Text(
                 text = label,

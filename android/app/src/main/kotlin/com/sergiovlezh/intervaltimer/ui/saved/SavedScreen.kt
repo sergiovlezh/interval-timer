@@ -80,6 +80,7 @@ import com.sergiovlezh.intervaltimer.domain.engine.hasEstimatedLibraryItemDurati
 import com.sergiovlezh.intervaltimer.domain.engine.isCompoundGroup
 import com.sergiovlezh.intervaltimer.domain.engine.isQuickBuilderCompatible
 import com.sergiovlezh.intervaltimer.domain.engine.resolveBlockType
+import com.sergiovlezh.intervaltimer.domain.engine.resolveGroupIconName
 import com.sergiovlezh.intervaltimer.domain.model.GroupTypeDefinition
 import com.sergiovlezh.intervaltimer.domain.model.LibraryItem
 import com.sergiovlezh.intervaltimer.domain.model.MAX_EXPANDED_STEPS
@@ -451,15 +452,29 @@ private fun SavedItemCard(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(10.dp),
       ) {
-        if (item is TimeBlockV2 && (item.iconName != "none" || !item.iconEmoji.isNullOrBlank())) {
-          val accent = resolveBlockType(item.typeId).colorKey.visualTokens().accent
+        val badgeIconName = when (item) {
+          is TimeBlockV2 -> item.iconName
+          is WorkoutGroup -> resolveGroupIconName(item)
+        }
+        val badgeIconEmoji = when (item) {
+          is TimeBlockV2 -> item.iconEmoji
+          is WorkoutGroup -> item.iconEmoji
+        }
+        if (!badgeIconEmoji.isNullOrBlank() || badgeIconName != "none") {
+          val firstTagTokens = itemTags.firstOrNull()?.colorKey?.visualTokens()
+          val badgeBg = firstTagTokens?.container ?: MaterialTheme.colorScheme.surfaceContainerHigh
+          val badgeTint = when {
+            item is TimeBlockV2 -> resolveBlockType(item.typeId).colorKey.visualTokens().accent
+            firstTagTokens != null -> firstTagTokens.onContainer
+            else -> MaterialTheme.colorScheme.onSurface
+          }
           Surface(
             shape = CircleShape,
-            color = MaterialTheme.colorScheme.surfaceContainerHigh,
+            color = badgeBg,
             modifier = Modifier.size(40.dp),
           ) {
             Box(contentAlignment = Alignment.Center) {
-              BlockVisualBadge(item.iconName, item.iconEmoji, tint = accent, iconSize = 20.dp)
+              BlockVisualBadge(badgeIconName, badgeIconEmoji, tint = badgeTint, iconSize = 20.dp)
             }
           }
         }

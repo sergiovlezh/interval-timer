@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -24,6 +25,8 @@ import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.ExpandLess
 import androidx.compose.material.icons.rounded.ExpandMore
 import androidx.compose.material.icons.rounded.Remove
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
@@ -56,6 +59,7 @@ import androidx.compose.ui.unit.sp
 import com.sergiovlezh.intervaltimer.R
 import com.sergiovlezh.intervaltimer.domain.engine.formatDurationSeconds
 import com.sergiovlezh.intervaltimer.domain.engine.formatEstimatedDurationSeconds
+import com.sergiovlezh.intervaltimer.domain.engine.resolveBlockType
 import com.sergiovlezh.intervaltimer.domain.model.BUILTIN_BLOCK_TYPES
 import com.sergiovlezh.intervaltimer.domain.model.DEFAULT_BLOCK_ICON
 import com.sergiovlezh.intervaltimer.domain.model.GroupTypeDefinition
@@ -94,13 +98,92 @@ private fun extractLastEmojiGrapheme(raw: String): String? {
   return last
 }
 
-/** 3-tab icon picker: Icons / Emoji (native keyboard input + quick grid) / None. */
+/** Pill-shaped primary-container Save button for all full-screen editor TopAppBars. */
+@Composable
+fun EditorSavePillButton(
+  enabled: Boolean,
+  onClick: () -> Unit,
+  modifier: Modifier = Modifier,
+) {
+  Button(
+    onClick = onClick,
+    enabled = enabled,
+    shape = CircleShape,
+    contentPadding = PaddingValues(horizontal = 16.dp, vertical = 0.dp),
+    colors = ButtonDefaults.buttonColors(
+      containerColor = MaterialTheme.colorScheme.primaryContainer,
+      contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+      disabledContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+      disabledContentColor = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f),
+    ),
+    modifier = modifier.padding(end = 8.dp).height(38.dp),
+  ) {
+    Text(
+      text = stringResource(R.string.action_save),
+      style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold),
+    )
+  }
+}
+
+/** Shared summary row (structural kind chip + total duration chip) and brief description. */
+@Composable
+fun EditorSummaryHeader(
+  kindLabel: String,
+  durationText: String,
+  description: String,
+  modifier: Modifier = Modifier,
+) {
+  Column(modifier = modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    Row(
+      modifier = Modifier.fillMaxWidth(),
+      horizontalArrangement = Arrangement.SpaceBetween,
+      verticalAlignment = Alignment.CenterVertically,
+    ) {
+      Surface(
+        shape = CircleShape,
+        color = MaterialTheme.colorScheme.surfaceContainerHigh,
+      ) {
+        Text(
+          text = kindLabel,
+          style = MaterialTheme.typography.labelMedium,
+          color = MaterialTheme.colorScheme.onSurfaceVariant,
+          modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
+        )
+      }
+      Surface(
+        shape = CircleShape,
+        color = MaterialTheme.colorScheme.surfaceContainerHigh,
+      ) {
+        Text(
+          text = durationText,
+          style = MaterialTheme.typography.labelLarge.copy(
+            fontWeight = FontWeight.Bold,
+            fontFeatureSettings = "tnum",
+          ),
+          color = MaterialTheme.colorScheme.primary,
+          modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
+        )
+      }
+    }
+    Text(
+      text = description,
+      style = MaterialTheme.typography.bodySmall,
+      color = MaterialTheme.colorScheme.onSurfaceVariant,
+    )
+  }
+}
+
+/** Collapsible 3-tab icon picker (collapsed by default): Icons / Emoji / None. */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun BlockIconPicker(
   value: BlockIconSelection,
   onChange: (BlockIconSelection) -> Unit,
+  defaultIconName: String = DEFAULT_BLOCK_ICON,
   modifier: Modifier = Modifier,
 ) {
+  val fallbackIcon = if (defaultIconName == "none") DEFAULT_BLOCK_ICON else defaultIconName
+  var expanded by remember { mutableStateOf(false) }
   var tab by remember {
     mutableStateOf(
       when {
@@ -111,159 +194,219 @@ fun BlockIconPicker(
     )
   }
 
-  Column(modifier = modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-    Text(
-      text = stringResource(R.string.icon_label),
-      style = MaterialTheme.typography.labelMedium,
-      color = MaterialTheme.colorScheme.onSurfaceVariant,
-    )
-
-    val tabs = listOf(
-      IconPickerTab.ICONS to R.string.icon_tab_icons,
-      IconPickerTab.EMOJI to R.string.icon_tab_emoji,
-      IconPickerTab.NONE to R.string.icon_tab_none,
-    )
-    SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
-      tabs.forEachIndexed { index, (id, labelRes) ->
-        SegmentedButton(
-          selected = tab == id,
-          onClick = {
-            tab = id
-            when (id) {
-              IconPickerTab.NONE -> onChange(BlockIconSelection(iconName = "none", iconEmoji = null))
-              IconPickerTab.ICONS -> {
-                if (value.iconName == "none" || !value.iconEmoji.isNullOrBlank()) {
-                  onChange(BlockIconSelection(iconName = DEFAULT_BLOCK_ICON, iconEmoji = null))
-                }
-              }
-              IconPickerTab.EMOJI -> Unit
-            }
-          },
-          shape = SegmentedButtonDefaults.itemShape(index = index, count = tabs.size),
-          label = { Text(stringResource(labelRes), maxLines = 1) },
+  Surface(
+    shape = RoundedCornerShape(20.dp),
+    color = MaterialTheme.colorScheme.surfaceContainer,
+    modifier = modifier.fillMaxWidth(),
+  ) {
+    Column(modifier = Modifier.fillMaxWidth()) {
+      Row(
+        modifier = Modifier
+          .fillMaxWidth()
+          .clickable { expanded = !expanded }
+          .padding(horizontal = 16.dp, vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.SpaceBetween,
+      ) {
+        Text(
+          text = stringResource(R.string.icon_label),
+          style = MaterialTheme.typography.titleSmall,
+          color = MaterialTheme.colorScheme.onSurface,
         )
-      }
-    }
-
-    when (tab) {
-      IconPickerTab.ICONS -> {
         Row(
-          modifier = Modifier.fillMaxWidth(),
-          horizontalArrangement = Arrangement.SpaceBetween,
+          verticalAlignment = Alignment.CenterVertically,
+          horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-          VALID_BLOCK_ICONS.forEach { key ->
-            val selected = value.iconEmoji.isNullOrBlank() && value.iconName == key
+          if (!expanded) {
             Surface(
-              onClick = { onChange(BlockIconSelection(iconName = key, iconEmoji = null)) },
               shape = CircleShape,
-              color = if (selected) {
-                MaterialTheme.colorScheme.primaryContainer
-              } else {
-                MaterialTheme.colorScheme.surfaceContainer
-              },
-              contentColor = if (selected) {
-                MaterialTheme.colorScheme.onPrimaryContainer
-              } else {
-                MaterialTheme.colorScheme.onSurface
-              },
-              modifier = Modifier.size(44.dp),
-            ) {
-              Box(contentAlignment = Alignment.Center) {
-                Icon(
-                  imageVector = timeBlockIconFor(key),
-                  contentDescription = key,
-                  modifier = Modifier.size(22.dp),
-                )
-              }
-            }
-          }
-        }
-      }
-
-      IconPickerTab.EMOJI -> {
-        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-          Row(
-            modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(10.dp),
-          ) {
-            Surface(
-              shape = RoundedCornerShape(16.dp),
               color = MaterialTheme.colorScheme.surfaceContainerHigh,
-              modifier = Modifier.size(48.dp),
             ) {
-              Box(contentAlignment = Alignment.Center) {
-                Text(
-                  text = value.iconEmoji?.takeIf { it.isNotBlank() } ?: "😀",
-                  fontSize = 24.sp,
-                  modifier = Modifier.alpha(if (value.iconEmoji.isNullOrBlank()) 0.45f else 1f),
-                )
-              }
-            }
-            OutlinedTextField(
-              value = value.iconEmoji.orEmpty(),
-              onValueChange = { raw ->
-                val picked = extractLastEmojiGrapheme(raw)
-                onChange(
-                  if (picked != null) {
-                    BlockIconSelection(iconName = DEFAULT_BLOCK_ICON, iconEmoji = picked)
-                  } else {
-                    BlockIconSelection(iconName = DEFAULT_BLOCK_ICON, iconEmoji = null)
-                  },
-                )
-              },
-              label = { Text(stringResource(R.string.emoji_input_label)) },
-              placeholder = { Text(stringResource(R.string.emoji_input_placeholder)) },
-              singleLine = true,
-              modifier = Modifier.weight(1f),
-            )
-          }
-
-          Text(
-            text = stringResource(R.string.emoji_input_hint),
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-          )
-
-          @OptIn(ExperimentalLayoutApi::class)
-          FlowRow(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(6.dp),
-            verticalArrangement = Arrangement.spacedBy(6.dp),
-          ) {
-            QUICK_EMOJIS.forEach { emoji ->
-              val selected = value.iconEmoji == emoji
-              Surface(
-                onClick = { onChange(BlockIconSelection(iconName = DEFAULT_BLOCK_ICON, iconEmoji = emoji)) },
-                shape = RoundedCornerShape(12.dp),
-                color = if (selected) {
-                  MaterialTheme.colorScheme.primaryContainer
-                } else {
-                  MaterialTheme.colorScheme.surfaceContainer
-                },
-                modifier = Modifier.size(40.dp),
+              Box(
+                modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
+                contentAlignment = Alignment.Center,
               ) {
-                Box(contentAlignment = Alignment.Center) {
-                  Text(text = emoji, fontSize = 20.sp)
+                when {
+                  !value.iconEmoji.isNullOrBlank() -> Text(text = value.iconEmoji, fontSize = 15.sp)
+                  value.iconName != "none" -> Icon(
+                    imageVector = timeBlockIconFor(value.iconName),
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.size(16.dp),
+                  )
+                  else -> Text(
+                    text = stringResource(R.string.icon_tab_none),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                  )
                 }
               }
             }
           }
+          Icon(
+            imageVector = if (expanded) Icons.Rounded.ExpandLess else Icons.Rounded.ExpandMore,
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+          )
         }
       }
 
-      IconPickerTab.NONE -> {
-        Surface(
-          shape = RoundedCornerShape(16.dp),
-          color = MaterialTheme.colorScheme.surfaceContainer,
-          modifier = Modifier.fillMaxWidth(),
+      AnimatedVisibility(visible = expanded) {
+        Column(
+          modifier = Modifier
+            .fillMaxWidth()
+            .padding(start = 16.dp, end = 16.dp, bottom = 14.dp),
+          verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
-          Text(
-            text = stringResource(R.string.icon_none_hint),
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.padding(14.dp),
+          val tabs = listOf(
+            IconPickerTab.ICONS to R.string.icon_tab_icons,
+            IconPickerTab.EMOJI to R.string.icon_tab_emoji,
+            IconPickerTab.NONE to R.string.icon_tab_none,
           )
+          SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
+            tabs.forEachIndexed { index, (id, labelRes) ->
+              SegmentedButton(
+                selected = tab == id,
+                onClick = {
+                  tab = id
+                  when (id) {
+                    IconPickerTab.NONE -> onChange(BlockIconSelection(iconName = "none", iconEmoji = null))
+                    IconPickerTab.ICONS -> {
+                      if (value.iconName == "none" || !value.iconEmoji.isNullOrBlank()) {
+                        onChange(BlockIconSelection(iconName = fallbackIcon, iconEmoji = null))
+                      }
+                    }
+                    IconPickerTab.EMOJI -> Unit
+                  }
+                },
+                shape = SegmentedButtonDefaults.itemShape(index = index, count = tabs.size),
+                label = { Text(stringResource(labelRes), maxLines = 1) },
+              )
+            }
+          }
+
+          when (tab) {
+            IconPickerTab.ICONS -> {
+              FlowRow(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+              ) {
+                VALID_BLOCK_ICONS.forEach { key ->
+                  val selected = value.iconEmoji.isNullOrBlank() && value.iconName == key
+                  Surface(
+                    onClick = { onChange(BlockIconSelection(iconName = key, iconEmoji = null)) },
+                    shape = CircleShape,
+                    color = if (selected) {
+                      MaterialTheme.colorScheme.primaryContainer
+                    } else {
+                      MaterialTheme.colorScheme.surfaceContainerHigh
+                    },
+                    contentColor = if (selected) {
+                      MaterialTheme.colorScheme.onPrimaryContainer
+                    } else {
+                      MaterialTheme.colorScheme.onSurface
+                    },
+                    modifier = Modifier.size(44.dp),
+                  ) {
+                    Box(contentAlignment = Alignment.Center) {
+                      Icon(
+                        imageVector = timeBlockIconFor(key),
+                        contentDescription = key,
+                        modifier = Modifier.size(22.dp),
+                      )
+                    }
+                  }
+                }
+              }
+            }
+
+            IconPickerTab.EMOJI -> {
+              Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Row(
+                  modifier = Modifier.fillMaxWidth(),
+                  verticalAlignment = Alignment.CenterVertically,
+                  horizontalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
+                  Surface(
+                    shape = RoundedCornerShape(16.dp),
+                    color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                    modifier = Modifier.size(48.dp),
+                  ) {
+                    Box(contentAlignment = Alignment.Center) {
+                      Text(
+                        text = value.iconEmoji?.takeIf { it.isNotBlank() } ?: "😀",
+                        fontSize = 24.sp,
+                        modifier = Modifier.alpha(if (value.iconEmoji.isNullOrBlank()) 0.45f else 1f),
+                      )
+                    }
+                  }
+                  OutlinedTextField(
+                    value = value.iconEmoji.orEmpty(),
+                    onValueChange = { raw ->
+                      val picked = extractLastEmojiGrapheme(raw)
+                      onChange(
+                        if (picked != null) {
+                          BlockIconSelection(iconName = fallbackIcon, iconEmoji = picked)
+                        } else {
+                          BlockIconSelection(iconName = fallbackIcon, iconEmoji = null)
+                        },
+                      )
+                    },
+                    label = { Text(stringResource(R.string.emoji_input_label)) },
+                    placeholder = { Text(stringResource(R.string.emoji_input_placeholder)) },
+                    singleLine = true,
+                    modifier = Modifier.weight(1f),
+                  )
+                }
+
+                Text(
+                  text = stringResource(R.string.emoji_input_hint),
+                  style = MaterialTheme.typography.bodySmall,
+                  color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+
+                FlowRow(
+                  modifier = Modifier.fillMaxWidth(),
+                  horizontalArrangement = Arrangement.spacedBy(6.dp),
+                  verticalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
+                  QUICK_EMOJIS.forEach { emoji ->
+                    val selected = value.iconEmoji == emoji
+                    Surface(
+                      onClick = { onChange(BlockIconSelection(iconName = fallbackIcon, iconEmoji = emoji)) },
+                      shape = RoundedCornerShape(12.dp),
+                      color = if (selected) {
+                        MaterialTheme.colorScheme.primaryContainer
+                      } else {
+                        MaterialTheme.colorScheme.surfaceContainerHigh
+                      },
+                      modifier = Modifier.size(40.dp),
+                    ) {
+                      Box(contentAlignment = Alignment.Center) {
+                        Text(text = emoji, fontSize = 20.sp)
+                      }
+                    }
+                  }
+                }
+              }
+            }
+
+            IconPickerTab.NONE -> {
+              Surface(
+                shape = RoundedCornerShape(16.dp),
+                color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                modifier = Modifier.fillMaxWidth(),
+              ) {
+                Text(
+                  text = stringResource(R.string.icon_none_hint),
+                  style = MaterialTheme.typography.bodySmall,
+                  color = MaterialTheme.colorScheme.onSurfaceVariant,
+                  modifier = Modifier.padding(14.dp),
+                )
+              }
+            }
+          }
         }
       }
     }
@@ -488,7 +631,7 @@ fun DurationCard(
   }
 }
 
-/** Fixed 5 built-in block type chip selector. */
+/** Collapsible 5 built-in block type selector accordion (collapsed by default). */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun BlockTypeSelector(
@@ -496,37 +639,93 @@ fun BlockTypeSelector(
   onSelect: (String) -> Unit,
   modifier: Modifier = Modifier,
 ) {
-  Column(modifier = modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-    Text(
-      text = stringResource(R.string.block_type_label),
-      style = MaterialTheme.typography.labelMedium,
-      color = MaterialTheme.colorScheme.onSurfaceVariant,
-    )
-    FlowRow(
-      horizontalArrangement = Arrangement.spacedBy(8.dp),
-      verticalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-      BUILTIN_BLOCK_TYPES.forEach { bt ->
-        val selected = bt.id == selectedTypeId
-        val tokens = bt.colorKey.visualTokens()
-        FilterChip(
-          selected = selected,
-          onClick = { onSelect(bt.id) },
-          shape = CircleShape,
-          label = { Text(resolveBlockTypeLabel(bt)) },
-          leadingIcon = {
-            Box(
-              modifier = Modifier
-                .size(8.dp)
-                .clip(CircleShape)
-                .background(tokens.accent),
-            )
-          },
-          colors = FilterChipDefaults.filterChipColors(
-            selectedContainerColor = tokens.container,
-            selectedLabelColor = tokens.onContainer,
-          ),
+  var expanded by remember { mutableStateOf(false) }
+  val activeType = resolveBlockType(selectedTypeId)
+  val activeTokens = activeType.colorKey.visualTokens()
+
+  Surface(
+    shape = RoundedCornerShape(20.dp),
+    color = MaterialTheme.colorScheme.surfaceContainer,
+    modifier = modifier.fillMaxWidth(),
+  ) {
+    Column(modifier = Modifier.fillMaxWidth()) {
+      Row(
+        modifier = Modifier
+          .fillMaxWidth()
+          .clickable { expanded = !expanded }
+          .padding(horizontal = 16.dp, vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.SpaceBetween,
+      ) {
+        Text(
+          text = stringResource(R.string.block_type_label),
+          style = MaterialTheme.typography.titleSmall,
+          color = MaterialTheme.colorScheme.onSurface,
         )
+        Row(
+          verticalAlignment = Alignment.CenterVertically,
+          horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+          if (!expanded) {
+            Surface(shape = CircleShape, color = activeTokens.container) {
+              Row(
+                modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+              ) {
+                Box(
+                  modifier = Modifier
+                    .size(7.dp)
+                    .clip(CircleShape)
+                    .background(activeTokens.accent),
+                )
+                Text(
+                  text = resolveBlockTypeLabel(activeType),
+                  style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold),
+                  color = activeTokens.onContainer,
+                )
+              }
+            }
+          }
+          Icon(
+            imageVector = if (expanded) Icons.Rounded.ExpandLess else Icons.Rounded.ExpandMore,
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+          )
+        }
+      }
+
+      AnimatedVisibility(visible = expanded) {
+        FlowRow(
+          modifier = Modifier
+            .fillMaxWidth()
+            .padding(start = 16.dp, end = 16.dp, bottom = 14.dp),
+          horizontalArrangement = Arrangement.spacedBy(8.dp),
+          verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+          BUILTIN_BLOCK_TYPES.forEach { bt ->
+            val selected = bt.id == selectedTypeId
+            val tokens = bt.colorKey.visualTokens()
+            FilterChip(
+              selected = selected,
+              onClick = { onSelect(bt.id) },
+              shape = CircleShape,
+              label = { Text(resolveBlockTypeLabel(bt)) },
+              leadingIcon = {
+                Box(
+                  modifier = Modifier
+                    .size(8.dp)
+                    .clip(CircleShape)
+                    .background(tokens.accent),
+                )
+              },
+              colors = FilterChipDefaults.filterChipColors(
+                selectedContainerColor = tokens.container,
+                selectedLabelColor = tokens.onContainer,
+              ),
+            )
+          }
+        }
       }
     }
   }

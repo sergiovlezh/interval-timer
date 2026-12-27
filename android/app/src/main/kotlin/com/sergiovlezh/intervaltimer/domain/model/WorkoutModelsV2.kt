@@ -13,6 +13,9 @@ const val ESTIMATED_SECONDS_PER_REP = 6
 const val MAX_TARGET_REPS = 999
 
 const val DEFAULT_BLOCK_ICON = "timer"
+const val DEFAULT_GROUP_ICON = "fitness_center"
+const val DEFAULT_COMPOUND_ICON = "layers"
+const val DEFAULT_ROUTINE_ICON = "layers"
 
 val VALID_BLOCK_ICONS: List<String> = listOf(
   "timer",
@@ -21,6 +24,7 @@ val VALID_BLOCK_ICONS: List<String> = listOf(
   "fitness_center",
   "bolt",
   "pause_circle",
+  "layers",
 )
 
 val ALL_BLOCK_ICONS: List<String> = VALID_BLOCK_ICONS + "none"
@@ -210,6 +214,8 @@ data class WorkoutGroup(
   override val name: String,
   @EncodeDefault(EncodeDefault.Mode.ALWAYS)
   val tagIds: List<String> = emptyList(),
+  val iconName: String? = null,
+  val iconEmoji: String? = null,
   val isCompound: Boolean? = null,
   @EncodeDefault(EncodeDefault.Mode.ALWAYS)
   val sets: Int = 1,
@@ -235,6 +241,8 @@ data class Routine(
   @EncodeDefault(EncodeDefault.Mode.ALWAYS)
   val rounds: Int = 1,
   val tagIds: List<String>? = null,
+  val iconName: String? = null,
+  val iconEmoji: String? = null,
   @EncodeDefault(EncodeDefault.Mode.ALWAYS)
   val startItems: List<WorkoutNode> = emptyList(),
   @EncodeDefault(EncodeDefault.Mode.ALWAYS)

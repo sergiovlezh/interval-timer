@@ -72,6 +72,9 @@ import com.sergiovlezh.intervaltimer.domain.engine.expandRoutine
 import com.sergiovlezh.intervaltimer.domain.engine.formatEstimatedDurationSeconds
 import com.sergiovlezh.intervaltimer.domain.engine.hasEstimatedLibraryItemDuration
 import com.sergiovlezh.intervaltimer.domain.engine.hasEstimatedRoutineDuration
+import com.sergiovlezh.intervaltimer.domain.engine.resolveBlockType
+import com.sergiovlezh.intervaltimer.domain.engine.resolveGroupIconName
+import com.sergiovlezh.intervaltimer.domain.engine.resolveRoutineIconName
 import com.sergiovlezh.intervaltimer.domain.model.GroupTypeDefinition
 import com.sergiovlezh.intervaltimer.domain.model.LibraryItem
 import com.sergiovlezh.intervaltimer.domain.model.MAX_EXPANDED_STEPS
@@ -88,6 +91,8 @@ import com.sergiovlezh.intervaltimer.ui.components.resolveDefaultNameKey
 import com.sergiovlezh.intervaltimer.ui.components.resolveGroupTypeLabel
 import com.sergiovlezh.intervaltimer.ui.components.resolveLibraryItemDisplayName
 import com.sergiovlezh.intervaltimer.ui.components.visualTokens
+import com.sergiovlezh.intervaltimer.ui.groups.BlockVisualBadge
+import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.launch
 
 private fun entryMatchesQuery(entry: LibraryItem, q: String): Boolean {
@@ -390,7 +395,23 @@ private fun RoutineCard(
       Row(
         modifier = Modifier.fillMaxWidth(),
         verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
       ) {
+        val routineIcon = resolveRoutineIconName(routine)
+        if (!routine.iconEmoji.isNullOrBlank() || routineIcon != "none") {
+          val firstTagTokens = routineTags.firstOrNull()?.colorKey?.visualTokens()
+          val badgeBg = firstTagTokens?.container ?: MaterialTheme.colorScheme.surfaceContainerHigh
+          val badgeTint = firstTagTokens?.onContainer ?: MaterialTheme.colorScheme.onSurface
+          Surface(
+            shape = CircleShape,
+            color = badgeBg,
+            modifier = Modifier.size(40.dp),
+          ) {
+            Box(contentAlignment = Alignment.Center) {
+              BlockVisualBadge(routineIcon, routine.iconEmoji, tint = badgeTint, iconSize = 20.dp)
+            }
+          }
+        }
         Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
           Text(
             text = routine.name,
@@ -523,15 +544,36 @@ private fun ZoneSummary(
       Row(
         modifier = Modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically,
       ) {
-        Text(
-          text = resolveLibraryItemDisplayName(entry).ifBlank { stringResource(R.string.phase_time_block) },
-          style = MaterialTheme.typography.bodySmall,
-          color = MaterialTheme.colorScheme.onSurface,
-          maxLines = 1,
-          overflow = TextOverflow.Ellipsis,
+        Row(
           modifier = Modifier.weight(1f).padding(end = 8.dp),
-        )
+          verticalAlignment = Alignment.CenterVertically,
+          horizontalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
+          val entryIconName = when (entry) {
+            is TimeBlockV2 -> entry.iconName
+            is WorkoutGroup -> resolveGroupIconName(entry)
+          }
+          val entryIconEmoji = when (entry) {
+            is TimeBlockV2 -> entry.iconEmoji
+            is WorkoutGroup -> entry.iconEmoji
+          }
+          if (!entryIconEmoji.isNullOrBlank() || entryIconName != "none") {
+            val tint = when (entry) {
+              is TimeBlockV2 -> resolveBlockType(entry.typeId).colorKey.visualTokens().accent
+              is WorkoutGroup -> MaterialTheme.colorScheme.onSurfaceVariant
+            }
+            BlockVisualBadge(entryIconName, entryIconEmoji, tint = tint, iconSize = 15.dp, emojiSize = 13.sp)
+          }
+          Text(
+            text = resolveLibraryItemDisplayName(entry).ifBlank { stringResource(R.string.phase_time_block) },
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurface,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+          )
+        }
         Text(
           text = buildString {
             if (entry is WorkoutGroup && entry.sets > 1) append("×${entry.sets} • ")
