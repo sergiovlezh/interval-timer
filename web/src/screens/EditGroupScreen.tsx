@@ -466,15 +466,12 @@ export function EditGroupScreen({
       return;
     }
 
-    const pickType = (preferredId: string): string[] =>
-      groupTypes.some((gt) => gt.id === preferredId) ? [preferredId] : [];
-
     if (template === 'EXERCISE') {
       const newGroup: WorkoutGroup = {
         kind: 'group',
         id: generateId(),
         name: '',
-        tagIds: pickType('gt-exercise'),
+        tagIds: [],
         sets: 3,
         startBlock: null,
         items: [
@@ -503,14 +500,11 @@ export function EditGroupScreen({
       return;
     }
 
-    // Compound group preselects matching seeded type if still present.
-    const preferredType =
-      zone === 'START' ? 'gt-warmup' : zone === 'END' ? 'gt-stretch' : 'gt-superset';
     const newCompound: WorkoutGroup = {
       kind: 'group',
       id: generateId(),
       name: '',
-      tagIds: pickType(preferredType),
+      tagIds: [],
       isCompound: true,
       sets: 1,
       startBlock: null,

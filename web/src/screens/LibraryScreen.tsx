@@ -253,13 +253,12 @@ export function LibraryScreen({
       });
       return;
     }
-    const pick = (id: string) => (groupTypes.some((g) => g.id === id) ? [id] : []);
     if (template === 'EXERCISE') {
       setEditingGroup({
         kind: 'group',
         id: generateId(),
         name: '',
-        tagIds: pick('gt-exercise'),
+        tagIds: [],
         sets: 3,
         startBlock: null,
         items: [
@@ -281,7 +280,7 @@ export function LibraryScreen({
         kind: 'group',
         id: generateId(),
         name: '',
-        tagIds: pick('gt-warmup'),
+        tagIds: [],
         isCompound: true,
         sets: 1,
         startBlock: null,
