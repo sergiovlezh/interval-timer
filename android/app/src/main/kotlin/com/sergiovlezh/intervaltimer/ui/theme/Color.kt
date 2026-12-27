@@ -326,3 +326,37 @@ fun ColorScheme.withAccentPalette(
       )
     }
   }
+
+/** Returns `(swatchBackground, iconTint)` matching each palette's real primary/onPrimary in the active theme. */
+fun AccentPalette.swatchColors(isDark: Boolean): Pair<Color, Color> = when (this) {
+  AccentPalette.MINT_TEAL -> if (isDark) {
+    MintTealAccent to Color(0xFF001F1A)
+  } else {
+    Color(0xFF006B5D) to Color.White
+  }
+  AccentPalette.DYNAMIC -> if (isDark) {
+    Color(0xFFD0BCFF) to Color(0xFF210F48)
+  } else {
+    Color(0xFF665590) to Color.White
+  }
+  AccentPalette.ELECTRIC_CORAL -> if (isDark) {
+    Color(0xFFFF8A80) to Color(0xFF4A0005)
+  } else {
+    Color(0xFFB3261E) to Color.White
+  }
+  AccentPalette.COBALT_BLUE -> if (isDark) {
+    Color(0xFF7CC8FF) to Color(0xFF001E2F)
+  } else {
+    Color(0xFF006492) to Color.White
+  }
+  AccentPalette.AMBER_GOLD -> if (isDark) {
+    Color(0xFFFFB951) to Color(0xFF291800)
+  } else {
+    Color(0xFF825500) to Color.White
+  }
+  AccentPalette.MONOCHROME_WHITE -> if (isDark) {
+    Color(0xFFE2E2E5) to Color(0xFF121416)
+  } else {
+    Color(0xFF1A1C1E) to Color.White
+  }
+}
