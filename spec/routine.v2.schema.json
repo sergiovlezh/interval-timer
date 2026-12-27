@@ -63,6 +63,7 @@
         "fitness_center",
         "bolt",
         "pause_circle",
+        "layers",
         "none"
       ]
     },
@@ -152,6 +153,8 @@
         "id": { "type": "string", "minLength": 1 },
         "name": { "type": "string" },
         "tagIds": { "type": "array", "items": { "type": "string", "minLength": 1 }, "uniqueItems": true },
+        "iconName": { "$ref": "#/$defs/blockIconKey" },
+        "iconEmoji": { "type": "string", "minLength": 1, "maxLength": 8 },
         "sets": { "type": "integer", "minimum": 1, "maximum": 99 },
         "startBlock": {
           "oneOf": [{ "type": "null" }, { "$ref": "#/$defs/childTimeBlock" }]
@@ -176,6 +179,8 @@
         "id": { "type": "string", "minLength": 1 },
         "name": { "type": "string" },
         "tagIds": { "type": "array", "items": { "type": "string", "minLength": 1 }, "uniqueItems": true },
+        "iconName": { "$ref": "#/$defs/blockIconKey" },
+        "iconEmoji": { "type": "string", "minLength": 1, "maxLength": 8 },
         "sets": { "type": "integer", "minimum": 1, "maximum": 99 },
         "startBlock": {
           "oneOf": [{ "type": "null" }, { "$ref": "#/$defs/childTimeBlock" }]
@@ -217,6 +222,8 @@
           "items": { "type": "string", "minLength": 1 },
           "uniqueItems": true
         },
+        "iconName": { "$ref": "#/$defs/blockIconKey" },
+        "iconEmoji": { "type": "string", "minLength": 1, "maxLength": 8 },
         "startItems": {
           "type": "array",
           "items": { "$ref": "#/$defs/routineEntry" }

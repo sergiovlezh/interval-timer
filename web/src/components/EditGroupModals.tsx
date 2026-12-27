@@ -2,16 +2,23 @@ import { useEffect, useId, useState } from 'react';
 import { getSemanticColorVars } from '../domain/colorTokens.ts';
 import { MAX_DURATION_SECONDS } from '../domain/formatters.ts';
 import {
+  DEFAULT_BLOCK_ICON,
   ESTIMATED_SECONDS_PER_REP,
   type BlockTypeDefinition,
   type TimeBlock,
 } from '../domain/models.ts';
 import { supportsRepsBlockType } from '../domain/treeUtils.ts';
 import { useI18n } from '../i18n/index.tsx';
-import { DurationCard, IconPicker, RepsConfigSection, type IconValue } from './BlockFormParts.tsx';
+import {
+  BlockTypeAccordion,
+  DurationCard,
+  IconPicker,
+  RepsConfigSection,
+  type IconValue,
+} from './BlockFormParts.tsx';
 import { DurationPickerDialog } from './DurationPickerDialog.tsx';
 import { resolveBlockTypeLabel } from './GroupNodeEditor.tsx';
-import { FitnessCenterIcon, LibraryIcon, QueueIcon, TimerIcon } from './Icons.tsx';
+import { FitnessCenterIcon, LayersIcon, LibraryIcon, TimerIcon } from './Icons.tsx';
 import { ModalDialog } from './ModalDialog.tsx';
 
 const clamp = (v: number, min: number, max: number) => Math.min(max, Math.max(min, v));
@@ -51,7 +58,7 @@ export function QuickAddSheet({
       id: 'COMPOUND' as const,
       title: t('template_compound_title'),
       desc: t('template_compound_desc'),
-      icon: <QueueIcon className="h-5 w-5" />,
+      icon: <LayersIcon className="h-5 w-5" />,
       onClick: () => onChooseTemplate('COMPOUND'),
     },
     {
@@ -193,45 +200,20 @@ export function BlockEditorModal({
             />
           </label>
 
-          {/* Block Type Selector */}
-          <div className="flex flex-col gap-2">
-            <span className="text-xs font-medium text-on-surface-variant">
-              {t('block_type_label')}
-            </span>
-            <div className="flex flex-wrap gap-1.5">
-              {blockTypes.map((bt) => {
-                const selected = bt.id === typeId;
-                const colors = getSemanticColorVars(bt.colorKey);
-                return (
-                  <button
-                    key={bt.id}
-                    type="button"
-                    aria-pressed={selected}
-                    onClick={() => setTypeId(bt.id)}
-                    className={`flex min-h-9 items-center gap-1.5 rounded-full border px-3 text-xs font-semibold ${
-                      selected
-                        ? 'border-transparent'
-                        : 'border-outline-variant bg-surface-container text-on-surface'
-                    }`}
-                    style={
-                      selected
-                        ? { backgroundColor: colors.containerVar, color: colors.onContainerVar }
-                        : undefined
-                    }
-                  >
-                    <span
-                      className="h-2 w-2 rounded-full"
-                      style={{ backgroundColor: colors.accentVar }}
-                      aria-hidden="true"
-                    />
-                    <span>{resolveBlockTypeLabel(bt, t)}</span>
-                  </button>
-                );
-              })}
-            </div>
-          </div>
+          <BlockTypeAccordion
+            compact
+            blockTypes={blockTypes}
+            selectedTypeId={typeId}
+            resolveLabel={(bt) => resolveBlockTypeLabel(bt, t)}
+            onSelect={setTypeId}
+          />
 
-          {requireName ? <IconPicker value={icon} onChange={setIcon} /> : null}
+          <IconPicker
+            compact
+            value={icon}
+            defaultIconName={requireName ? DEFAULT_BLOCK_ICON : 'none'}
+            onChange={setIcon}
+          />
 
           {repsAllowed ? (
             <RepsConfigSection

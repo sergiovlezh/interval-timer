@@ -68,7 +68,7 @@ function resolveBadgeLabel(step: IntervalStep, t: ReturnType<typeof useI18n>['t'
   if (step.customBadgeLabel && step.customBadgeLabel.trim().length > 0) {
     return step.customBadgeLabel.toUpperCase();
   }
-  return t(builtInLabelKey(step.blockTypeId));
+  return t(builtInLabelKey(step.blockTypeId)).toUpperCase();
 }
 
 export function ActiveTimerScreen({

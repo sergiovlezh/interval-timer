@@ -15,9 +15,9 @@ import {
   EditIcon,
   FilterListIcon,
   FitnessCenterIcon,
+  LayersIcon,
   PinIcon,
   PlayIcon,
-  QueueIcon,
   SearchIcon,
   TimerIcon,
   UnpinIcon,
@@ -53,6 +53,7 @@ import {
   hasEstimatedLibraryItemDuration,
   isCompoundGroup,
   resolveBlockType,
+  resolveGroupIcon,
 } from '../domain/treeUtils.ts';
 import { expandLibraryItem } from '../domain/workoutExpander.ts';
 import { useI18n } from '../i18n/index.tsx';
@@ -388,7 +389,7 @@ export function LibraryScreen({
     name: '',
     typeId: 'builtin:work',
     durationSeconds,
-    iconName: 'timer',
+    iconName: 'none',
   });
 
   const handleStartNewTemplate = (template: 'EXERCISE' | 'COMPOUND' | 'BLOCK') => {
@@ -423,7 +424,7 @@ export function LibraryScreen({
             name: '',
             typeId: 'builtin:rest',
             durationSeconds: 60,
-            iconName: 'timer',
+            iconName: 'none',
           },
         ],
         endBlock: null,
@@ -639,7 +640,7 @@ export function LibraryScreen({
       id: 'COMPOUND',
       title: t('template_compound_title'),
       desc: t('template_compound_desc'),
-      icon: <QueueIcon className="h-5 w-5" />,
+      icon: <LayersIcon className="h-5 w-5" />,
     },
   ];
 
@@ -858,6 +859,8 @@ export function LibraryScreen({
               }
 
               const compound = isCompoundGroup(item);
+              const groupIcon = resolveGroupIcon(item);
+              const hasGroupVisual = Boolean(groupIcon.iconEmoji) || groupIcon.iconName !== 'none';
               const compatible = isQuickBuilderCompatible(item);
               const canTogglePin = compatible || item.pinnedToQuickAccess;
               const tags = item.tagIds
@@ -869,23 +872,21 @@ export function LibraryScreen({
                 <article key={item.id} className={cardClass} {...cardProps}>
                   <div className="flex items-start justify-between gap-3">
                     <div className="flex min-w-0 items-start gap-3">
-                      <span
-                        className="mt-0.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-surface-container-high text-on-surface"
-                        style={
-                          firstTagColors
-                            ? {
-                                backgroundColor: firstTagColors.containerVar,
-                                color: firstTagColors.onContainerVar,
-                              }
-                            : undefined
-                        }
-                      >
-                        {compound ? (
-                          <QueueIcon className="h-5 w-5" />
-                        ) : (
-                          <FitnessCenterIcon className="h-5 w-5" />
-                        )}
-                      </span>
+                      {hasGroupVisual ? (
+                        <span
+                          className="mt-0.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-surface-container-high text-on-surface text-lg"
+                          style={
+                            firstTagColors
+                              ? {
+                                  backgroundColor: firstTagColors.containerVar,
+                                  color: firstTagColors.onContainerVar,
+                                }
+                              : undefined
+                          }
+                        >
+                          <BlockVisual block={groupIcon} className="h-5 w-5" />
+                        </span>
+                      ) : null}
                       <div className="min-w-0">
                         <p className="truncate text-base font-semibold text-on-surface">
                           {displayName}

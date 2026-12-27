@@ -10,11 +10,11 @@ export const en = {
   tab_menu: 'Menu',
 
   // Interval Phases
-  phase_preparation: 'PREPARATION',
-  phase_work: 'WORK',
-  phase_rest: 'REST',
-  phase_cool_down: 'COOL DOWN',
-  phase_transition: 'GENERAL',
+  phase_preparation: 'Preparation',
+  phase_work: 'Work',
+  phase_rest: 'Rest',
+  phase_cool_down: 'Cool down',
+  phase_transition: 'General',
   phase_time_block: 'TIME BLOCK',
 
   // Group Type Default Names
@@ -63,6 +63,11 @@ export const en = {
   item_kind_compound: 'Compound group',
   item_kind_group: 'Group',
   item_kind_block: 'Simple block',
+  item_kind_routine: 'Routine',
+  group_editor_desc: 'Repeatable sets of work and rest blocks. Ideal for exercises or focus sessions.',
+  compound_editor_desc: 'Combines blocks and subgroups into a repeatable sequence. Ideal for warm-ups, stretches, or supersets.',
+  subgroup_editor_desc: 'A nested set of blocks inside a compound group.',
+  routine_editor_desc: 'Organize a full session into Start, Main rounds, and End zones.',
   tags_empty_hint: 'No tags yet. Create one to categorize your groups.',
   tag_deleted_snackbar: 'Deleted tag \"{0}\"',
   tag_name_placeholder: 'e.g. Mobility',
@@ -475,11 +480,11 @@ export const es: Record<StringKey, string> = {
   tab_menu: 'Menú',
 
   // Fases del intervalo
-  phase_preparation: 'PREPARACIÓN',
-  phase_work: 'TRABAJO',
-  phase_rest: 'DESCANSO',
-  phase_cool_down: 'ENFRIAMIENTO',
-  phase_transition: 'GENERAL',
+  phase_preparation: 'Preparación',
+  phase_work: 'Trabajo',
+  phase_rest: 'Descanso',
+  phase_cool_down: 'Enfriamiento',
+  phase_transition: 'General',
   phase_time_block: 'BLOQUE',
 
   // Nombres por defecto de Tipos de Grupo
@@ -528,6 +533,11 @@ export const es: Record<StringKey, string> = {
   item_kind_compound: 'Grupo compuesto',
   item_kind_group: 'Grupo',
   item_kind_block: 'Bloque simple',
+  item_kind_routine: 'Rutina',
+  group_editor_desc: 'Series repetibles de bloques de trabajo y descanso. Ideal para ejercicios o sesiones de concentración.',
+  compound_editor_desc: 'Combina bloques y subgrupos en una secuencia repetible. Ideal para calentamientos, estiramientos o superseries.',
+  subgroup_editor_desc: 'Un conjunto anidado de bloques dentro de un grupo compuesto.',
+  routine_editor_desc: 'Organiza una sesión completa en zonas de Inicio, Rondas principales y Fin.',
   tags_empty_hint: 'Aún no hay etiquetas. Crea una para categorizar tus grupos.',
   tag_deleted_snackbar: 'Etiqueta «{0}» eliminada',
   tag_name_placeholder: 'ej. Movilidad',

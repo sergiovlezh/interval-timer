@@ -491,11 +491,23 @@ function sanitizeWorkoutGroup(raw: unknown, depth: 1 | 2): WorkoutGroup | null {
       ? obj.lastUsedAt
       : undefined;
 
+  const iconCandidate = obj.iconName as TimeBlockIconKey;
+  const iconName: TimeBlockIconKey | undefined =
+    iconCandidate === 'none' || VALID_BLOCK_ICONS.includes(iconCandidate)
+      ? iconCandidate
+      : undefined;
+  const iconEmoji =
+    typeof obj.iconEmoji === 'string' && obj.iconEmoji.trim().length > 0
+      ? obj.iconEmoji.trim().slice(0, 8)
+      : undefined;
+
   const group: WorkoutGroup = {
     kind: 'group',
     id: obj.id,
     name,
     tagIds,
+    ...(iconName !== undefined ? { iconName } : {}),
+    ...(iconEmoji !== undefined ? { iconEmoji } : {}),
     ...(isCompound ? { isCompound: true } : {}),
     sets,
     startBlock,
@@ -544,7 +556,27 @@ function sanitizeRoutine(raw: unknown): Routine | null {
       )
     : [];
 
-  return { id: obj.id, name, rounds, tagIds, startItems, mainItems, endItems };
+  const iconCandidate = obj.iconName as TimeBlockIconKey;
+  const iconName: TimeBlockIconKey | undefined =
+    iconCandidate === 'none' || VALID_BLOCK_ICONS.includes(iconCandidate)
+      ? iconCandidate
+      : undefined;
+  const iconEmoji =
+    typeof obj.iconEmoji === 'string' && obj.iconEmoji.trim().length > 0
+      ? obj.iconEmoji.trim().slice(0, 8)
+      : undefined;
+
+  return {
+    id: obj.id,
+    name,
+    rounds,
+    tagIds,
+    ...(iconName !== undefined ? { iconName } : {}),
+    ...(iconEmoji !== undefined ? { iconEmoji } : {}),
+    startItems,
+    mainItems,
+    endItems,
+  };
 }
 
 function convertV1ExerciseToGroup(
