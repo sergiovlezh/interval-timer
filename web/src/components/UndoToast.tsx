@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useI18n } from '../i18n/index.tsx';
 import { CloseIcon } from './Icons.tsx';
+import { useIsDesktopPointer } from './useIsDesktopPointer.ts';
 
 export interface ToastState {
   message: string;
@@ -63,6 +64,7 @@ export function UndoToast({
   bottomClass = 'bottom-[calc(5.5rem+env(safe-area-inset-bottom,0px))]',
 }: UndoToastProps) {
   const { t } = useI18n();
+  const isDesktop = useIsDesktopPointer();
   const [dx, setDx] = useState(0);
   const dragRef = useRef<{ id: number; startX: number } | null>(null);
 
@@ -107,7 +109,7 @@ export function UndoToast({
         opacity: dx !== 0 ? Math.max(0.2, 1 - Math.abs(dx) / 240) : undefined,
         touchAction: 'pan-y',
       }}
-      className={`fixed inset-x-4 ${bottomClass} z-50 mx-auto flex max-w-[480px] items-center justify-between gap-2 rounded-2xl bg-surface-container-highest py-2 pl-4 pr-2 text-sm font-medium text-on-surface shadow-lg`}
+      className={`fixed inset-x-4 ${bottomClass} z-50 mx-auto flex max-w-[480px] items-center justify-between gap-2 rounded-2xl bg-surface-container-highest py-2 pl-4 ${isDesktop ? 'pr-2' : 'pr-4'} text-sm font-medium text-on-surface shadow-lg`}
     >
       <span className="min-w-0 flex-1 py-1">{toast.message}</span>
       {toast.onUndo ? (
@@ -123,14 +125,16 @@ export function UndoToast({
           {t('action_undo')}
         </button>
       ) : null}
-      <button
-        type="button"
-        aria-label={t('action_dismiss')}
-        onClick={onDismiss}
-        className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-on-surface-variant hover:bg-surface-container-high"
-      >
-        <CloseIcon className="h-4 w-4" />
-      </button>
+      {isDesktop ? (
+        <button
+          type="button"
+          aria-label={t('action_dismiss')}
+          onClick={onDismiss}
+          className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-on-surface-variant hover:bg-surface-container-high"
+        >
+          <CloseIcon className="h-4 w-4" />
+        </button>
+      ) : null}
     </div>
   );
 }
