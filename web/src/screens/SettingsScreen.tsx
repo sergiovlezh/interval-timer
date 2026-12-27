@@ -1,4 +1,4 @@
-import { useId, useState } from 'react';
+import { useEffect, useId, useState } from 'react';
 import {
   ArrowBackIcon,
   CheckIcon,
@@ -32,6 +32,22 @@ export function SettingsScreen({ onBack }: SettingsScreenProps) {
   const canVibrate = supportsVibration();
   const canWakeLock = supportsWakeLock();
 
+  const [systemPrefersDark, setSystemPrefersDark] = useState(() =>
+    typeof window !== 'undefined' && typeof window.matchMedia === 'function'
+      ? window.matchMedia('(prefers-color-scheme: dark)').matches
+      : true,
+  );
+  useEffect(() => {
+    if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return;
+    const mq = window.matchMedia('(prefers-color-scheme: dark)');
+    const onChange = () => setSystemPrefersDark(mq.matches);
+    mq.addEventListener('change', onChange);
+    return () => mq.removeEventListener('change', onChange);
+  }, []);
+  const isDark =
+    settings.baseTheme === 'OLED_BLACK' ||
+    (settings.baseTheme === 'SYSTEM' && systemPrefersDark);
+
   const tapOptions: Array<{ value: CenterTapAction; label: string }> = [
     { value: 'PAUSE_RESUME', label: t('settings_tap_pause') },
     { value: 'NEXT_INTERVAL', label: t('settings_tap_next') },
@@ -44,13 +60,26 @@ export function SettingsScreen({ onBack }: SettingsScreenProps) {
     { value: 'SYSTEM', label: t('settings_theme_system') },
   ];
 
-  const paletteOptions: Array<{ value: AccentPalette; swatch: string; label: string }> = [
-    { value: 'MINT_TEAL', swatch: '#00D2B8', label: t('palette_mint_teal') },
-    { value: 'ELECTRIC_CORAL', swatch: '#FF8A80', label: t('palette_coral') },
-    { value: 'COBALT_BLUE', swatch: '#7CC8FF', label: t('palette_cobalt') },
-    { value: 'AMBER_GOLD', swatch: '#FFB951', label: t('palette_amber') },
-    { value: 'MONOCHROME_WHITE', swatch: '#E2E2E5', label: t('palette_mono') },
-  ];
+  const paletteOptions: Array<{
+    value: AccentPalette;
+    swatch: string;
+    checkColor: string;
+    label: string;
+  }> = isDark
+    ? [
+        { value: 'MINT_TEAL', swatch: '#00D2B8', checkColor: '#001F1A', label: t('palette_mint_teal') },
+        { value: 'ELECTRIC_CORAL', swatch: '#FF8A80', checkColor: '#4A0005', label: t('palette_coral') },
+        { value: 'COBALT_BLUE', swatch: '#7CC8FF', checkColor: '#001E2F', label: t('palette_cobalt') },
+        { value: 'AMBER_GOLD', swatch: '#FFB951', checkColor: '#291800', label: t('palette_amber') },
+        { value: 'MONOCHROME_WHITE', swatch: '#E2E2E5', checkColor: '#121416', label: t('palette_mono') },
+      ]
+    : [
+        { value: 'MINT_TEAL', swatch: '#006B5D', checkColor: '#FFFFFF', label: t('palette_mint_teal') },
+        { value: 'ELECTRIC_CORAL', swatch: '#B3261E', checkColor: '#FFFFFF', label: t('palette_coral') },
+        { value: 'COBALT_BLUE', swatch: '#006492', checkColor: '#FFFFFF', label: t('palette_cobalt') },
+        { value: 'AMBER_GOLD', swatch: '#825500', checkColor: '#FFFFFF', label: t('palette_amber') },
+        { value: 'MONOCHROME_WHITE', swatch: '#1A1C1E', checkColor: '#FFFFFF', label: t('palette_mono') },
+      ];
 
   const volumeOptions: Array<{ value: AlertVolume; label: string }> = [
     { value: 'MUTE', label: t('volume_mute') },
@@ -158,7 +187,9 @@ export function SettingsScreen({ onBack }: SettingsScreenProps) {
                       selected ? 'ring-3 ring-on-surface' : ''
                     }`}
                   >
-                    {selected ? <CheckIcon className="h-5 w-5 text-[#001F1A]" /> : null}
+                    {selected ? (
+                      <CheckIcon className="h-5 w-5" style={{ color: opt.checkColor }} />
+                    ) : null}
                   </button>
                 );
               })}
