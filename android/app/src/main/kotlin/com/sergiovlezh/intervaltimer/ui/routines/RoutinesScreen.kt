@@ -39,8 +39,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarDuration
-import androidx.compose.material3.SnackbarHostState
-import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
@@ -86,7 +84,7 @@ import com.sergiovlezh.intervaltimer.domain.model.WorkoutGroup
 import com.sergiovlezh.intervaltimer.service.TimerSessionController
 import com.sergiovlezh.intervaltimer.ui.components.SavedFilterSheet
 import com.sergiovlezh.intervaltimer.ui.components.UndoSnackbarHost
-import com.sergiovlezh.intervaltimer.ui.components.showErrorSnackbar
+import com.sergiovlezh.intervaltimer.ui.components.rememberReplacingSnackbarController
 import com.sergiovlezh.intervaltimer.ui.components.resolveDefaultNameKey
 import com.sergiovlezh.intervaltimer.ui.components.resolveGroupTypeLabel
 import com.sergiovlezh.intervaltimer.ui.components.resolveLibraryItemDisplayName
@@ -124,7 +122,7 @@ fun RoutinesScreen(
   val tags by repository.groupTypes.collectAsStateWithLifecycle(initialValue = emptyList())
   val scope = rememberCoroutineScope()
   val resources = LocalResources.current
-  val snackbarHostState = remember { SnackbarHostState() }
+  val snackbar = rememberReplacingSnackbarController()
 
   var query by remember { mutableStateOf("") }
   var filters by remember { mutableStateOf(SavedItemsFilterState()) }
@@ -175,7 +173,7 @@ fun RoutinesScreen(
           onNavigateToActiveTimer()
         }
       }.onFailure {
-        snackbarHostState.showErrorSnackbar(
+        snackbar.showError(
           resources.getString(R.string.routine_max_steps_error, MAX_EXPANDED_STEPS),
         )
       }
@@ -184,7 +182,7 @@ fun RoutinesScreen(
 
   Scaffold(
     containerColor = MaterialTheme.colorScheme.background,
-    snackbarHost = { UndoSnackbarHost(snackbarHostState) },
+    snackbarHost = { UndoSnackbarHost(snackbar.hostState) },
     topBar = {
       TopAppBar(
         title = {
@@ -312,7 +310,6 @@ fun RoutinesScreen(
           }
         }
       } else {
-        val copySuffix = stringResource(R.string.groups_copy_suffix)
         LazyColumn(
           modifier = Modifier.fillMaxSize(),
           contentPadding = PaddingValues(bottom = 96.dp),
@@ -329,18 +326,30 @@ fun RoutinesScreen(
               onEdit = { onEditRoutine(routine.id) },
               onPlay = { playRoutine(routine) },
               onDuplicate = {
-                scope.launch { repository.duplicateRoutine(routine.id, copySuffix) }
+                val suffix = resources.getString(R.string.groups_copy_suffix)
+                scope.launch {
+                  val created = repository.duplicateRoutine(routine.id, suffix)
+                  if (created != null) {
+                    snackbar.show(
+                      message = resources.getString(R.string.item_duplicated_snackbar, routine.name),
+                      actionLabel = resources.getString(R.string.action_undo),
+                      duration = SnackbarDuration.Short,
+                    ) {
+                      repository.deleteRoutine(created.id)
+                      if (expandedRoutineId == created.id) expandedRoutineId = null
+                    }
+                  }
+                }
               },
               onDelete = {
                 scope.launch {
                   repository.deleteRoutine(routine.id)
                   if (expandedRoutineId == routine.id) expandedRoutineId = null
-                  val res = snackbarHostState.showSnackbar(
+                  snackbar.show(
                     message = resources.getString(R.string.routine_deleted_snackbar, routine.name),
                     actionLabel = resources.getString(R.string.action_undo),
                     duration = SnackbarDuration.Short,
-                  )
-                  if (res == SnackbarResult.ActionPerformed) {
+                  ) {
                     repository.saveRoutine(routine)
                   }
                 }

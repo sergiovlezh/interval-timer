@@ -24,30 +24,98 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberSwipeToDismissBoxState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.Stable
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import java.util.concurrent.atomic.AtomicLong
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
-/** Custom snackbar visuals carrying optional error styling. */
+private val nextSnackbarId = AtomicLong(0L)
+
+/** Custom snackbar visuals carrying optional error styling and unique id for replacement animations. */
 data class AppSnackbarVisuals(
   override val message: String,
   override val actionLabel: String? = null,
   override val withDismissAction: Boolean = false,
   override val duration: SnackbarDuration = SnackbarDuration.Short,
   val isError: Boolean = false,
+  val id: Long = nextSnackbarId.incrementAndGet(),
 ) : SnackbarVisuals
+
+/**
+ * Coordinates snackbars so any new snackbar immediately dismisses and replaces
+ * the currently visible or pending snackbar instead of queuing behind its timeout.
+ */
+@Stable
+class ReplacingSnackbarController(
+  val hostState: SnackbarHostState,
+  private val scope: CoroutineScope,
+) {
+  private var activeJob: Job? = null
+
+  fun show(
+    message: String,
+    actionLabel: String? = null,
+    duration: SnackbarDuration = SnackbarDuration.Short,
+    isError: Boolean = false,
+    onAction: (suspend () -> Unit)? = null,
+  ) {
+    activeJob?.cancel()
+    hostState.currentSnackbarData?.dismiss()
+    val visuals = AppSnackbarVisuals(
+      message = message,
+      actionLabel = actionLabel,
+      duration = duration,
+      isError = isError,
+    )
+    activeJob = scope.launch {
+      val result = hostState.showSnackbar(visuals)
+      if (result == SnackbarResult.ActionPerformed && onAction != null) {
+        withContext(NonCancellable) {
+          onAction()
+        }
+      }
+    }
+  }
+
+  fun showError(
+    message: String,
+    duration: SnackbarDuration = SnackbarDuration.Long,
+  ) = show(
+    message = message,
+    duration = duration,
+    isError = true,
+  )
+}
+
+@Composable
+fun rememberReplacingSnackbarController(): ReplacingSnackbarController {
+  val hostState = remember { SnackbarHostState() }
+  val scope = rememberCoroutineScope()
+  return remember(hostState, scope) { ReplacingSnackbarController(hostState, scope) }
+}
 
 /** Displays an error-styled snackbar with error container colors and alert icon. */
 suspend fun SnackbarHostState.showErrorSnackbar(
   message: String,
   duration: SnackbarDuration = SnackbarDuration.Long,
-): SnackbarResult = showSnackbar(
-  AppSnackbarVisuals(
-    message = message,
-    duration = duration,
-    isError = true,
-  ),
-)
+): SnackbarResult {
+  currentSnackbarData?.dismiss()
+  return showSnackbar(
+    AppSnackbarVisuals(
+      message = message,
+      duration = duration,
+      isError = true,
+    ),
+  )
+}
 
 /**
  * Swipe-to-dismiss Undo Snackbar (no close × button on Android),

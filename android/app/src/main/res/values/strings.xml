@@ -133,6 +133,7 @@
     <string name="quick_access_caption_all">Quick Access shows %1$d (max %2$d) · All items are in Saved</string>
     <string name="quick_access_caption_more">Quick Access shows %1$d of %2$d (max %3$d) · The rest are in Saved</string>
     <string name="routine_deleted_snackbar">Deleted routine \"%1$s\"</string>
+    <string name="item_duplicated_snackbar">\"%1$s\" duplicated</string>
     <string name="delete_timer_title">Delete Saved Timer?</string>
     <string name="delete_timer_message">Remove \"%1$s\" from Saved Timers?</string>
     <string name="timer_updated_snackbar">Updated \"%1$s\"</string>
@@ -216,7 +217,7 @@
     <string name="groups_card_meta_mixed">Rounds: %1$d • %2$d Exercises • %3$d Blocks</string>
     <string name="groups_play_cd">Play %1$s</string>
     <string name="groups_more_cd">More options</string>
-    <string name="groups_copy_suffix">Copy</string>
+    <string name="groups_copy_suffix">copy</string>
     <string name="groups_edit_cta">Edit Routine</string>
     <string name="group_more_items">+ %1$d more items…</string>
     <string name="groups_delete_title">Delete Routine?</string>

@@ -50,8 +50,6 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarDuration
-import androidx.compose.material3.SnackbarHostState
-import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -101,7 +99,7 @@ import com.sergiovlezh.intervaltimer.ui.components.DurationPickerDialog
 import com.sergiovlezh.intervaltimer.ui.components.PinToggleIconButton
 import com.sergiovlezh.intervaltimer.ui.components.RepsConfigSection
 import com.sergiovlezh.intervaltimer.ui.components.UndoSnackbarHost
-import com.sergiovlezh.intervaltimer.ui.components.showErrorSnackbar
+import com.sergiovlezh.intervaltimer.ui.components.rememberReplacingSnackbarController
 import com.sergiovlezh.intervaltimer.ui.components.visualTokens
 import java.util.UUID
 import kotlinx.coroutines.launch
@@ -122,7 +120,7 @@ fun TimersScreenV2(
   val tags by repository.groupTypes.collectAsStateWithLifecycle(initialValue = emptyList())
   val scope = rememberCoroutineScope()
   val resources = LocalResources.current
-  val snackbarHostState = remember { SnackbarHostState() }
+  val snackbar = rememberReplacingSnackbarController()
 
   var sets by remember { mutableIntStateOf(3) }
   var prepSeconds by remember { mutableIntStateOf(5) }
@@ -238,7 +236,7 @@ fun TimersScreenV2(
 
   Scaffold(
     containerColor = MaterialTheme.colorScheme.background,
-    snackbarHost = { UndoSnackbarHost(snackbarHostState) },
+    snackbarHost = { UndoSnackbarHost(snackbar.hostState) },
     floatingActionButtonPosition = FabPosition.Center,
     floatingActionButton = {
       Button(
@@ -437,17 +435,16 @@ fun TimersScreenV2(
                         if (nextPinned) R.string.timer_pinned_snackbar else R.string.timer_unpinned_snackbar,
                         target.name,
                       )
-                      val res = snackbarHostState.showSnackbar(
+                      snackbar.show(
                         message = msg,
                         actionLabel = resources.getString(R.string.action_undo),
                         duration = SnackbarDuration.Short,
-                      )
-                      if (res == SnackbarResult.ActionPerformed) {
+                      ) {
                         repository.setLibraryItemPinned(target.id, !nextPinned)
                       }
                     }
                     PinResult.LimitReached -> {
-                      snackbarHostState.showErrorSnackbar(
+                      snackbar.showError(
                         resources.getString(R.string.timer_pin_limit_snackbar, MAX_QUICK_ACCESS_TIMERS),
                       )
                     }
@@ -472,12 +469,11 @@ fun TimersScreenV2(
                     defaultTagIds = defaultTagIds,
                   )
                   repository.saveLibraryItem(updated)
-                  val res = snackbarHostState.showSnackbar(
+                  snackbar.show(
                     message = resources.getString(R.string.timer_updated_snackbar, existing.name),
                     actionLabel = resources.getString(R.string.action_undo),
                     duration = SnackbarDuration.Short,
-                  )
-                  if (res == SnackbarResult.ActionPerformed) {
+                  ) {
                     repository.saveLibraryItem(existing)
                     applyTimer(existing)
                   }
@@ -501,12 +497,11 @@ fun TimersScreenV2(
                 selectedTimerId = null
                 scope.launch {
                   repository.deleteLibraryItem(deleted.id)
-                  val res = snackbarHostState.showSnackbar(
+                  snackbar.show(
                     message = resources.getString(R.string.timer_deleted_snackbar, deleted.name),
                     actionLabel = resources.getString(R.string.action_undo),
                     duration = SnackbarDuration.Short,
-                  )
-                  if (res == SnackbarResult.ActionPerformed) {
+                  ) {
                     pendingSelectedTimerId = deleted.id
                     repository.saveLibraryItem(deleted)
                     applyTimer(deleted)
@@ -768,12 +763,11 @@ fun TimersScreenV2(
             selectedTimerId = newGroup.id
             scope.launch {
               repository.saveLibraryItem(newGroup)
-              val res = snackbarHostState.showSnackbar(
+              snackbar.show(
                 message = resources.getString(R.string.timer_created_snackbar, newGroup.name),
                 actionLabel = resources.getString(R.string.action_undo),
                 duration = SnackbarDuration.Short,
-              )
-              if (res == SnackbarResult.ActionPerformed) {
+              ) {
                 repository.deleteLibraryItem(newGroup.id)
                 if (pendingSelectedTimerId == newGroup.id) pendingSelectedTimerId = null
                 if (selectedTimerId == newGroup.id) selectedTimerId = null
