@@ -1,8 +1,8 @@
 # Interval Timer — Shared Domain Specification (`v2.0`)
 
-This document defines the unified `v2.0` domain model for **Interval Timer** across `web/` (Etapa 1) and future `android/` / `ios/` parity (Etapa 2).
+This document defines the unified `v2.0` domain model for **Interval Timer** across `web/` and `android/` (and future `ios/` parity).
 
-> **Backward compatibility during Etapa 1:** The `v1.0` files (`spec/rules.md`, `spec/routine.schema.json`, `spec/test-vectors.json`) remain untouched while `android/` stays on `v1.0.0` so Android CI continues to validate against `schemaVersion: 1`.
+> **Backward compatibility:** The `v1.0` files (`spec/rules.md`, `spec/routine.schema.json`, `spec/test-vectors.json`) remain untouched for historical reference and `v1 → v2` migration tests.
 
 ---
 
@@ -56,7 +56,7 @@ Defines the semantic badge, audio cue, skip rule, and color of a `TimeBlock`.
 - **Orphan fallback:** If `resolveBlockType(typeId)` encounters an unknown `typeId`, it inspects the `bt:<role>:` prefix (`bt:work: → builtin:work`, `bt:rest: → builtin:rest`, `bt:transition: → builtin:transition`), defaulting to `builtin:transition`.
 
 ### 2.2 `GroupTypeDefinition` (user-facing name: **Tag**)
-Editable, deletable organizational label (managed in Menu → Tags) that can be attached, many per group, to a `WorkoutGroup`.
+Editable, deletable organizational label (managed in Menu → Tags, or created inline inside the compact tag selector) that can be attached, many per entity, to standalone `TimeBlock` items (in Saved), Level-1 `WorkoutGroup` items, and `Routine` items. Tags are hidden on Level-2 subgroups and internal child blocks.
 - `id`: string (`gt-exercise`, `gt-warmup`, `gt-stretch`, `gt-superset`, or UUID).
 - `name`: string (`1..32` chars trimmed).
 - `defaultNameKey` (optional): dynamic localization key for unmodified seeded types; cleared when the user renames the type.
@@ -66,7 +66,7 @@ Editable, deletable organizational label (managed in Menu → Tags) that can be 
   - `gt-warmup`: Warm-up (`AMBER`)
   - `gt-stretch`: Stretch (`LAVENDER`)
   - `gt-superset`: Superset (`CORAL`)
-- **Deletion cascade:** All references across `library` and `routines` (Level 1 and Level 2) have that tag ID removed from `tagIds` (other tags on the same group are preserved).
+- **Deletion cascade:** All references across `library` (standalone blocks and groups) and `routines` (Level 1 and Level 2) have that tag ID removed from `tagIds` (other tags on the same entity are preserved).
 
 ### 2.3 `TimeBlock` (`kind: "block"`)
 Atomic single-duration interval unit:
@@ -75,7 +75,8 @@ Atomic single-duration interval unit:
 - `defaultNameKey` (optional): dynamic localization key for unmodified seeded Library blocks (`preset_hydration_name`, `preset_transition_name`).
 - `typeId`: `BlockTypeDefinition.id`.
 - `durationSeconds`: integer `1..3599`.
-- `iconName`: `"timer" | "water_drop" | "self_improvement" | "fitness_center" | "bolt" | "pause_circle" | "none"` (default `"timer"`; `"none"` shows no icon).
+- `tagIds` (optional, standalone `LibraryItem` blocks in Saved only): `GroupTypeDefinition.id[]` (unique; defaults to `[]`). Child blocks inside groups, subgroups, or routines never expose tags.
+- `iconName`: `"timer" | "water_drop" | "self_improvement" | "fitness_center" | "bolt" | "pause_circle" | "layers" | "none"` (default `"timer"` for standalone blocks and `"none"` for newly added child blocks inside groups; `"none"` shows no icon).
 - `iconEmoji` (optional): non-empty string up to 8 code units. When present it takes precedence over `iconName` for display.
 - `targetReps` (optional, Work and General blocks only): integer `1..999`. Shown prominently as a visual reference during playback (`12 reps`).
 - `manualAdvance` (optional, Work and General blocks with `targetReps` only): when `true`, duration is disabled and the block counts **up** from `00:00` until the user manually advances (never auto-advances and emits no 3-2-1 countdown beeps). Totals estimate manual blocks at `6 seconds/rep` and display the `~` prefix.
@@ -92,6 +93,8 @@ Repeatable container with optional one-shot `startBlock` / `endBlock` and up to 
   - At Level 1: `Array<TimeBlock | WorkoutGroup(Level 2)>`.
   - At Level 2: `Array<TimeBlock>` only (no Level-3 groups permitted).
 - `endBlock`: `TimeBlock | null` (runs once after the final set).
+- `iconName` (optional): same icon set as `TimeBlock` (defaults to `"fitness_center"` for Group/Subgroup and `"layers"` for Compound Group; `"none"` hides the icon).
+- `iconEmoji` (optional): non-empty string up to 8 code units; takes precedence over `iconName`.
 - `pinnedToQuickAccess`: boolean (meaningful only for root `LibraryItem` groups; always `false` inside `Routine` and Level-2 subgroups).
 
 ### 2.5 `Routine`
@@ -103,6 +106,8 @@ Three-zone workout sequence:
 - `startItems`: `Array<TimeBlock | WorkoutGroup(Level 1)>` (runs **once** before Round 1).
 - `mainItems`: `Array<TimeBlock | WorkoutGroup(Level 1)>` (runs `rounds` times).
 - `endItems`: `Array<TimeBlock | WorkoutGroup(Level 1)>` (runs **once** after the final round).
+- `iconName` (optional): same icon set as `TimeBlock` (default `"layers"`; `"none"` hides the icon).
+- `iconEmoji` (optional): non-empty string up to 8 code units; takes precedence over `iconName`.
 
 **Invariants:**
 1. `startItems.length + mainItems.length + endItems.length >= 1`.
@@ -135,11 +140,13 @@ Three-zone workout sequence:
    - The `Timer` tab Quick Access bar displays at most **10** compatible 5-part exercises: pinned items first (sorted by `lastUsedAt` desc), followed by the most-recent unpinned compatible items (sorted by `lastUsedAt` desc) to fill up to 10.
    - At most **10** items may be pinned (`pinnedToQuickAccess: true`) across the entire app (enforced in both `Timer` and `Saved`).
    - New timers saved from the `Timer` tab default to `pinnedToQuickAccess: false` (they appear immediately as recent items via `lastUsedAt`).
-4. **Actions on a selected Quick Access chip (`Timer` tab):**
-   - **Save (new):** creates a `WorkoutGroup` with `pinnedToQuickAccess: false` and `lastUsedAt: Date.now()`.
-   - **Save (existing):** patches the `WorkoutGroup` in place, preserving `id`, `tagIds`, `pinnedToQuickAccess`, and existing child block IDs, and updates `lastUsedAt`.
-   - **Pin / Unpin:** toggles `pinnedToQuickAccess` (subject to the 10-pin cap) with Undo support.
-   - **Delete:** removes the item from `Saved` immediately with an Undo toast (no blocking confirmation modal).
+4. **Actions on a selected Quick Access chip (`Timer` tab) & Saved/Routines:**
+   - **Clear (`Timer` tab):** resets the Quick Builder to default values and deselects the active Quick Access chip.
+   - **Save (new):** creates a `WorkoutGroup` with `pinnedToQuickAccess: false` and `lastUsedAt: Date.now()`, immediately preselects its chip in Quick Access, and shows an Undo notification.
+   - **Save (existing):** patches the `WorkoutGroup` in place, preserving `id`, `tagIds`, `pinnedToQuickAccess`, and existing child block IDs, updates `lastUsedAt`, and shows an Undo notification.
+   - **Pin / Unpin:** toggles `pinnedToQuickAccess` (subject to the 10-pin cap) with Undo support; distinct pin/unpin icons and active border indicate pinned state.
+   - **Duplicate (`Saved` & `Routines`):** creates an independent copy using the unified localized suffix `"(copy)"` / `"(copia)"` and shows an Undo notification that deletes the newly created copy.
+   - **Delete:** removes the item immediately with an Undo notification (no blocking confirmation modal).
    - **Compatibility loss on edit in Saved:** if saving edits makes a previously pinned group fail `isQuickBuilderCompatible`, `pinnedToQuickAccess` is automatically cleared to `false`.
 
 ---
@@ -149,6 +156,7 @@ Three-zone workout sequence:
 ### 4.1 Relevant `TimerSettings`
 - `skipFinalRestOnLastSet`: boolean (default `true`).
 - `skipNestedPrepAndCooldown`: boolean (default `true`). Applies **only** to Level-2 subgroups (`depth === 2`): hides `startBlock` and `endBlock` in the editor and omits them from both duration math and expansion without deleting stored data.
+- `compactTimerBuilder`: boolean (default `false`). When `true`, renders tighter vertical spacing in the `Timer` Quick Builder rows; default uses larger tap targets.
 
 ### 4.2 `shouldSkipFinalTrailingRest`
 Shared identically by analytical `computeTotalDurationSeconds()` and `expandRoutine` / `expandLibraryItem`. On the final set (`setIndex === group.sets`), the last child `lastChild = group.items[group.items.length - 1]` is omitted iff **all** hold:
@@ -197,9 +205,10 @@ Each emitted `IntervalStep` includes:
     - `target = formatStepTitle(nextStep, "")` → non-empty returns `prepNamedFormatter(target)`, else `nextBadgeLabel`.
   - If `nextStep.role === "REST" && nextStep.blockName === ""` → `nextBadgeLabel`.
   - Else → `formatStepTitle(nextStep, nextBadgeLabel)`.
-- **Workout Complete Counters:**
+- **Workout Complete Counters & Times:**
   - `distinctElements`: count of unique `activityItemId` values across all steps.
   - `workSets`: count of steps where `role === "WORK" && origin === "GROUP_STEP"`.
+  - Total time and per-step breakdown display **actual elapsed durations** recorded during the session (no `~` estimate prefix once finished).
 
 ---
 
@@ -211,5 +220,6 @@ Each emitted `IntervalStep` includes:
    - `timers:v1` (`ExerciseTimer[]`) → `WorkoutGroup[]` in `library` with `tagIds: ["gt-exercise"]` and `pinnedToQuickAccess: true` for the first `MAX_QUICK_ACCESS_TIMERS` (10) items.
    - `groups:v1` (`RoutineGroup[]`) → `Routine[]` with `startItems: []`, `endItems: []`, and `mainItems` converting `TimeBlock v1 → TimeBlock v2` with `typeId: "builtin:transition"`.
    - Clean install (no `:v1` timers/groups): seeds 2 `TimeBlock` items with `typeId: "builtin:transition"` and `defaultNameKey` (`preset_hydration_name` `90s` `water_drop`, `preset_transition_name` `60s` `fitness_center`).
-2. **Android (Etapa 2, planned):**
-   - Room will store bounded 2-level `v2` tree payloads as JSON columns using the already-installed `kotlinx.serialization.json` library (matching `spec/routine.v2.schema.json` 1:1) rather than a polymorphic recursive adjacency table.
+2. **Android (`Room` v3 + `DataStore`):**
+   - Stores bounded 2-level `v2` tree payloads as JSON columns using `kotlinx.serialization.json` (matching `spec/routine.v2.schema.json` 1:1) rather than a polymorphic recursive adjacency table.
+   - Runs an atomic, idempotent `v1 → v2` migration (or clean-install seeding of the 2 default blocks and 4 default tags) with dynamic runtime localization via Compose `LocalResources`.

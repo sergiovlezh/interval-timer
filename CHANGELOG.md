@@ -8,19 +8,29 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [web-v2.0.0] - 2026-12-27
+
 ### Added
 
 #### Shared Specification (`spec/` v2.0) & Design System
-- Added parallel **v2.0** specification files (`spec/rules.v2.md`, `spec/routine.v2.schema.json`, `spec/test-vectors.v2.json`) defining the unified 2-level blocks/groups model, 3-zone routines (`START` / `MAIN` / `END`), 5 fixed built-in block types (`Work`, `Rest`, `Preparation`, `Cool Down`, `General`, with deterministic legacy fallback for `bt:*`), multi-tag `tagIds[]` on Groups and Routines, `isCompound`, `iconName: 'none'` + `iconEmoji`, per-block `targetReps` + `manualAdvance` (`~` estimated duration), `MAX_EXPANDED_STEPS = 5000`, `skipNestedPrepAndCooldown`, and deterministic summary counters. (`v1` spec files remain unchanged for Android `v1.0.0` CI compatibility.)
+- Added parallel **v2.0** specification files (`spec/rules.v2.md`, `spec/routine.v2.schema.json`, `spec/test-vectors.v2.json`) defining the unified 2-level blocks/groups model, 3-zone routines (`START` / `MAIN` / `END`), 5 fixed built-in block types (`Work`, `Rest`, `Preparation`, `Cool Down`, `General`, with deterministic legacy fallback for `bt:*`), multi-tag `tagIds[]` on standalone Simple Blocks, Groups, and Routines, `isCompound`, optional `iconName` (`layers` + `none`) and `iconEmoji` across blocks, groups, and routines, per-block `targetReps` + `manualAdvance` (`~` estimated duration), `MAX_EXPANDED_STEPS = 5000`, `skipNestedPrepAndCooldown`, `compactTimerBuilder`, and deterministic summary counters. (`v1` spec files remain unchanged for historical/migration compatibility.)
 - Updated `design-docs/stitch/DESIGN.md` with v2 terminology, extended semantic color swatches (`coral`, `cyan`, `mono`), filter drawer, full-page editors, Routines accordion/FAB, and target repetitions UX.
 
-#### Web PWA (`web/`, v2.0)
+#### Web PWA (`web/`, `v2.0.0`)
 - Implemented the unified v2.0 domain model, analytical duration math, expander, `SoundCueProfile` audio cues, and atomic `:v1` → `:v2` `localStorage` migration with rollback safety (including legacy single `groupTypeId` → `tagIds[]` migration and capping migrated pinned Quick Access timers at 10).
-- Updated navigation to a 4-tab bottom bar (**Timer** / **Saved** / **Routines** / **Menu**), moved **Tags** (`Etiquetas`) to **Menu → Tags** with circular color-only swatches matching Settings, and capped Quick Access to 10 pinned/recent timers (`lastUsedAt`) with a clickable `…` chip and swipe/`×` dismissible `UndoToast` notifications replacing delete confirmation modals.
-- Rebuilt **Saved** with a right-side filter drawer (item type, tags, Quick Access), structural chips (`Simple block` / `Group` / `Compound group`), tap-to-edit on touch / pencil on desktop, full-page `SimpleBlockEditor` (`Icons` / native `Emoji` input + 36-emoji grid / `None`, centered full-width duration card), and full-page `GroupNodeEditor` (no breadcrumb, multi-tag chips, Preparation above Sets, pointer + keyboard drag-and-drop, subgroups only for compound groups).
-- Upgraded **Routines** with always-visible search + tag filter drawer, tag chips, large-chevron accordion zone summary, dynamic FAB (**New routine** / **Start routine** when expanded), and the 3-zone Routine Editor (`Start` / `Main` / `End`) with multi-tag chips, unlocked Rounds stepper, drag-and-drop zones with duplicate/delete, simplified Add modal, and full-page 1-tap **Add from Saved** picker.
+- Updated navigation to a 4-tab bottom bar (**Timer** / **Saved** / **Routines** / **Menu**) using the Bookmarks ribbon icon for **Saved**, moved **Tags** (`Etiquetas`) to **Menu → Tags** with circular color-only swatches matching Settings, and capped Quick Access to 10 pinned/recent timers (`lastUsedAt`) with a clickable `…` chip and Undo toasts replacing delete confirmation modals.
+- Rebuilt **Saved** with a responsive filter surface (Bottom Sheet on mobile `< 768px`, side drawer on desktop), Bottom Sheet `+ New` picker on mobile / Modal on desktop, structural chips (`Simple block` / `Group` / `Compound group`), tap-to-edit on touch / pencil on desktop, full-page `SimpleBlockEditor`, and full-page `GroupNodeEditor` (Preparation above Sets, no default tag preselection, pointer + keyboard drag-and-drop, subgroups only for compound groups).
+- Upgraded **Routines** with always-visible search + tag filter sheet/drawer, tag chips, large-chevron accordion zone summary, dynamic FAB (**New routine** / **Start routine** when expanded), and the 3-zone Routine Editor (`Start` / `Main` / `End`) with compact tag selector, unlocked Rounds stepper, drag-and-drop zones with duplicate/delete, simplified Add modal, and full-page 1-tap **Add from Saved** picker.
 - Added per-block **target repetitions** (`targetReps`) and **manual-advance count-up** mode (`manualAdvance`) inside a collapsible **Repetition options** accordion across **Work** and **General** blocks plus the **Timer** Quick Builder: timed blocks show a prominent `X reps` chip outside the ring; manual blocks count up from `00:00` with a solid ring, no auto-advance or 3-2-1 beeps, a conditional **Done** button when both Prev/Next and center-tap-next are off, and `~` estimated totals.
-- Added `skipNestedPrepAndCooldown` setting (defaults to `true`, applies to Level-2 subgroups), separate **Unpin** vs **Delete** actions in Quick Builder, desktop-only styled thin scrollbars on horizontal chip strips, and updated bilingual (`en` / `es`) FAQ (`Q1`–`Q8`).
+- Added compact tag selector (Bottom Sheet on mobile / anchored Popover on desktop with accent-insensitive live search and inline tag creation), standalone **Simple Block** tags, unified editor visual hierarchy (dynamic title, pill `Save` button, summary row with duration, collapsed-by-default Block Type & Icon accordions with `layers`, Capitalized block type labels), and optional icons/emojis across Groups and Routines.
+- Added `skipNestedPrepAndCooldown` (defaults to `true`, applies to Level-2 subgroups) and **Compact timer layout** toggle in Appearance settings, separate **Unpin** vs **Delete** actions in Quick Builder, desktop-only styled thin scrollbars on horizontal chip strips, and updated bilingual (`en` / `es`) FAQ (`Q1`–`Q8`).
+
+### Fixed
+- Adapted accent palette swatches to light and dark themes consistently across Settings and switches.
+- Displayed actual elapsed total and per-step breakdown durations on **Workout Complete** (removing the `~` estimate prefix once finished).
+- Styled pin-limit and error toasts with error container colors, alert icon, and clearer copy.
+- Added **Undo** toast on duplicate in **Saved** and **Routines** using the unified localized suffix `"(copy)"` / `"(copia)"`.
+- Hid the toast close `×` button on mobile/narrow viewports (`< 768px` or touch pointers), keeping swipe-to-dismiss everywhere and `×` only on desktop with a fine pointer.
 
 ## [web-v1.0.0] - 2026-12-20
 

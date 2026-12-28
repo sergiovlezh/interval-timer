@@ -39,7 +39,7 @@ Legal & privacy documentation: [Privacy Policy](https://sergiovlezh.github.io/in
 | Platform | Tech Stack | Status | Notes |
 | --- | --- | --- | --- |
 | **Android** (`android/`) | Kotlin, Jetpack Compose, Material 3, Room, DataStore | Active (`v1.0.0`) | `minSdk 26`, adaptive + monochrome launcher icons (v2 planned for Stage 2) |
-| **Web** (`web/`) | React 19, TypeScript, Vite 6, Tailwind CSS v4 (PWA) | Active (`v2.0` in review) | [interval-timer.amplify.app](https://interval-timer.amplify.app/) · offline-first PWA, `pnpm`, zero runtime bloat |
+| **Web** (`web/`) | React 19, TypeScript, Vite 6, Tailwind CSS v4 (PWA) | Active (`v2.0.0`) | [interval-timer.amplify.app](https://interval-timer.amplify.app/) · offline-first PWA, `pnpm`, zero runtime bloat |
 | **iOS** (`ios/`) | Native Swift + SwiftUI | Planned | Follows shared [`spec/`](spec/rules.md) |
 
 ## Repository Structure
