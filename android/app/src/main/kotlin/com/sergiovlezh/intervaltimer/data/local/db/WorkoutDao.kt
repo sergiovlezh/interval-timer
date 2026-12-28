@@ -14,6 +14,9 @@ interface WorkoutDao {
   @Query("SELECT * FROM saved_timers ORDER BY sortOrder ASC, createdAtEpochMs DESC")
   fun observeSavedTimers(): Flow<List<SavedTimerEntity>>
 
+  @Query("SELECT * FROM saved_timers ORDER BY sortOrder ASC, createdAtEpochMs DESC")
+  suspend fun getAllSavedTimers(): List<SavedTimerEntity>
+
   @Query("SELECT MIN(sortOrder) FROM saved_timers")
   suspend fun getMinSavedTimerSortOrder(): Int?
 
@@ -35,6 +38,10 @@ interface WorkoutDao {
   @Transaction
   @Query("SELECT * FROM routine_groups ORDER BY sortOrder ASC, createdAtEpochMs ASC")
   fun observeGroupsWithItems(): Flow<List<RoutineGroupWithItems>>
+
+  @Transaction
+  @Query("SELECT * FROM routine_groups ORDER BY sortOrder ASC, createdAtEpochMs ASC")
+  suspend fun getAllGroupsWithItems(): List<RoutineGroupWithItems>
 
   @Transaction
   @Query("SELECT * FROM routine_groups WHERE id = :id")

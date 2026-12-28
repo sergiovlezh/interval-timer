@@ -41,6 +41,9 @@ class RoomWorkoutRepositoryTest {
         list.sortedWith(compareBy<SavedTimerEntity> { it.sortOrder }.thenByDescending { it.createdAtEpochMs })
       }
 
+    override suspend fun getAllSavedTimers(): List<SavedTimerEntity> =
+      timersFlow.value.sortedWith(compareBy<SavedTimerEntity> { it.sortOrder }.thenByDescending { it.createdAtEpochMs })
+
     override suspend fun getMinSavedTimerSortOrder(): Int? =
       timersFlow.value.minOfOrNull { it.sortOrder }
 
@@ -74,6 +77,16 @@ class RoomWorkoutRepositoryTest {
             )
           }
       }
+
+    override suspend fun getAllGroupsWithItems(): List<RoutineGroupWithItems> =
+      groupsFlow.value
+        .sortedWith(compareBy({ it.sortOrder }, { it.createdAtEpochMs }))
+        .map { group ->
+          RoutineGroupWithItems(
+            group = group,
+            items = itemsFlow.value.filter { it.groupId == group.id },
+          )
+        }
 
     override suspend fun getGroupWithItems(id: String): RoutineGroupWithItems? {
       val group = groupsFlow.value.firstOrNull { it.id == id } ?: return null
