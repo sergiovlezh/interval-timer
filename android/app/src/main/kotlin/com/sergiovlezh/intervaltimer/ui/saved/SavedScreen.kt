@@ -28,7 +28,6 @@ import androidx.compose.material.icons.rounded.FilterList
 import androidx.compose.material.icons.rounded.FitnessCenter
 import androidx.compose.material.icons.rounded.Layers
 import androidx.compose.material.icons.rounded.PlayArrow
-import androidx.compose.material.icons.rounded.PushPin
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.Timer
 import androidx.compose.material3.Badge
@@ -42,8 +41,6 @@ import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarDuration
-import androidx.compose.material3.SnackbarHostState
-import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
@@ -59,7 +56,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -80,6 +78,7 @@ import com.sergiovlezh.intervaltimer.domain.engine.hasEstimatedLibraryItemDurati
 import com.sergiovlezh.intervaltimer.domain.engine.isCompoundGroup
 import com.sergiovlezh.intervaltimer.domain.engine.isQuickBuilderCompatible
 import com.sergiovlezh.intervaltimer.domain.engine.resolveBlockType
+import com.sergiovlezh.intervaltimer.domain.engine.resolveGroupIconName
 import com.sergiovlezh.intervaltimer.domain.model.GroupTypeDefinition
 import com.sergiovlezh.intervaltimer.domain.model.LibraryItem
 import com.sergiovlezh.intervaltimer.domain.model.MAX_EXPANDED_STEPS
@@ -88,11 +87,13 @@ import com.sergiovlezh.intervaltimer.domain.model.TimeBlockV2
 import com.sergiovlezh.intervaltimer.domain.model.TimerSettings
 import com.sergiovlezh.intervaltimer.domain.model.WorkoutGroup
 import com.sergiovlezh.intervaltimer.service.TimerSessionController
+import com.sergiovlezh.intervaltimer.ui.components.PinToggleIconButton
 import com.sergiovlezh.intervaltimer.ui.components.SavedFilterSheet
 import com.sergiovlezh.intervaltimer.ui.components.UndoSnackbarHost
-import com.sergiovlezh.intervaltimer.ui.components.defaultNameKeyToRes
+import com.sergiovlezh.intervaltimer.ui.components.rememberReplacingSnackbarController
 import com.sergiovlezh.intervaltimer.ui.components.resolveDefaultNameKey
 import com.sergiovlezh.intervaltimer.ui.components.resolveGroupTypeLabel
+import com.sergiovlezh.intervaltimer.ui.components.resolveLibraryItemDisplayName
 import com.sergiovlezh.intervaltimer.ui.components.visualTokens
 import com.sergiovlezh.intervaltimer.ui.groups.BlockVisualBadge
 import kotlinx.coroutines.launch
@@ -113,8 +114,9 @@ fun SavedScreen(
   val library by repository.library.collectAsStateWithLifecycle(initialValue = emptyList())
   val tags by repository.groupTypes.collectAsStateWithLifecycle(initialValue = emptyList())
   val scope = rememberCoroutineScope()
-  val context = LocalContext.current
-  val snackbarHostState = remember { SnackbarHostState() }
+  val resources = LocalResources.current
+  val configuration = LocalConfiguration.current
+  val snackbar = rememberReplacingSnackbarController()
 
   var query by remember { mutableStateOf("") }
   var filters by remember { mutableStateOf(SavedItemsFilterState()) }
@@ -128,16 +130,8 @@ fun SavedScreen(
     )
   }
 
-  val getDisplayName: (LibraryItem) -> String = remember(context) {
-    { item ->
-      val trimmed = item.name.trim()
-      if (trimmed.isNotEmpty()) trimmed
-      else if (item is TimeBlockV2 && item.defaultNameKey != null) {
-        resolveDefaultNameKey(context, item.defaultNameKey)
-      } else {
-        ""
-      }
-    }
+  val getDisplayName: (LibraryItem) -> String = remember(resources, configuration) {
+    { item -> resolveLibraryItemDisplayName(resources, item) }
   }
 
   val filtered = remember(library, filters, query, getDisplayName) {
@@ -147,7 +141,7 @@ fun SavedScreen(
 
   Scaffold(
     containerColor = MaterialTheme.colorScheme.background,
-    snackbarHost = { UndoSnackbarHost(snackbarHostState) },
+    snackbarHost = { UndoSnackbarHost(snackbar.hostState) },
     topBar = {
       TopAppBar(
         title = {
@@ -281,7 +275,7 @@ fun SavedScreen(
                       ExpanderOptions(
                         skipFinalRestOnLastSet = settings.skipFinalRestOnLastSet,
                         skipNestedPrepAndCooldown = settings.skipNestedPrepAndCooldown,
-                        resolveName = { k -> defaultNameKeyToRes(k)?.let { context.getString(it) }.orEmpty() },
+                        resolveName = { k -> resolveDefaultNameKey(resources, k) },
                       ),
                     )
                   }.onSuccess { workout ->
@@ -290,34 +284,33 @@ fun SavedScreen(
                       onNavigateToActiveTimer()
                     }
                   }.onFailure {
-                    snackbarHostState.showSnackbar(
-                      context.getString(R.string.routine_max_steps_error, MAX_EXPANDED_STEPS),
+                    snackbar.showError(
+                      resources.getString(R.string.routine_max_steps_error, MAX_EXPANDED_STEPS),
                     )
                   }
                 }
               },
-              onTogglePin = if (item is WorkoutGroup && isQuickBuilderCompatible(item)) {
+              onTogglePin = if (item is WorkoutGroup && (item.pinnedToQuickAccess || isQuickBuilderCompatible(item))) {
                 {
                   val label = getDisplayName(item)
                   val nextPinned = !item.pinnedToQuickAccess
                   scope.launch {
                     when (repository.setLibraryItemPinned(item.id, nextPinned)) {
                       PinResult.Ok -> {
-                        val res = snackbarHostState.showSnackbar(
-                          message = context.getString(
+                        snackbar.show(
+                          message = resources.getString(
                             if (nextPinned) R.string.timer_pinned_snackbar else R.string.timer_unpinned_snackbar,
                             label,
                           ),
-                          actionLabel = context.getString(R.string.action_undo),
+                          actionLabel = resources.getString(R.string.action_undo),
                           duration = SnackbarDuration.Short,
-                        )
-                        if (res == SnackbarResult.ActionPerformed) {
+                        ) {
                           repository.setLibraryItemPinned(item.id, !nextPinned)
                         }
                       }
                       PinResult.LimitReached -> {
-                        snackbarHostState.showSnackbar(
-                          context.getString(R.string.timer_pin_limit_snackbar, MAX_QUICK_ACCESS_TIMERS),
+                        snackbar.showError(
+                          resources.getString(R.string.timer_pin_limit_snackbar, MAX_QUICK_ACCESS_TIMERS),
                         )
                       }
                       else -> Unit
@@ -328,20 +321,31 @@ fun SavedScreen(
                 null
               },
               onDuplicate = {
+                val baseName = getDisplayName(item)
+                val label = baseName.ifBlank { resources.getString(R.string.phase_time_block) }
+                val copySuffix = resources.getString(R.string.groups_copy_suffix)
                 scope.launch {
-                  repository.duplicateLibraryItem(item.id, getDisplayName(item))
+                  val created = repository.duplicateLibraryItem(item.id, baseName, copySuffix)
+                  if (created != null) {
+                    snackbar.show(
+                      message = resources.getString(R.string.item_duplicated_snackbar, label),
+                      actionLabel = resources.getString(R.string.action_undo),
+                      duration = SnackbarDuration.Short,
+                    ) {
+                      repository.deleteLibraryItem(created.id)
+                    }
+                  }
                 }
               },
               onDelete = {
-                val label = getDisplayName(item).ifBlank { context.getString(R.string.phase_time_block) }
+                val label = getDisplayName(item).ifBlank { resources.getString(R.string.phase_time_block) }
                 scope.launch {
                   repository.deleteLibraryItem(item.id)
-                  val res = snackbarHostState.showSnackbar(
-                    message = context.getString(R.string.timer_deleted_snackbar, label),
-                    actionLabel = context.getString(R.string.action_undo),
+                  snackbar.show(
+                    message = resources.getString(R.string.timer_deleted_snackbar, label),
+                    actionLabel = resources.getString(R.string.action_undo),
                     duration = SnackbarDuration.Short,
-                  )
-                  if (res == SnackbarResult.ActionPerformed) {
+                  ) {
                     repository.saveLibraryItem(item)
                   }
                 }
@@ -437,10 +441,9 @@ private fun SavedItemCard(
       is WorkoutGroup -> if (isCompoundGroup(item)) R.string.item_kind_compound else R.string.item_kind_group
     },
   )
-  val itemTags = if (item is WorkoutGroup) {
-    allTags.filter { it.id in item.tagIds }
-  } else {
-    emptyList()
+  val itemTags = when (item) {
+    is WorkoutGroup -> allTags.filter { it.id in item.tagIds }
+    is TimeBlockV2 -> allTags.filter { it.id in item.tagIds }
   }
 
   Surface(
@@ -457,15 +460,29 @@ private fun SavedItemCard(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(10.dp),
       ) {
-        if (item is TimeBlockV2 && (item.iconName != "none" || !item.iconEmoji.isNullOrBlank())) {
-          val accent = resolveBlockType(item.typeId).colorKey.visualTokens().accent
+        val badgeIconName = when (item) {
+          is TimeBlockV2 -> item.iconName
+          is WorkoutGroup -> resolveGroupIconName(item)
+        }
+        val badgeIconEmoji = when (item) {
+          is TimeBlockV2 -> item.iconEmoji
+          is WorkoutGroup -> item.iconEmoji
+        }
+        if (!badgeIconEmoji.isNullOrBlank() || badgeIconName != "none") {
+          val firstTagTokens = itemTags.firstOrNull()?.colorKey?.visualTokens()
+          val badgeBg = firstTagTokens?.container ?: MaterialTheme.colorScheme.surfaceContainerHigh
+          val badgeTint = when {
+            item is TimeBlockV2 -> resolveBlockType(item.typeId).colorKey.visualTokens().accent
+            firstTagTokens != null -> firstTagTokens.onContainer
+            else -> MaterialTheme.colorScheme.onSurface
+          }
           Surface(
             shape = CircleShape,
-            color = MaterialTheme.colorScheme.surfaceContainerHigh,
+            color = badgeBg,
             modifier = Modifier.size(40.dp),
           ) {
             Box(contentAlignment = Alignment.Center) {
-              BlockVisualBadge(item.iconName, item.iconEmoji, tint = accent, iconSize = 20.dp)
+              BlockVisualBadge(badgeIconName, badgeIconEmoji, tint = badgeTint, iconSize = 20.dp)
             }
           }
         }
@@ -543,21 +560,16 @@ private fun SavedItemCard(
         verticalAlignment = Alignment.CenterVertically,
       ) {
         if (onTogglePin != null && item is WorkoutGroup) {
-          IconButton(onClick = onTogglePin, modifier = Modifier.size(38.dp)) {
-            Icon(
-              Icons.Rounded.PushPin,
-              contentDescription = stringResource(
-                if (item.pinnedToQuickAccess) R.string.library_unpin_cd else R.string.library_pin_cd,
-                displayName,
-              ),
-              tint = if (item.pinnedToQuickAccess) {
-                MaterialTheme.colorScheme.primary
-              } else {
-                MaterialTheme.colorScheme.onSurfaceVariant
-              },
-              modifier = Modifier.size(18.dp),
-            )
-          }
+          PinToggleIconButton(
+            pinned = item.pinnedToQuickAccess,
+            contentDescription = stringResource(
+              if (item.pinnedToQuickAccess) R.string.library_unpin_cd else R.string.library_pin_cd,
+              displayName,
+            ),
+            onClick = onTogglePin,
+            buttonSize = 38.dp,
+            iconSize = 18.dp,
+          )
         }
         IconButton(onClick = onDuplicate, modifier = Modifier.size(38.dp)) {
           Icon(

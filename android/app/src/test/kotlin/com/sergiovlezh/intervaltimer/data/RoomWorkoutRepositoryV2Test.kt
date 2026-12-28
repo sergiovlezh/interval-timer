@@ -15,6 +15,9 @@ import com.sergiovlezh.intervaltimer.data.repository.PinResult
 import com.sergiovlezh.intervaltimer.data.repository.RoomWorkoutRepositoryV2
 import com.sergiovlezh.intervaltimer.domain.engine.QuickBuilderValues
 import com.sergiovlezh.intervaltimer.domain.engine.quickBuilderValuesToGroup
+import com.sergiovlezh.intervaltimer.domain.model.BUILTIN_BLOCK_TYPE_TRANSITION
+import com.sergiovlezh.intervaltimer.domain.model.Routine
+import com.sergiovlezh.intervaltimer.domain.model.TimeBlockV2
 import com.sergiovlezh.intervaltimer.domain.model.WorkoutGroup
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -23,7 +26,9 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -200,5 +205,72 @@ class RoomWorkoutRepositoryV2Test {
 
     repo.restoreTagDeleteSnapshot(undo!!)
     assertEquals(listOf("gt-exercise"), (repo.getLibraryItem(groups[1].id) as WorkoutGroup).tagIds)
+  }
+
+  @Test
+  fun duplicateLibraryItemsAndRoutinesUseCopySuffixAndSupportUndoDelete() = runTest {
+    val daoV1 = FakeWorkoutDaoV1()
+    val daoV2 = FakeWorkoutDaoV2()
+    val repo = RoomWorkoutRepositoryV2(daoV1, daoV2, nowEpochMs = { 2000L }, idGenerator = ::nextId)
+    assertTrue(repo.ensureMigratedAndSeeded())
+
+    val originalGroup = quickBuilderValuesToGroup(
+      values = QuickBuilderValues(),
+      name = "HIIT",
+      genId = ::nextId,
+      defaultTagIds = listOf("gt-exercise"),
+      now = 100L,
+    ).copy(pinnedToQuickAccess = true)
+    repo.saveLibraryItem(originalGroup)
+
+    val groupCopy = repo.duplicateLibraryItem(originalGroup.id, "HIIT", "copia") as? WorkoutGroup
+    assertNotNull(groupCopy)
+    assertNotEquals(originalGroup.id, groupCopy!!.id)
+    assertEquals("HIIT (copia)", groupCopy.name)
+    assertFalse(groupCopy.pinnedToQuickAccess)
+    assertTrue((repo.getLibraryItem(originalGroup.id) as WorkoutGroup).pinnedToQuickAccess)
+
+    repo.deleteLibraryItem(groupCopy.id)
+    assertNull(repo.getLibraryItem(groupCopy.id))
+    assertNotNull(repo.getLibraryItem(originalGroup.id))
+
+    val originalBlock = TimeBlockV2(
+      id = nextId(),
+      name = "",
+      defaultNameKey = "seed_block_hydration",
+      typeId = BUILTIN_BLOCK_TYPE_TRANSITION,
+      durationSeconds = 60,
+    )
+    repo.saveLibraryItem(originalBlock)
+
+    val blockCopy = repo.duplicateLibraryItem(originalBlock.id, "Hydration", "copy") as? TimeBlockV2
+    assertNotNull(blockCopy)
+    assertNotEquals(originalBlock.id, blockCopy!!.id)
+    assertEquals("Hydration (copy)", blockCopy.name)
+    assertNull(blockCopy.defaultNameKey)
+    assertEquals("seed_block_hydration", (repo.getLibraryItem(originalBlock.id) as TimeBlockV2).defaultNameKey)
+
+    repo.deleteLibraryItem(blockCopy.id)
+    assertNull(repo.getLibraryItem(blockCopy.id))
+    assertNotNull(repo.getLibraryItem(originalBlock.id))
+
+    val originalRoutine = Routine(
+      id = nextId(),
+      name = "Morning Flow",
+      rounds = 2,
+      startItems = emptyList(),
+      mainItems = listOf(originalGroup),
+      endItems = emptyList(),
+    )
+    repo.saveRoutine(originalRoutine)
+
+    val routineCopy = repo.duplicateRoutine(originalRoutine.id, "copia")
+    assertNotNull(routineCopy)
+    assertNotEquals(originalRoutine.id, routineCopy!!.id)
+    assertEquals("Morning Flow (copia)", routineCopy.name)
+
+    repo.deleteRoutine(routineCopy.id)
+    assertNull(repo.getRoutine(routineCopy.id))
+    assertNotNull(repo.getRoutine(originalRoutine.id))
   }
 }

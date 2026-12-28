@@ -33,8 +33,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarDuration
-import androidx.compose.material3.SnackbarHostState
-import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -49,7 +47,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -58,6 +56,7 @@ import com.sergiovlezh.intervaltimer.data.repository.WorkoutRepositoryV2
 import com.sergiovlezh.intervaltimer.domain.model.GroupTypeDefinition
 import com.sergiovlezh.intervaltimer.domain.model.SemanticColorKey
 import com.sergiovlezh.intervaltimer.ui.components.UndoSnackbarHost
+import com.sergiovlezh.intervaltimer.ui.components.rememberReplacingSnackbarController
 import com.sergiovlezh.intervaltimer.ui.components.resolveGroupTypeLabel
 import com.sergiovlezh.intervaltimer.ui.components.visualTokens
 import java.util.UUID
@@ -75,15 +74,15 @@ fun TagsScreen(
 ) {
   val tags by repository.groupTypes.collectAsStateWithLifecycle(initialValue = emptyList())
   val scope = rememberCoroutineScope()
-  val context = LocalContext.current
-  val snackbarHostState = remember { SnackbarHostState() }
+  val resources = LocalResources.current
+  val snackbar = rememberReplacingSnackbarController()
 
   var dialogTag by remember { mutableStateOf<GroupTypeDefinition?>(null) }
   var isCreating by remember { mutableStateOf(false) }
 
   Scaffold(
     containerColor = MaterialTheme.colorScheme.background,
-    snackbarHost = { UndoSnackbarHost(snackbarHostState) },
+    snackbarHost = { UndoSnackbarHost(snackbar.hostState) },
     topBar = {
       TopAppBar(
         navigationIcon = {
@@ -179,12 +178,11 @@ fun TagsScreen(
                   scope.launch {
                     val snapshot = repository.deleteGroupTypeWithUndoSnapshot(tag.id)
                     if (snapshot != null) {
-                      val result = snackbarHostState.showSnackbar(
-                        message = context.getString(R.string.tag_deleted_snackbar, label),
-                        actionLabel = context.getString(R.string.action_undo),
+                      snackbar.show(
+                        message = resources.getString(R.string.tag_deleted_snackbar, label),
+                        actionLabel = resources.getString(R.string.action_undo),
                         duration = SnackbarDuration.Short,
-                      )
-                      if (result == SnackbarResult.ActionPerformed) {
+                      ) {
                         repository.restoreTagDeleteSnapshot(snapshot)
                       }
                     }

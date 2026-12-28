@@ -28,9 +28,16 @@ data class ActiveTimerStateV2(
   val remainingInStepMs: Long = 0L,
   val totalRemainingMs: Long = 0L,
   val lastAnnouncedCountdownSecond: Int? = null,
+  val stepActualElapsedMs: List<Long> = emptyList(),
 ) {
   val isActive: Boolean
     get() = status == TimerStatus.RUNNING || status == TimerStatus.PAUSED
+
+  fun actualStepSeconds(index: Int): Int =
+    ((stepActualElapsedMs.getOrNull(index) ?: 0L).coerceAtLeast(0L) / 1000L).toInt()
+
+  val actualTotalDurationSeconds: Int
+    get() = stepActualElapsedMs.indices.sumOf { actualStepSeconds(it) }
 
   val currentStep: IntervalStepV2?
     get() = workout?.steps?.getOrNull(currentStepIndex)
@@ -96,6 +103,7 @@ class ActiveTimerEngineV2(
       remainingInStepMs = firstStep.durationMs,
       totalRemainingMs = workout.totalDurationMs,
       lastAnnouncedCountdownSecond = null,
+      stepActualElapsedMs = List(workout.steps.size) { 0L },
     )
     _state.value = nextState
     return StartResultV2.Started(nextState)
@@ -129,9 +137,11 @@ class ActiveTimerEngineV2(
     var stepIndex = current.currentStepIndex
     var endMs = initialEndMs
     var lastAnnounced = current.lastAnnouncedCountdownSecond
+    var actual = current.stepActualElapsedMs
     var advanced = false
 
     while (nowMs >= endMs) {
+      actual = addElapsed(actual, stepIndex, workout.steps[stepIndex].durationMs)
       if (stepIndex + 1 >= workout.steps.size) {
         _state.value = current.copy(
           status = TimerStatus.COMPLETED,
@@ -142,6 +152,7 @@ class ActiveTimerEngineV2(
           remainingInStepMs = 0L,
           totalRemainingMs = 0L,
           lastAnnouncedCountdownSecond = null,
+          stepActualElapsedMs = actual,
         )
         return listOf(TimerCueEventV2.WorkoutCompleted(workout))
       }
@@ -164,6 +175,7 @@ class ActiveTimerEngineV2(
           remainingInStepMs = remainingMs,
           totalRemainingMs = remainingMs + futureStepsDurationMs(workout, stepIndex),
           lastAnnouncedCountdownSecond = null,
+          stepActualElapsedMs = actual,
         )
         return listOf(TimerCueEventV2.PhaseChanged(nextStep))
       }
@@ -192,6 +204,7 @@ class ActiveTimerEngineV2(
       remainingInStepMs = remainingMs,
       totalRemainingMs = totalRemainingMs,
       lastAnnouncedCountdownSecond = lastAnnounced,
+      stepActualElapsedMs = actual,
     )
     return events
   }
@@ -271,6 +284,13 @@ class ActiveTimerEngineV2(
     val workout = current.workout ?: return emptyList()
     val nextIndex = current.currentStepIndex + 1
 
+    val nowMs = clock.elapsedRealtimeMs()
+    val updatedActual = addElapsed(
+      current.stepActualElapsedMs,
+      current.currentStepIndex,
+      currentStepLiveElapsedMs(current, nowMs),
+    )
+
     if (nextIndex >= workout.steps.size) {
       _state.value = current.copy(
         status = TimerStatus.COMPLETED,
@@ -280,12 +300,13 @@ class ActiveTimerEngineV2(
         remainingInStepMs = 0L,
         totalRemainingMs = 0L,
         lastAnnouncedCountdownSecond = null,
+        stepActualElapsedMs = updatedActual,
       )
       return listOf(TimerCueEventV2.WorkoutCompleted(workout))
     }
 
     val nextStep = workout.steps[nextIndex]
-    applyJump(current, workout, nextIndex, nextStep)
+    applyJump(current, workout, nextIndex, nextStep, updatedActual)
     return listOf(TimerCueEventV2.PhaseChanged(nextStep))
   }
 
@@ -294,7 +315,13 @@ class ActiveTimerEngineV2(
     if (!current.isActive) return
     val workout = current.workout ?: return
     val prevIndex = (current.currentStepIndex - 1).coerceAtLeast(0)
-    applyJump(current, workout, prevIndex, workout.steps[prevIndex])
+    val nowMs = clock.elapsedRealtimeMs()
+    val updatedActual = addElapsed(
+      current.stepActualElapsedMs,
+      current.currentStepIndex,
+      currentStepLiveElapsedMs(current, nowMs),
+    )
+    applyJump(current, workout, prevIndex, workout.steps[prevIndex], updatedActual)
   }
 
   fun restartInterval() {
@@ -302,7 +329,13 @@ class ActiveTimerEngineV2(
     if (!current.isActive) return
     val workout = current.workout ?: return
     val step = workout.steps.getOrNull(current.currentStepIndex) ?: return
-    applyJump(current, workout, current.currentStepIndex, step)
+    val nowMs = clock.elapsedRealtimeMs()
+    val updatedActual = addElapsed(
+      current.stepActualElapsedMs,
+      current.currentStepIndex,
+      currentStepLiveElapsedMs(current, nowMs),
+    )
+    applyJump(current, workout, current.currentStepIndex, step, updatedActual)
   }
 
   fun jumpToStep(stepIndex: Int): List<TimerCueEventV2> {
@@ -311,7 +344,13 @@ class ActiveTimerEngineV2(
     val workout = current.workout ?: return emptyList()
     val targetStep = workout.steps.getOrNull(stepIndex) ?: return emptyList()
     if (stepIndex == current.currentStepIndex) return emptyList()
-    applyJump(current, workout, stepIndex, targetStep)
+    val nowMs = clock.elapsedRealtimeMs()
+    val updatedActual = addElapsed(
+      current.stepActualElapsedMs,
+      current.currentStepIndex,
+      currentStepLiveElapsedMs(current, nowMs),
+    )
+    applyJump(current, workout, stepIndex, targetStep, updatedActual)
     return listOf(TimerCueEventV2.PhaseChanged(targetStep))
   }
 
@@ -334,6 +373,7 @@ class ActiveTimerEngineV2(
     workout: ExpandedWorkoutV2,
     targetIndex: Int,
     targetStep: IntervalStepV2,
+    stepActualElapsedMs: List<Long>,
   ) {
     val stepDurationMs = targetStep.durationMs
     val isManual = targetStep.manualAdvance
@@ -354,7 +394,33 @@ class ActiveTimerEngineV2(
       remainingInStepMs = stepDurationMs,
       totalRemainingMs = stepDurationMs + futureStepsDurationMs(workout, targetIndex),
       lastAnnouncedCountdownSecond = null,
+      stepActualElapsedMs = stepActualElapsedMs,
     )
+  }
+
+  private fun currentStepLiveElapsedMs(state: ActiveTimerStateV2, nowMs: Long): Long {
+    val step = state.workout?.steps?.getOrNull(state.currentStepIndex) ?: return 0L
+    return if (step.manualAdvance) {
+      if (state.status == TimerStatus.RUNNING) {
+        (nowMs - (state.stepStartRealtimeMs ?: nowMs)).coerceAtLeast(0L)
+      } else {
+        state.elapsedInStepMs.coerceAtLeast(0L)
+      }
+    } else {
+      if (state.status == TimerStatus.RUNNING) {
+        val rem = ((state.phaseEndRealtimeMs ?: nowMs) - nowMs).coerceAtLeast(0L)
+        (step.durationMs - rem).coerceAtLeast(0L)
+      } else {
+        (step.durationMs - state.remainingInStepMs).coerceAtLeast(0L)
+      }
+    }
+  }
+
+  private fun addElapsed(list: List<Long>, index: Int, deltaMs: Long): List<Long> {
+    if (deltaMs <= 0L || index !in list.indices) return list
+    val mutable = list.toMutableList()
+    mutable[index] += deltaMs
+    return mutable
   }
 
   private fun futureStepsDurationMs(workout: ExpandedWorkoutV2, currentStepIndex: Int): Long {

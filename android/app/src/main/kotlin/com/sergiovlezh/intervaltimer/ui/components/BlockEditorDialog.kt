@@ -30,6 +30,7 @@ import com.sergiovlezh.intervaltimer.R
 import com.sergiovlezh.intervaltimer.domain.engine.MAX_DURATION_SECONDS
 import com.sergiovlezh.intervaltimer.domain.engine.resolveBlockType
 import com.sergiovlezh.intervaltimer.domain.engine.supportsRepsBlockType
+import com.sergiovlezh.intervaltimer.domain.model.DEFAULT_BLOCK_ICON
 import com.sergiovlezh.intervaltimer.domain.model.ESTIMATED_SECONDS_PER_REP
 import com.sergiovlezh.intervaltimer.domain.model.TimeBlockV2
 
@@ -42,7 +43,12 @@ fun BlockEditorDialog(
   onDismiss: () -> Unit,
   onSave: (TimeBlockV2) -> Unit,
 ) {
-  var name by remember(initialBlock.id) { mutableStateOf(initialBlock.name) }
+  val initialResolvedName = if (initialBlock.name.isBlank() && initialBlock.defaultNameKey != null) {
+    resolveDefaultNameKey(initialBlock.defaultNameKey)
+  } else {
+    initialBlock.name
+  }
+  var name by remember(initialBlock.id) { mutableStateOf(initialResolvedName) }
   var typeId by remember(initialBlock.id) { mutableStateOf(initialBlock.typeId) }
   var durationSeconds by remember(initialBlock.id) {
     mutableIntStateOf(initialBlock.durationSeconds.coerceIn(1, MAX_DURATION_SECONDS))
@@ -111,9 +117,11 @@ fun BlockEditorDialog(
 
         BlockTypeSelector(selectedTypeId = typeId, onSelect = { typeId = it })
 
-        if (requireName) {
-          BlockIconPicker(value = icon, onChange = { icon = it })
-        }
+        BlockIconPicker(
+          value = icon,
+          defaultIconName = if (requireName) DEFAULT_BLOCK_ICON else "none",
+          onChange = { icon = it },
+        )
 
         if (repsAllowed) {
           RepsConfigSection(
@@ -152,6 +160,7 @@ fun BlockEditorDialog(
                 TimeBlockV2(
                   id = initialBlock.id,
                   name = name.trim(),
+                  defaultNameKey = null,
                   typeId = typeId,
                   durationSeconds = durationSeconds.coerceAtLeast(1),
                   iconName = icon.iconName,

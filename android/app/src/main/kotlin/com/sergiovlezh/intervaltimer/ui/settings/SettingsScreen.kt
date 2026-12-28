@@ -1,5 +1,6 @@
 package com.sergiovlezh.intervaltimer.ui.settings
 
+import android.os.Build
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -46,6 +47,8 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.material3.dynamicDarkColorScheme
+import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -80,7 +83,8 @@ import com.sergiovlezh.intervaltimer.domain.model.IntervalPhase
 import com.sergiovlezh.intervaltimer.domain.model.TimerSettings
 import com.sergiovlezh.intervaltimer.service.TimerFeedbackManager
 import com.sergiovlezh.intervaltimer.ui.theme.IntervalTimerTheme
-import com.sergiovlezh.intervaltimer.ui.theme.MintTealAccent
+import com.sergiovlezh.intervaltimer.ui.theme.resolveDarkTheme
+import com.sergiovlezh.intervaltimer.ui.theme.swatchColors
 import kotlinx.coroutines.launch
 
 @Composable
@@ -169,6 +173,9 @@ fun SettingsScreen(
     onSkipNestedPrepCooldownChange = { enabled ->
       scope.launch { settingsDataStore.setSkipNestedPrepAndCooldown(enabled) }
     },
+    onCompactTimerBuilderChange = { enabled ->
+      scope.launch { settingsDataStore.setCompactTimerBuilder(enabled) }
+    },
     onLanguageTagChange = { tag ->
       AppLanguageManager.setLanguageTag(context, tag)
     },
@@ -197,6 +204,7 @@ internal fun SettingsContent(
   onKeepScreenOnChange: (Boolean) -> Unit,
   onSkipFinalRestChange: (Boolean) -> Unit,
   onSkipNestedPrepCooldownChange: (Boolean) -> Unit,
+  onCompactTimerBuilderChange: (Boolean) -> Unit,
   onLanguageTagChange: (String?) -> Unit,
   modifier: Modifier = Modifier,
 ) {
@@ -338,20 +346,30 @@ internal fun SettingsContent(
             style = MaterialTheme.typography.labelMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
           )
+          val isDark = resolveDarkTheme(settings.baseTheme)
+          val context = LocalContext.current
           val palettes = listOf(
-            Triple(AccentPalette.MINT_TEAL, MintTealAccent, R.string.palette_mint_teal),
-            Triple(AccentPalette.DYNAMIC, Color(0xFFD0BCFF), R.string.palette_dynamic),
-            Triple(AccentPalette.ELECTRIC_CORAL, Color(0xFFFF8A80), R.string.palette_coral),
-            Triple(AccentPalette.COBALT_BLUE, Color(0xFF7CC8FF), R.string.palette_cobalt),
-            Triple(AccentPalette.AMBER_GOLD, Color(0xFFFFB951), R.string.palette_amber),
-            Triple(AccentPalette.MONOCHROME_WHITE, Color(0xFFE2E2E5), R.string.palette_mono),
+            AccentPalette.MINT_TEAL to R.string.palette_mint_teal,
+            AccentPalette.DYNAMIC to R.string.palette_dynamic,
+            AccentPalette.ELECTRIC_CORAL to R.string.palette_coral,
+            AccentPalette.COBALT_BLUE to R.string.palette_cobalt,
+            AccentPalette.AMBER_GOLD to R.string.palette_amber,
+            AccentPalette.MONOCHROME_WHITE to R.string.palette_mono,
           )
           Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically,
           ) {
-            palettes.forEach { (palette, swatchColor, descRes) ->
+            palettes.forEach { (palette, descRes) ->
+              val (swatchColor, iconTint) = if (
+                palette == AccentPalette.DYNAMIC && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
+              ) {
+                val dyn = if (isDark) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
+                dyn.primary to dyn.onPrimary
+              } else {
+                palette.swatchColors(isDark)
+              }
               val selected = settings.accentPalette == palette
               val desc = stringResource(descRes)
               Box(
@@ -377,13 +395,13 @@ internal fun SettingsContent(
                   selected -> Icon(
                     imageVector = Icons.Rounded.Check,
                     contentDescription = null,
-                    tint = Color(0xFF001F1A),
+                    tint = iconTint,
                     modifier = Modifier.size(20.dp),
                   )
                   palette == AccentPalette.DYNAMIC -> Icon(
                     imageVector = Icons.Rounded.Palette,
                     contentDescription = null,
-                    tint = Color(0xFF210F48),
+                    tint = iconTint,
                     modifier = Modifier.size(18.dp),
                   )
                 }
@@ -391,6 +409,15 @@ internal fun SettingsContent(
             }
           }
         }
+
+        HorizontalDivider(color = MaterialTheme.colorScheme.surfaceContainerHigh)
+
+        SettingsSwitchRow(
+          label = stringResource(R.string.settings_compact_timer_builder),
+          subtitle = stringResource(R.string.settings_compact_timer_builder_subtitle),
+          checked = settings.compactTimerBuilder,
+          onCheckedChange = onCompactTimerBuilderChange,
+        )
       }
 
       // Section 3: Sound & Haptics
@@ -643,6 +670,7 @@ private fun SettingsSwitchRow(
   label: String,
   checked: Boolean,
   onCheckedChange: (Boolean) -> Unit,
+  subtitle: String? = null,
 ) {
   Row(
     modifier = Modifier
@@ -652,14 +680,24 @@ private fun SettingsSwitchRow(
     horizontalArrangement = Arrangement.SpaceBetween,
     verticalAlignment = Alignment.CenterVertically,
   ) {
-    Text(
-      text = label,
+    Column(
       modifier = Modifier
         .weight(1f)
         .padding(end = 12.dp),
-      style = MaterialTheme.typography.bodyMedium,
-      color = MaterialTheme.colorScheme.onSurface,
-    )
+    ) {
+      Text(
+        text = label,
+        style = MaterialTheme.typography.bodyMedium,
+        color = MaterialTheme.colorScheme.onSurface,
+      )
+      if (subtitle != null) {
+        Text(
+          text = subtitle,
+          style = MaterialTheme.typography.bodySmall,
+          color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+      }
+    }
     Switch(
       checked = checked,
       onCheckedChange = onCheckedChange,
@@ -690,6 +728,7 @@ private fun SettingsContentPreview() {
       onKeepScreenOnChange = {},
       onSkipFinalRestChange = {},
       onSkipNestedPrepCooldownChange = {},
+      onCompactTimerBuilderChange = {},
       onLanguageTagChange = {},
     )
   }

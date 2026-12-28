@@ -55,7 +55,7 @@ interface WorkoutRepositoryV2 {
   suspend fun deleteLibraryItem(id: String)
   suspend fun setLibraryItemPinned(id: String, pinned: Boolean): PinResult
   suspend fun touchLibraryItemUsed(id: String)
-  suspend fun duplicateLibraryItem(id: String, baseDisplayName: String): LibraryItem?
+  suspend fun duplicateLibraryItem(id: String, baseDisplayName: String, copySuffix: String): LibraryItem?
 
   // Routines
   suspend fun getRoutine(id: String): Routine?
@@ -201,11 +201,11 @@ class RoomWorkoutRepositoryV2(
     daoV2.upsertLibraryItem(updated.toEntity(sortOrder = entity.sortOrder, fallbackNow = now))
   }
 
-  override suspend fun duplicateLibraryItem(id: String, baseDisplayName: String): LibraryItem? {
+  override suspend fun duplicateLibraryItem(id: String, baseDisplayName: String, copySuffix: String): LibraryItem? {
     val original = getLibraryItem(id) ?: return null
     val cloned = cloneTreeWithFreshIds(original, idGenerator)
     val now = nowEpochMs()
-    val copyName = if (baseDisplayName.isNotBlank()) "$baseDisplayName (2)" else ""
+    val copyName = if (baseDisplayName.isNotBlank()) "$baseDisplayName ($copySuffix)" else ""
     val copyItem: LibraryItem = when (cloned) {
       is WorkoutGroup -> cloned.copy(name = copyName, pinnedToQuickAccess = false, lastUsedAt = now)
       is TimeBlockV2 -> cloned.copy(name = copyName, defaultNameKey = null, lastUsedAt = now)

@@ -7,8 +7,10 @@ import com.sergiovlezh.intervaltimer.data.local.db.RoutineGroupItemEntity
 import com.sergiovlezh.intervaltimer.data.local.db.RoutineGroupWithItems
 import com.sergiovlezh.intervaltimer.data.local.db.SavedTimerEntity
 import com.sergiovlezh.intervaltimer.data.repository.decodeAndSanitizeLibraryItem
+import com.sergiovlezh.intervaltimer.data.repository.decodeAndSanitizeRoutine
 import com.sergiovlezh.intervaltimer.data.repository.deleteGroupTypeAndCascade
 import com.sergiovlezh.intervaltimer.data.repository.encodeLibraryItem
+import com.sergiovlezh.intervaltimer.data.repository.encodeRoutine
 import com.sergiovlezh.intervaltimer.data.repository.migrateV1ToV2
 import com.sergiovlezh.intervaltimer.domain.model.BUILTIN_BLOCK_TYPE_TRANSITION
 import com.sergiovlezh.intervaltimer.domain.model.BUILTIN_BLOCK_TYPE_WORK
@@ -199,5 +201,63 @@ class V1ToV2MigratorTest {
     val updatedRoutine = result.routines[0]
     assertEquals(listOf("gt-exercise"), updatedRoutine.tagIds)
     assertEquals(listOf("gt-exercise"), (updatedRoutine.mainItems[0] as WorkoutGroup).tagIds)
+  }
+
+  @Test
+  fun deletingTagRemovesIdFromStandaloneSimpleBlocksToo() {
+    val taggedBlock = TimeBlockV2(
+      id = "blk-1",
+      name = "Hydration",
+      tagIds = listOf("gt-warmup", "gt-stretch"),
+      durationSeconds = 60,
+    )
+    val result = deleteGroupTypeAndCascade("gt-warmup", DEFAULT_GROUP_TYPES, listOf(taggedBlock), emptyList())
+    val updated = result.library[0] as TimeBlockV2
+    assertEquals(listOf("gt-stretch"), updated.tagIds)
+  }
+
+  @Test
+  fun groupAndRoutineIconsPersistBackwardCompatibly() {
+    val compound = WorkoutGroup(
+      id = "g-ico",
+      name = "Upper",
+      iconName = "layers",
+      iconEmoji = "🔥",
+      isCompound = true,
+      sets = 1,
+      items = listOf(
+        WorkoutGroup(
+          id = "sub-ico",
+          name = "Push",
+          iconName = "none",
+          sets = 2,
+          items = listOf(
+            TimeBlockV2(id = "b-in", name = "", typeId = BUILTIN_BLOCK_TYPE_WORK, durationSeconds = 30, iconName = "none"),
+          ),
+        ),
+      ),
+    )
+    val encodedGroup = encodeLibraryItem(compound)
+    val decodedGroup = decodeAndSanitizeLibraryItem(encodedGroup) as WorkoutGroup
+    assertEquals("layers", decodedGroup.iconName)
+    assertEquals("🔥", decodedGroup.iconEmoji)
+    assertEquals("none", (decodedGroup.items[0] as WorkoutGroup).iconName)
+
+    val routine = Routine(
+      id = "r-ico",
+      name = "Full",
+      rounds = 1,
+      iconName = "fitness_center",
+      iconEmoji = "⚡",
+      mainItems = listOf(compound),
+    )
+    val decodedRoutine = decodeAndSanitizeRoutine(encodeRoutine(routine))
+    assertEquals("fitness_center", decodedRoutine.iconName)
+    assertEquals("⚡", decodedRoutine.iconEmoji)
+
+    val legacyJson = """{"kind":"group","id":"g-old","name":"Old","tagIds":[],"sets":1,"startBlock":null,"items":[{"kind":"block","id":"b1","name":"","typeId":"builtin:work","durationSeconds":30,"iconName":"timer"}],"endBlock":null,"pinnedToQuickAccess":false}"""
+    val decodedLegacy = decodeAndSanitizeLibraryItem(legacyJson) as WorkoutGroup
+    assertNull(decodedLegacy.iconName)
+    assertNull(decodedLegacy.iconEmoji)
   }
 }

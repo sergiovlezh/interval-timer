@@ -20,6 +20,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -38,7 +39,9 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FabPosition
 import androidx.compose.material3.FilledTonalIconButton
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
@@ -47,8 +50,6 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarDuration
-import androidx.compose.material3.SnackbarHostState
-import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -67,7 +68,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -95,8 +96,10 @@ import com.sergiovlezh.intervaltimer.domain.model.TimerSettings
 import com.sergiovlezh.intervaltimer.domain.model.WorkoutGroup
 import com.sergiovlezh.intervaltimer.service.TimerSessionController
 import com.sergiovlezh.intervaltimer.ui.components.DurationPickerDialog
+import com.sergiovlezh.intervaltimer.ui.components.PinToggleIconButton
 import com.sergiovlezh.intervaltimer.ui.components.RepsConfigSection
 import com.sergiovlezh.intervaltimer.ui.components.UndoSnackbarHost
+import com.sergiovlezh.intervaltimer.ui.components.rememberReplacingSnackbarController
 import com.sergiovlezh.intervaltimer.ui.components.visualTokens
 import java.util.UUID
 import kotlinx.coroutines.launch
@@ -116,8 +119,8 @@ fun TimersScreenV2(
   val library by repository.library.collectAsStateWithLifecycle(initialValue = emptyList())
   val tags by repository.groupTypes.collectAsStateWithLifecycle(initialValue = emptyList())
   val scope = rememberCoroutineScope()
-  val context = LocalContext.current
-  val snackbarHostState = remember { SnackbarHostState() }
+  val resources = LocalResources.current
+  val snackbar = rememberReplacingSnackbarController()
 
   var sets by remember { mutableIntStateOf(3) }
   var prepSeconds by remember { mutableIntStateOf(5) }
@@ -128,6 +131,8 @@ fun TimersScreenV2(
   var workManualAdvance by remember { mutableStateOf(false) }
 
   var selectedTimerId by remember { mutableStateOf<String?>(null) }
+  var pendingSelectedTimerId by remember { mutableStateOf<String?>(null) }
+  val quickRowState = rememberLazyListState()
   var quickExpanded by remember { mutableStateOf(false) }
   var showSaveModal by remember { mutableStateOf(false) }
   var editingField by remember { mutableStateOf<TimerField?>(null) }
@@ -137,9 +142,26 @@ fun TimersScreenV2(
     quickAccess.visible.firstOrNull { it.id == selectedTimerId }
   }
 
-  LaunchedEffect(selectedTimerId, selectedTimer) {
-    if (selectedTimerId != null && selectedTimer == null) {
+  LaunchedEffect(library, quickAccess.visible, selectedTimerId, pendingSelectedTimerId) {
+    val pending = pendingSelectedTimerId
+    if (pending != null) {
+      if (quickAccess.visible.any { it.id == pending }) {
+        selectedTimerId = pending
+        pendingSelectedTimerId = null
+      } else if (library.any { it.id == pending }) {
+        // Persisted into library, but outside the 10-slot Quick Access window (e.g. 10 already pinned)
+        pendingSelectedTimerId = null
+        if (selectedTimerId == pending) selectedTimerId = null
+      }
+    } else if (selectedTimerId != null && selectedTimer == null) {
       selectedTimerId = null
+    }
+  }
+
+  LaunchedEffect(selectedTimerId, quickAccess.visible, quickExpanded) {
+    if (!quickExpanded && selectedTimerId != null) {
+      val idx = quickAccess.visible.indexOfFirst { it.id == selectedTimerId }
+      if (idx >= 0) quickRowState.animateScrollToItem(idx)
     }
   }
 
@@ -200,9 +222,67 @@ fun TimersScreenV2(
     }
   }
 
+  fun clearBuilder() {
+    sets = 3
+    prepSeconds = 5
+    workSeconds = 60
+    restSeconds = 60
+    coolDownSeconds = 0
+    workTargetReps = null
+    workManualAdvance = false
+    pendingSelectedTimerId = null
+    selectedTimerId = null
+  }
+
   Scaffold(
     containerColor = MaterialTheme.colorScheme.background,
-    snackbarHost = { UndoSnackbarHost(snackbarHostState) },
+    snackbarHost = { UndoSnackbarHost(snackbar.hostState) },
+    floatingActionButtonPosition = FabPosition.Center,
+    floatingActionButton = {
+      Button(
+        onClick = {
+          if (missingReps) return@Button
+          selectedTimer?.let { timer ->
+            scope.launch { repository.touchLibraryItemUsed(timer.id) }
+          }
+          val group = quickBuilderValuesToGroup(
+            values = values,
+            name = selectedTimer?.name.orEmpty(),
+            genId = { UUID.randomUUID().toString() },
+            existing = selectedTimer,
+            defaultTagIds = defaultTagIds,
+          )
+          val workout = expandLibraryItem(
+            group,
+            com.sergiovlezh.intervaltimer.domain.engine.ExpanderOptions(
+              skipFinalRestOnLastSet = settings.skipFinalRestOnLastSet,
+              skipNestedPrepAndCooldown = settings.skipNestedPrepAndCooldown,
+            ),
+          )
+          if (sessionController.startWorkout(workout, forceReplace = true) is StartResultV2.Started) {
+            onNavigateToActiveTimer()
+          }
+        },
+        enabled = !missingReps,
+        shape = CircleShape,
+        elevation = ButtonDefaults.buttonElevation(
+          defaultElevation = 6.dp,
+          pressedElevation = 8.dp,
+        ),
+        colors = ButtonDefaults.buttonColors(
+          containerColor = MaterialTheme.colorScheme.primaryContainer,
+          contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+        ),
+        modifier = Modifier.height(56.dp),
+      ) {
+        Icon(Icons.Rounded.PlayArrow, contentDescription = null)
+        Spacer(Modifier.width(8.dp))
+        Text(
+          text = stringResource(R.string.start_with_duration, totalDisplay),
+          style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
+        )
+      }
+    },
     topBar = {
       TopAppBar(
         title = {
@@ -223,7 +303,7 @@ fun TimersScreenV2(
         .padding(innerPadding)
         .verticalScroll(rememberScrollState())
         .padding(horizontal = 16.dp)
-        .padding(bottom = 24.dp),
+        .padding(bottom = 96.dp),
       verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
       // Quick Access section (max 10 compatible: pinned first + recent)
@@ -287,6 +367,7 @@ fun TimersScreenV2(
             )
           } else {
             LazyRow(
+              state = quickRowState,
               horizontalArrangement = Arrangement.spacedBy(8.dp),
               contentPadding = PaddingValues(vertical = 2.dp),
             ) {
@@ -337,44 +418,41 @@ fun TimersScreenV2(
         Row(verticalAlignment = Alignment.CenterVertically) {
           if (selectedTimer != null) {
             val isPinned = selectedTimer.pinnedToQuickAccess
-            IconButton(
+            PinToggleIconButton(
+              pinned = isPinned,
+              contentDescription = stringResource(
+                if (isPinned) R.string.unpin_timer_cd else R.string.pin_timer_cd,
+              ),
+              buttonSize = 40.dp,
+              iconSize = 20.dp,
               onClick = {
                 val target = selectedTimer
                 val nextPinned = !isPinned
                 scope.launch {
                   when (repository.setLibraryItemPinned(target.id, nextPinned)) {
                     PinResult.Ok -> {
-                      val msg = context.getString(
+                      val msg = resources.getString(
                         if (nextPinned) R.string.timer_pinned_snackbar else R.string.timer_unpinned_snackbar,
                         target.name,
                       )
-                      val res = snackbarHostState.showSnackbar(
+                      snackbar.show(
                         message = msg,
-                        actionLabel = context.getString(R.string.action_undo),
+                        actionLabel = resources.getString(R.string.action_undo),
                         duration = SnackbarDuration.Short,
-                      )
-                      if (res == SnackbarResult.ActionPerformed) {
+                      ) {
                         repository.setLibraryItemPinned(target.id, !nextPinned)
                       }
                     }
                     PinResult.LimitReached -> {
-                      snackbarHostState.showSnackbar(
-                        context.getString(R.string.timer_pin_limit_snackbar, MAX_QUICK_ACCESS_TIMERS),
+                      snackbar.showError(
+                        resources.getString(R.string.timer_pin_limit_snackbar, MAX_QUICK_ACCESS_TIMERS),
                       )
                     }
                     else -> Unit
                   }
                 }
               },
-            ) {
-              Icon(
-                imageVector = Icons.Rounded.PushPin,
-                contentDescription = stringResource(
-                  if (isPinned) R.string.unpin_timer_cd else R.string.pin_timer_cd,
-                ),
-                tint = if (isPinned) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
-              )
-            }
+            )
           }
 
           IconButton(
@@ -391,9 +469,14 @@ fun TimersScreenV2(
                     defaultTagIds = defaultTagIds,
                   )
                   repository.saveLibraryItem(updated)
-                  snackbarHostState.showSnackbar(
-                    context.getString(R.string.timer_updated_snackbar, existing.name),
-                  )
+                  snackbar.show(
+                    message = resources.getString(R.string.timer_updated_snackbar, existing.name),
+                    actionLabel = resources.getString(R.string.action_undo),
+                    duration = SnackbarDuration.Short,
+                  ) {
+                    repository.saveLibraryItem(existing)
+                    applyTimer(existing)
+                  }
                 }
               } else {
                 showSaveModal = true
@@ -414,12 +497,12 @@ fun TimersScreenV2(
                 selectedTimerId = null
                 scope.launch {
                   repository.deleteLibraryItem(deleted.id)
-                  val res = snackbarHostState.showSnackbar(
-                    message = context.getString(R.string.timer_deleted_snackbar, deleted.name),
-                    actionLabel = context.getString(R.string.action_undo),
+                  snackbar.show(
+                    message = resources.getString(R.string.timer_deleted_snackbar, deleted.name),
+                    actionLabel = resources.getString(R.string.action_undo),
                     duration = SnackbarDuration.Short,
-                  )
-                  if (res == SnackbarResult.ActionPerformed) {
+                  ) {
+                    pendingSelectedTimerId = deleted.id
                     repository.saveLibraryItem(deleted)
                     applyTimer(deleted)
                   }
@@ -433,10 +516,23 @@ fun TimersScreenV2(
               )
             }
           }
+
+          TextButton(
+            onClick = ::clearBuilder,
+            contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp),
+          ) {
+            Text(
+              text = stringResource(R.string.action_clear),
+              style = MaterialTheme.typography.labelLarge,
+              color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+          }
         }
       }
 
       // Main 5-part Builder Card
+      val compact = settings.compactTimerBuilder
+      val dividerColor = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.25f)
       Surface(
         shape = RoundedCornerShape(24.dp),
         color = MaterialTheme.colorScheme.surfaceContainer,
@@ -446,19 +542,6 @@ fun TimersScreenV2(
           modifier = Modifier.padding(16.dp),
           verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-          // Sets
-          BuilderStepperRow(
-            title = stringResource(R.string.sets_title),
-            subtitle = stringResource(R.string.sets_subtitle),
-            accentColor = MaterialTheme.colorScheme.primary,
-            displayValue = sets.toString(),
-            canDecrease = sets > 1,
-            canIncrease = sets < 99,
-            onDecrease = { sets = (sets - 1).coerceAtLeast(1) },
-            onIncrease = { sets = (sets + 1).coerceAtMost(99) },
-            onValueClick = null,
-          )
-
           // Preparation (optional)
           if (prepSeconds > 0) {
             BuilderStepperRow(
@@ -466,11 +549,13 @@ fun TimersScreenV2(
               subtitle = stringResource(R.string.preparation_subtitle),
               accentColor = SemanticColorKey.AMBER.visualTokens().accent,
               displayValue = formatDurationSeconds(prepSeconds),
+              compact = compact,
               canDecrease = prepSeconds > 0,
               canIncrease = prepSeconds < MAX_DURATION_SECONDS,
               onDecrease = { prepSeconds = (prepSeconds - 5).coerceAtLeast(0) },
               onIncrease = { prepSeconds = (prepSeconds + 5).coerceAtMost(MAX_DURATION_SECONDS) },
               onValueClick = { editingField = TimerField.PREP },
+              onRemove = { prepSeconds = 0 },
             )
           } else {
             OutlinedButton(
@@ -484,6 +569,25 @@ fun TimersScreenV2(
             }
           }
 
+          HorizontalDivider(color = dividerColor)
+
+          // Sets
+          BuilderStepperRow(
+            title = stringResource(R.string.sets_title),
+            subtitle = stringResource(R.string.sets_subtitle),
+            accentColor = MaterialTheme.colorScheme.primary,
+            displayValue = sets.toString(),
+            compact = compact,
+            tintValueWithAccent = false,
+            canDecrease = sets > 1,
+            canIncrease = sets < 99,
+            onDecrease = { sets = (sets - 1).coerceAtLeast(1) },
+            onIncrease = { sets = (sets + 1).coerceAtMost(99) },
+            onValueClick = null,
+          )
+
+          HorizontalDivider(color = dividerColor)
+
           // Work
           val workDisplay = if (isEstimated && workTargetReps != null) {
             formatEstimatedDurationSeconds(workTargetReps!! * ESTIMATED_SECONDS_PER_REP, true)
@@ -495,6 +599,7 @@ fun TimersScreenV2(
             subtitle = stringResource(R.string.work_subtitle),
             accentColor = SemanticColorKey.MINT_TEAL.visualTokens().accent,
             displayValue = workDisplay,
+            compact = compact,
             disabled = workManualAdvance,
             canDecrease = !workManualAdvance && workSeconds > 1,
             canIncrease = !workManualAdvance && workSeconds < MAX_DURATION_SECONDS,
@@ -520,18 +625,23 @@ fun TimersScreenV2(
             )
           }
 
+          HorizontalDivider(color = dividerColor)
+
           // Rest
           BuilderStepperRow(
             title = stringResource(R.string.rest_title),
             subtitle = stringResource(R.string.rest_subtitle),
             accentColor = SemanticColorKey.SKY_BLUE.visualTokens().accent,
             displayValue = formatDurationSeconds(restSeconds),
+            compact = compact,
             canDecrease = restSeconds > 0,
             canIncrease = restSeconds < MAX_DURATION_SECONDS,
             onDecrease = { restSeconds = (restSeconds - 5).coerceAtLeast(0) },
             onIncrease = { restSeconds = (restSeconds + 5).coerceAtMost(MAX_DURATION_SECONDS) },
             onValueClick = { editingField = TimerField.REST },
           )
+
+          HorizontalDivider(color = dividerColor)
 
           // Cool Down (optional)
           if (coolDownSeconds > 0) {
@@ -540,11 +650,13 @@ fun TimersScreenV2(
               subtitle = stringResource(R.string.cool_down_subtitle),
               accentColor = SemanticColorKey.LAVENDER.visualTokens().accent,
               displayValue = formatDurationSeconds(coolDownSeconds),
+              compact = compact,
               canDecrease = coolDownSeconds > 0,
               canIncrease = coolDownSeconds < MAX_DURATION_SECONDS,
               onDecrease = { coolDownSeconds = (coolDownSeconds - 5).coerceAtLeast(0) },
               onIncrease = { coolDownSeconds = (coolDownSeconds + 5).coerceAtMost(MAX_DURATION_SECONDS) },
               onValueClick = { editingField = TimerField.COOL_DOWN },
+              onRemove = { coolDownSeconds = 0 },
             )
           } else {
             OutlinedButton(
@@ -558,47 +670,6 @@ fun TimersScreenV2(
             }
           }
         }
-      }
-
-      // Primary Start CTA
-      Button(
-        onClick = {
-          if (missingReps) return@Button
-          selectedTimer?.let { timer ->
-            scope.launch { repository.touchLibraryItemUsed(timer.id) }
-          }
-          val group = quickBuilderValuesToGroup(
-            values = values,
-            name = selectedTimer?.name.orEmpty(),
-            genId = { UUID.randomUUID().toString() },
-            existing = selectedTimer,
-            defaultTagIds = defaultTagIds,
-          )
-          val workout = expandLibraryItem(
-            group,
-            com.sergiovlezh.intervaltimer.domain.engine.ExpanderOptions(
-              skipFinalRestOnLastSet = settings.skipFinalRestOnLastSet,
-              skipNestedPrepAndCooldown = settings.skipNestedPrepAndCooldown,
-            ),
-          )
-          if (sessionController.startWorkout(workout, forceReplace = true) is StartResultV2.Started) {
-            onNavigateToActiveTimer()
-          }
-        },
-        enabled = !missingReps,
-        shape = CircleShape,
-        colors = ButtonDefaults.buttonColors(
-          containerColor = MaterialTheme.colorScheme.primaryContainer,
-          contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
-        ),
-        modifier = Modifier.fillMaxWidth().height(56.dp),
-      ) {
-        Icon(Icons.Rounded.PlayArrow, contentDescription = null)
-        Spacer(Modifier.width(8.dp))
-        Text(
-          text = stringResource(R.string.start_with_duration, totalDisplay),
-          style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
-        )
       }
     }
   }
@@ -688,16 +759,17 @@ fun TimersScreenV2(
               defaultTagIds = defaultTagIds,
             )
             showSaveModal = false
+            pendingSelectedTimerId = newGroup.id
             selectedTimerId = newGroup.id
             scope.launch {
               repository.saveLibraryItem(newGroup)
-              val res = snackbarHostState.showSnackbar(
-                message = context.getString(R.string.timer_created_snackbar, newGroup.name),
-                actionLabel = context.getString(R.string.action_undo),
+              snackbar.show(
+                message = resources.getString(R.string.timer_created_snackbar, newGroup.name),
+                actionLabel = resources.getString(R.string.action_undo),
                 duration = SnackbarDuration.Short,
-              )
-              if (res == SnackbarResult.ActionPerformed) {
+              ) {
                 repository.deleteLibraryItem(newGroup.id)
+                if (pendingSelectedTimerId == newGroup.id) pendingSelectedTimerId = null
                 if (selectedTimerId == newGroup.id) selectedTimerId = null
               }
             }
@@ -785,85 +857,197 @@ private fun BuilderStepperRow(
   displayValue: String,
   canDecrease: Boolean,
   canIncrease: Boolean,
+  compact: Boolean = false,
+  tintValueWithAccent: Boolean = true,
   disabled: Boolean = false,
   onDecrease: () -> Unit,
   onIncrease: () -> Unit,
   onValueClick: (() -> Unit)?,
+  onRemove: (() -> Unit)? = null,
 ) {
-  Row(
-    modifier = Modifier
-      .fillMaxWidth()
-      .alpha(if (disabled) 0.55f else 1f),
-    verticalAlignment = Alignment.CenterVertically,
-    horizontalArrangement = Arrangement.SpaceBetween,
-  ) {
+  if (compact) {
     Row(
+      modifier = Modifier
+        .fillMaxWidth()
+        .alpha(if (disabled) 0.55f else 1f),
       verticalAlignment = Alignment.CenterVertically,
-      horizontalArrangement = Arrangement.spacedBy(8.dp),
-      modifier = Modifier.weight(1f).padding(end = 8.dp),
+      horizontalArrangement = Arrangement.SpaceBetween,
     ) {
-      Box(
-        modifier = Modifier
-          .size(8.dp)
-          .clip(CircleShape)
-          .background(accentColor),
-      )
-      Column {
-        Text(
-          text = title,
-          style = MaterialTheme.typography.titleSmall,
-          color = MaterialTheme.colorScheme.onSurface,
-          maxLines = 1,
-          overflow = TextOverflow.Ellipsis,
+      Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        modifier = Modifier.weight(1f).padding(end = 8.dp),
+      ) {
+        Box(
+          modifier = Modifier
+            .size(8.dp)
+            .clip(CircleShape)
+            .background(accentColor),
         )
-        Text(
-          text = subtitle,
-          style = MaterialTheme.typography.bodySmall,
-          color = MaterialTheme.colorScheme.onSurfaceVariant,
-          maxLines = 1,
-          overflow = TextOverflow.Ellipsis,
-        )
+        Column {
+          Text(
+            text = title,
+            style = MaterialTheme.typography.titleSmall,
+            color = MaterialTheme.colorScheme.onSurface,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+          )
+          Text(
+            text = subtitle,
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+          )
+        }
+      }
+
+      Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(4.dp),
+      ) {
+        FilledTonalIconButton(
+          onClick = onDecrease,
+          enabled = canDecrease && !disabled,
+          modifier = Modifier.size(40.dp),
+          colors = IconButtonDefaults.filledTonalIconButtonColors(
+            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+          ),
+        ) {
+          Icon(Icons.Rounded.Remove, contentDescription = null, modifier = Modifier.size(18.dp))
+        }
+
+        Surface(
+          onClick = { onValueClick?.invoke() },
+          enabled = onValueClick != null && !disabled,
+          shape = CircleShape,
+          color = MaterialTheme.colorScheme.surfaceContainerHigh,
+        ) {
+          Text(
+            text = displayValue,
+            style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
+            color = if (tintValueWithAccent) accentColor else MaterialTheme.colorScheme.onSurface,
+            modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+          )
+        }
+
+        FilledTonalIconButton(
+          onClick = onIncrease,
+          enabled = canIncrease && !disabled,
+          modifier = Modifier.size(40.dp),
+          colors = IconButtonDefaults.filledTonalIconButtonColors(
+            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+          ),
+        ) {
+          Icon(Icons.Rounded.Add, contentDescription = null, modifier = Modifier.size(18.dp))
+        }
       }
     }
-
-    Row(
-      verticalAlignment = Alignment.CenterVertically,
-      horizontalArrangement = Arrangement.spacedBy(4.dp),
+  } else {
+    Column(
+      modifier = Modifier
+        .fillMaxWidth()
+        .padding(vertical = 2.dp)
+        .alpha(if (disabled) 0.55f else 1f),
+      verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-      FilledTonalIconButton(
-        onClick = onDecrease,
-        enabled = canDecrease && !disabled,
-        modifier = Modifier.size(40.dp),
-        colors = IconButtonDefaults.filledTonalIconButtonColors(
-          containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-        ),
+      Row(
+        modifier = Modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.SpaceBetween,
       ) {
-        Icon(Icons.Rounded.Remove, contentDescription = null, modifier = Modifier.size(18.dp))
+        Row(
+          verticalAlignment = Alignment.CenterVertically,
+          horizontalArrangement = Arrangement.spacedBy(10.dp),
+          modifier = Modifier.weight(1f),
+        ) {
+          Box(
+            modifier = Modifier
+              .size(10.dp)
+              .clip(CircleShape)
+              .background(accentColor),
+          )
+          Column {
+            Text(
+              text = title,
+              style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
+              color = MaterialTheme.colorScheme.onSurface,
+              maxLines = 1,
+              overflow = TextOverflow.Ellipsis,
+            )
+            Text(
+              text = subtitle,
+              style = MaterialTheme.typography.bodySmall,
+              color = MaterialTheme.colorScheme.onSurfaceVariant,
+              maxLines = 1,
+              overflow = TextOverflow.Ellipsis,
+            )
+          }
+        }
+        if (onRemove != null) {
+          IconButton(
+            onClick = onRemove,
+            modifier = Modifier.size(36.dp),
+          ) {
+            Icon(
+              imageVector = Icons.Rounded.Close,
+              contentDescription = stringResource(R.string.remove_item_cd, title),
+              tint = MaterialTheme.colorScheme.onSurfaceVariant,
+              modifier = Modifier.size(18.dp),
+            )
+          }
+        }
       }
 
-      Surface(
-        onClick = { onValueClick?.invoke() },
-        enabled = onValueClick != null && !disabled,
-        shape = CircleShape,
-        color = MaterialTheme.colorScheme.surfaceContainerHigh,
+      Row(
+        modifier = Modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End),
       ) {
-        Text(
-          text = displayValue,
-          style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
-          color = MaterialTheme.colorScheme.onSurface,
-          modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
-        )
-      }
+        FilledTonalIconButton(
+          onClick = onDecrease,
+          enabled = canDecrease && !disabled,
+          modifier = Modifier.size(48.dp),
+          colors = IconButtonDefaults.filledTonalIconButtonColors(
+            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+          ),
+        ) {
+          Icon(Icons.Rounded.Remove, contentDescription = null, modifier = Modifier.size(20.dp))
+        }
 
-      FilledTonalIconButton(
-        onClick = onIncrease,
-        enabled = canIncrease && !disabled,
-        modifier = Modifier.size(40.dp),
-        colors = IconButtonDefaults.filledTonalIconButtonColors(
-          containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-        ),
-      ) {
-        Icon(Icons.Rounded.Add, contentDescription = null, modifier = Modifier.size(18.dp))
+        Surface(
+          onClick = { onValueClick?.invoke() },
+          enabled = onValueClick != null && !disabled,
+          shape = CircleShape,
+          color = MaterialTheme.colorScheme.surfaceContainerHigh,
+        ) {
+          Box(
+            modifier = Modifier
+              .size(width = 96.dp, height = 48.dp),
+            contentAlignment = Alignment.Center,
+          ) {
+            Text(
+              text = displayValue,
+              style = MaterialTheme.typography.titleLarge.copy(
+                fontWeight = FontWeight.Bold,
+                fontFeatureSettings = "tnum",
+              ),
+              color = if (tintValueWithAccent) accentColor else MaterialTheme.colorScheme.onSurface,
+              maxLines = 1,
+            )
+          }
+        }
+
+        FilledTonalIconButton(
+          onClick = onIncrease,
+          enabled = canIncrease && !disabled,
+          modifier = Modifier.size(48.dp),
+          colors = IconButtonDefaults.filledTonalIconButtonColors(
+            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+          ),
+        ) {
+          Icon(Icons.Rounded.Add, contentDescription = null, modifier = Modifier.size(20.dp))
+        }
       }
     }
   }

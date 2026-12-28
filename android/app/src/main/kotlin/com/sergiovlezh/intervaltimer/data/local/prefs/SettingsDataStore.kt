@@ -40,6 +40,7 @@ class SettingsDataStore(
     val KEEP_SCREEN_ON = booleanPreferencesKey("keep_screen_on")
     val SKIP_FINAL_REST = booleanPreferencesKey("skip_final_rest_on_last_set")
     val SKIP_NESTED_PREP_COOLDOWN = booleanPreferencesKey("skip_nested_prep_and_cooldown")
+    val COMPACT_TIMER_BUILDER = booleanPreferencesKey("compact_timer_builder")
     val SEED_INITIALIZED = booleanPreferencesKey("seed_initialized")
     val LEGACY_STARTER_CLEANED = booleanPreferencesKey("legacy_starter_cleaned")
   }
@@ -88,6 +89,7 @@ class SettingsDataStore(
       skipFinalRestOnLastSet = prefs[Keys.SKIP_FINAL_REST] ?: defaults.skipFinalRestOnLastSet,
       skipNestedPrepAndCooldown = prefs[Keys.SKIP_NESTED_PREP_COOLDOWN]
         ?: defaults.skipNestedPrepAndCooldown,
+      compactTimerBuilder = prefs[Keys.COMPACT_TIMER_BUILDER] ?: defaults.compactTimerBuilder,
     )
   }
 
@@ -127,6 +129,7 @@ class SettingsDataStore(
       prefs[Keys.KEEP_SCREEN_ON] = updated.keepScreenOn
       prefs[Keys.SKIP_FINAL_REST] = updated.skipFinalRestOnLastSet
       prefs[Keys.SKIP_NESTED_PREP_COOLDOWN] = updated.skipNestedPrepAndCooldown
+      prefs[Keys.COMPACT_TIMER_BUILDER] = updated.compactTimerBuilder
     }
   }
 
@@ -171,6 +174,9 @@ class SettingsDataStore(
 
   suspend fun setSkipNestedPrepAndCooldown(enabled: Boolean) =
     updateSettings { it.copy(skipNestedPrepAndCooldown = enabled) }
+
+  suspend fun setCompactTimerBuilder(enabled: Boolean) =
+    updateSettings { it.copy(compactTimerBuilder = enabled) }
 
   private inline fun <reified T : Enum<T>> parseEnum(raw: String?, fallback: T): T =
     if (raw == null) {

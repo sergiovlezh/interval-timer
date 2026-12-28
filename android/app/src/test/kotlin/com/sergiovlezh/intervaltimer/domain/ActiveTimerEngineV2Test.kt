@@ -117,4 +117,71 @@ class ActiveTimerEngineV2Test {
     assertFalse(engine.state.value.hasRemainingEstimatedSteps)
     assertEquals(30, engine.state.value.displayStepSeconds)
   }
+
+  @Test
+  fun tracksActualElapsedSecondsForManualStepExcludingPause() {
+    val clock = FakeMonotonicClock(0L)
+    val engine = ActiveTimerEngineV2(clock)
+    engine.start(manualWorkout()) // 5s prep -> manual work (60s est) -> 30s rest
+
+    // Prep completes naturally at 5s; manual work runs 15s (t=5s..20s)
+    clock.nowMs = 20_000L
+    engine.tick()
+    assertEquals(5, engine.state.value.actualStepSeconds(0))
+
+    // Pause for 10s (t=20s..30s) — must NOT count toward actual time
+    engine.pause()
+    clock.nowMs = 30_000L
+    engine.resume()
+
+    // Run manual work for another 8s (t=30s..38s) -> 23s total actual work
+    clock.nowMs = 38_000L
+    engine.nextInterval()
+    assertEquals(23, engine.state.value.actualStepSeconds(1))
+
+    // Rest completes naturally after 30s (t=38s..68s)
+    clock.nowMs = 68_000L
+    engine.tick()
+    assertEquals(TimerStatus.COMPLETED, engine.state.value.status)
+    assertEquals(5, engine.state.value.actualStepSeconds(0))
+    assertEquals(23, engine.state.value.actualStepSeconds(1))
+    assertEquals(30, engine.state.value.actualStepSeconds(2))
+    assertEquals(58, engine.state.value.actualTotalDurationSeconds)
+  }
+
+  @Test
+  fun naturalTimedRolloverMatchesPlannedTotalAndEarlySkipRecordsPartialTime() {
+    val clock = FakeMonotonicClock(0L)
+    val engine = ActiveTimerEngineV2(clock)
+    val timed = expandLibraryItem(
+      WorkoutGroup(
+        id = "g-timed",
+        name = "Timed",
+        sets = 1,
+        items = listOf(
+          TimeBlockV2(id = "w1", name = "", typeId = BUILTIN_BLOCK_TYPE_WORK, durationSeconds = 10),
+          TimeBlockV2(id = "r1", name = "", typeId = BUILTIN_BLOCK_TYPE_REST, durationSeconds = 5),
+        ),
+      ),
+      options = ExpanderOptions(skipFinalRestOnLastSet = false),
+    )
+
+    engine.start(timed)
+    clock.nowMs = 15_000L
+    engine.tick()
+    assertEquals(TimerStatus.COMPLETED, engine.state.value.status)
+    assertEquals(timed.totalDurationSeconds, engine.state.value.actualTotalDurationSeconds)
+
+    // Early skip records only active elapsed time spent before skipping
+    clock.nowMs = 20_000L
+    engine.start(timed, forceReplace = true)
+    clock.nowMs = 24_000L // 4s into 10s work
+    engine.nextInterval()
+    assertEquals(4, engine.state.value.actualStepSeconds(0))
+    clock.nowMs = 26_000L // 2s into 5s rest
+    engine.nextInterval()
+    assertEquals(TimerStatus.COMPLETED, engine.state.value.status)
+    assertEquals(2, engine.state.value.actualStepSeconds(1))
+    assertEquals(6, engine.state.value.actualTotalDurationSeconds)
+  }
 }

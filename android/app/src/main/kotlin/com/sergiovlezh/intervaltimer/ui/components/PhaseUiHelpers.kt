@@ -1,9 +1,11 @@
 package com.sergiovlezh.intervaltimer.ui.components
 
 import android.content.Context
+import android.content.res.Resources
 import androidx.annotation.StringRes
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import com.sergiovlezh.intervaltimer.R
 import com.sergiovlezh.intervaltimer.domain.model.BUILTIN_BLOCK_TYPE_COOLDOWN
@@ -15,7 +17,9 @@ import com.sergiovlezh.intervaltimer.domain.model.BlockTypeDefinition
 import com.sergiovlezh.intervaltimer.domain.model.GroupTypeDefinition
 import com.sergiovlezh.intervaltimer.domain.model.IntervalPhase
 import com.sergiovlezh.intervaltimer.domain.model.IntervalStepV2
+import com.sergiovlezh.intervaltimer.domain.model.LibraryItem
 import com.sergiovlezh.intervaltimer.domain.model.SemanticColorKey
+import com.sergiovlezh.intervaltimer.domain.model.TimeBlockV2
 import com.sergiovlezh.intervaltimer.ui.theme.IntervalTimerThemeTokens
 
 data class PhaseVisualTokens(
@@ -68,11 +72,40 @@ fun resolveDefaultNameKey(key: String?): String =
 fun resolveDefaultNameKey(context: Context, key: String?): String =
   defaultNameKeyToRes(key)?.let { context.getString(it) }.orEmpty()
 
+fun resolveDefaultNameKey(resources: Resources, key: String?): String =
+  defaultNameKeyToRes(key)?.let { resources.getString(it) }.orEmpty()
+
+fun resolveLibraryItemDisplayName(
+  item: LibraryItem,
+  resolveKey: (String) -> String,
+): String {
+  val trimmed = item.name.trim()
+  if (trimmed.isNotEmpty()) return trimmed
+  return if (item is TimeBlockV2 && !item.defaultNameKey.isNullOrBlank()) {
+    resolveKey(item.defaultNameKey)
+  } else {
+    ""
+  }
+}
+
+fun resolveLibraryItemDisplayName(resources: Resources, item: LibraryItem): String =
+  resolveLibraryItemDisplayName(item) { resolveDefaultNameKey(resources, it) }
+
+@Composable
+fun resolveLibraryItemDisplayName(item: LibraryItem): String =
+  resolveLibraryItemDisplayName(LocalResources.current, item)
+
 @Composable
 fun resolveGroupTypeLabel(tag: GroupTypeDefinition): String {
   val trimmed = tag.name.trim()
   if (trimmed.isNotEmpty()) return trimmed
   return resolveDefaultNameKey(tag.defaultNameKey)
+}
+
+fun resolveGroupTypeLabel(resources: Resources, tag: GroupTypeDefinition): String {
+  val trimmed = tag.name.trim()
+  if (trimmed.isNotEmpty()) return trimmed
+  return resolveDefaultNameKey(resources, tag.defaultNameKey)
 }
 
 fun resolveGroupTypeLabel(context: Context, tag: GroupTypeDefinition): String {
@@ -84,19 +117,19 @@ fun resolveGroupTypeLabel(context: Context, tag: GroupTypeDefinition): String {
 @Composable
 fun resolveBlockTypeLabel(bt: BlockTypeDefinition): String =
   if (!bt.isBuiltIn && bt.name.isNotBlank()) {
-    bt.name.uppercase()
+    bt.name
   } else {
     stringResource(blockTypeLabelRes(bt.id))
   }
 
 @Composable
 fun resolveStepBadgeLabel(step: IntervalStepV2): String =
-  step.customBadgeLabel?.takeIf { it.isNotBlank() }?.uppercase()
-    ?: stringResource(blockTypeLabelRes(step.blockTypeId))
+  (step.customBadgeLabel?.takeIf { it.isNotBlank() }
+    ?: stringResource(blockTypeLabelRes(step.blockTypeId))).uppercase()
 
 fun resolveStepBadgeLabel(context: Context, step: IntervalStepV2): String =
-  step.customBadgeLabel?.takeIf { it.isNotBlank() }?.uppercase()
-    ?: context.getString(blockTypeLabelRes(step.blockTypeId))
+  (step.customBadgeLabel?.takeIf { it.isNotBlank() }
+    ?: context.getString(blockTypeLabelRes(step.blockTypeId))).uppercase()
 
 @Composable
 fun IntervalPhase.visualTokens(): PhaseVisualTokens {

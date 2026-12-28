@@ -34,8 +34,6 @@ import androidx.navigation3.ui.NavDisplay
 import com.sergiovlezh.intervaltimer.domain.model.BUILTIN_BLOCK_TYPE_REST
 import com.sergiovlezh.intervaltimer.domain.model.BUILTIN_BLOCK_TYPE_TRANSITION
 import com.sergiovlezh.intervaltimer.domain.model.BUILTIN_BLOCK_TYPE_WORK
-import com.sergiovlezh.intervaltimer.domain.model.DEFAULT_GROUP_TYPE_EXERCISE
-import com.sergiovlezh.intervaltimer.domain.model.DEFAULT_GROUP_TYPE_WARMUP
 import com.sergiovlezh.intervaltimer.domain.model.TimeBlockV2
 import com.sergiovlezh.intervaltimer.domain.model.WorkoutGroup
 import com.sergiovlezh.intervaltimer.ui.active.ActiveTimerScreen
@@ -187,6 +185,10 @@ fun AppNavigation(
               SimpleBlockEditorScreen(
                 initialBlock = block,
                 isNew = route.blockId == null,
+                allTags = tags,
+                onCreateTag = { newTag ->
+                  scope.launch { container.workoutRepositoryV2.saveGroupType(newTag) }
+                },
                 onBack = { if (backStack.size > 1) backStack.removeLastOrNull() },
                 onSave = { saved ->
                   scope.launch {
@@ -205,35 +207,25 @@ fun AppNavigation(
               group = if (route.groupId != null) {
                 container.workoutRepositoryV2.getLibraryItem(route.groupId) as? WorkoutGroup
               } else if (route.isCompoundNew) {
-                val defaultTag = if (tags.any { it.id == DEFAULT_GROUP_TYPE_WARMUP }) {
-                  listOf(DEFAULT_GROUP_TYPE_WARMUP)
-                } else {
-                  emptyList()
-                }
                 WorkoutGroup(
                   id = UUID.randomUUID().toString(),
                   name = "",
-                  tagIds = defaultTag,
+                  tagIds = emptyList(),
                   isCompound = true,
                   sets = 1,
                   items = listOf(
-                    TimeBlockV2(id = UUID.randomUUID().toString(), name = "", typeId = BUILTIN_BLOCK_TYPE_WORK, durationSeconds = 45),
+                    TimeBlockV2(id = UUID.randomUUID().toString(), name = "", typeId = BUILTIN_BLOCK_TYPE_WORK, durationSeconds = 45, iconName = "none"),
                   ),
                 )
               } else {
-                val defaultTag = if (tags.any { it.id == DEFAULT_GROUP_TYPE_EXERCISE }) {
-                  listOf(DEFAULT_GROUP_TYPE_EXERCISE)
-                } else {
-                  emptyList()
-                }
                 WorkoutGroup(
                   id = UUID.randomUUID().toString(),
                   name = "",
-                  tagIds = defaultTag,
+                  tagIds = emptyList(),
                   sets = 3,
                   items = listOf(
-                    TimeBlockV2(id = UUID.randomUUID().toString(), name = "", typeId = BUILTIN_BLOCK_TYPE_WORK, durationSeconds = 60),
-                    TimeBlockV2(id = UUID.randomUUID().toString(), name = "", typeId = BUILTIN_BLOCK_TYPE_REST, durationSeconds = 60),
+                    TimeBlockV2(id = UUID.randomUUID().toString(), name = "", typeId = BUILTIN_BLOCK_TYPE_WORK, durationSeconds = 60, iconName = "none"),
+                    TimeBlockV2(id = UUID.randomUUID().toString(), name = "", typeId = BUILTIN_BLOCK_TYPE_REST, durationSeconds = 60, iconName = "none"),
                   ),
                 )
               }
@@ -280,6 +272,9 @@ fun AppNavigation(
                       container.workoutRepositoryV2.saveLibraryItem(currentGroup.copy(name = currentGroup.name.trim()))
                       if (backStack.size > 1) backStack.removeLastOrNull()
                     }
+                  },
+                  onCreateTag = { newTag ->
+                    scope.launch { container.workoutRepositoryV2.saveGroupType(newTag) }
                   },
                   onDrillIntoSubGroup = { sid -> drillSubId = sid },
                   onAddSubGroup = {

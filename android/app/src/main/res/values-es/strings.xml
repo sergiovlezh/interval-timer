@@ -9,11 +9,11 @@
     <string name="tab_menu">Menú</string>
 
     <!-- Fases del intervalo / 5 tipos fijos de bloque -->
-    <string name="phase_preparation">PREPARACIÓN</string>
-    <string name="phase_work">TRABAJO</string>
-    <string name="phase_rest">DESCANSO</string>
-    <string name="phase_cool_down">ENFRIAMIENTO</string>
-    <string name="phase_transition">GENERAL</string>
+    <string name="phase_preparation">Preparación</string>
+    <string name="phase_work">Trabajo</string>
+    <string name="phase_rest">Descanso</string>
+    <string name="phase_cool_down">Enfriamiento</string>
+    <string name="phase_transition">General</string>
     <string name="phase_time_block">BLOQUE</string>
 
     <!-- Nombres por defecto de etiquetas -->
@@ -64,6 +64,11 @@
     <string name="item_kind_compound">Grupo compuesto</string>
     <string name="item_kind_group">Grupo</string>
     <string name="item_kind_block">Bloque simple</string>
+    <string name="item_kind_routine">Rutina</string>
+    <string name="group_editor_desc">Series repetibles de bloques de trabajo y descanso. Ideal para ejercicios o sesiones de concentración.</string>
+    <string name="compound_editor_desc">Combina bloques y subgrupos en una secuencia repetible. Ideal para calentamientos, estiramientos o superseries.</string>
+    <string name="subgroup_editor_desc">Un conjunto anidado de bloques dentro de un grupo compuesto.</string>
+    <string name="routine_editor_desc">Organiza una sesión completa en zonas de Inicio, Rondas principales y Fin.</string>
     <string name="tags_empty_hint">Aún no hay etiquetas. Crea una para categorizar tus grupos.</string>
     <string name="tag_deleted_snackbar">Etiqueta «%1$s» eliminada</string>
     <string name="tag_name_placeholder">ej. Movilidad</string>
@@ -72,6 +77,14 @@
     <string name="edit_tag_title">Editar etiqueta</string>
     <string name="add_tag_cta">Nueva etiqueta</string>
     <string name="tags_section_title">Etiquetas</string>
+    <string name="tags_add_cta">Agregar etiquetas</string>
+    <string name="tags_search_or_create_placeholder">Buscar o crear etiqueta…</string>
+    <string name="tags_create_inline_cta">Crear \"%1$s\"</string>
+    <string name="tags_remove_chip_cd">Quitar etiqueta %1$s</string>
+    <string name="tags_expand_cd">Expandir etiquetas seleccionadas</string>
+    <string name="tags_collapse_cd">Contraer etiquetas seleccionadas</string>
+    <string name="tags_more_cd">Ver todas las etiquetas seleccionadas</string>
+    <string name="tags_no_matches_hint">Sin etiquetas que coincidan</string>
     <string name="menu_tags_subtitle">Organiza tus grupos guardados con etiquetas de color</string>
     <string name="menu_tags_title">Etiquetas</string>
     <string name="color_label">Color</string>
@@ -114,12 +127,13 @@
     <string name="timer_created_snackbar">«%1$s» guardado</string>
     <string name="timer_deleted_snackbar">«%1$s» eliminado</string>
     <string name="timer_pinned_snackbar">«%1$s» fijado en Acceso rápido</string>
-    <string name="timer_pin_limit_snackbar">Acceso rápido permite hasta %1$d temporizadores fijados</string>
+    <string name="timer_pin_limit_snackbar">No se pudo fijar: alcanzaste el límite de %1$d temporizadores fijados. Desfija uno primero.</string>
     <string name="timer_unpinned_snackbar">«%1$s» quitado de Acceso rápido (sigue en Guardados)</string>
     <string name="quick_access_more_cd">Ver todos los temporizadores en Guardados</string>
     <string name="quick_access_caption_all">Acceso rápido muestra %1$d (máx. %2$d) · Todos tus elementos están en Guardados</string>
     <string name="quick_access_caption_more">Acceso rápido muestra %1$d de %2$d (máx. %3$d) · El resto está en Guardados</string>
     <string name="routine_deleted_snackbar">Rutina «%1$s» eliminada</string>
+    <string name="item_duplicated_snackbar">\"%1$s\" duplicado</string>
     <string name="delete_timer_title">¿Eliminar temporizador?</string>
     <string name="delete_timer_message">¿Quitar \"%1$s\" de Guardados?</string>
     <string name="timer_updated_snackbar">\"%1$s\" actualizado</string>
@@ -203,7 +217,7 @@
     <string name="groups_card_meta_mixed">Rondas: %1$d • %2$d Ejercicios • %3$d Bloques</string>
     <string name="groups_play_cd">Iniciar %1$s</string>
     <string name="groups_more_cd">Más opciones</string>
-    <string name="groups_copy_suffix">Copia</string>
+    <string name="groups_copy_suffix">copia</string>
     <string name="groups_edit_cta">Editar rutina</string>
     <string name="group_more_items">+ %1$d elementos más…</string>
     <string name="groups_delete_title">¿Eliminar rutina?</string>
@@ -331,6 +345,8 @@
     <string name="palette_cobalt">Azul Cobalto</string>
     <string name="palette_amber">Ámbar Dorado</string>
     <string name="palette_mono">Blanco Monocromo</string>
+    <string name="settings_compact_timer_builder">Modo compacto en Temporizador</string>
+    <string name="settings_compact_timer_builder_subtitle">Alinear nombre y controles en una sola fila</string>
 
     <string name="settings_section_sound">Sonido y vibración</string>
     <string name="settings_countdown_beeps">Pitidos de cuenta regresiva 3-2-1</string>

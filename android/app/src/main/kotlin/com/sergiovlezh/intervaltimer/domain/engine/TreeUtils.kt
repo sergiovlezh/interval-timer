@@ -5,6 +5,9 @@ import com.sergiovlezh.intervaltimer.domain.model.BUILTIN_BLOCK_TYPE_TRANSITION
 import com.sergiovlezh.intervaltimer.domain.model.BUILTIN_BLOCK_TYPE_WORK
 import com.sergiovlezh.intervaltimer.domain.model.BlockRole
 import com.sergiovlezh.intervaltimer.domain.model.BlockTypeDefinition
+import com.sergiovlezh.intervaltimer.domain.model.DEFAULT_COMPOUND_ICON
+import com.sergiovlezh.intervaltimer.domain.model.DEFAULT_GROUP_ICON
+import com.sergiovlezh.intervaltimer.domain.model.DEFAULT_ROUTINE_ICON
 import com.sergiovlezh.intervaltimer.domain.model.ESTIMATED_SECONDS_PER_REP
 import com.sergiovlezh.intervaltimer.domain.model.LibraryItem
 import com.sergiovlezh.intervaltimer.domain.model.MAX_EXPANDED_STEPS
@@ -46,6 +49,14 @@ fun resolveBlockType(
 /** A group is compound when flagged explicitly or when it already nests subgroups. */
 fun isCompoundGroup(group: WorkoutGroup): Boolean =
   group.isCompound == true || group.items.any { it is WorkoutGroup }
+
+/** Resolves a group's effective icon key, falling back to natural structural defaults. */
+fun resolveGroupIconName(group: WorkoutGroup): String =
+  group.iconName ?: if (isCompoundGroup(group)) DEFAULT_COMPOUND_ICON else DEFAULT_GROUP_ICON
+
+/** Resolves a routine's effective icon key, falling back to layers. */
+fun resolveRoutineIconName(routine: Routine): String =
+  routine.iconName ?: DEFAULT_ROUTINE_ICON
 
 /** Repetitions and manual advance apply to Work and General blocks. */
 fun supportsRepsBlockType(typeId: String): Boolean =

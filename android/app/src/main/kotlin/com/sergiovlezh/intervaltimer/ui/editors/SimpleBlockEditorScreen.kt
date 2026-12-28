@@ -10,8 +10,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
-import androidx.compose.material.icons.rounded.Check
-import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -19,7 +17,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
@@ -30,18 +27,25 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.sergiovlezh.intervaltimer.R
 import com.sergiovlezh.intervaltimer.domain.engine.MAX_DURATION_SECONDS
+import com.sergiovlezh.intervaltimer.domain.engine.formatEstimatedDurationSeconds
 import com.sergiovlezh.intervaltimer.domain.engine.resolveBlockType
 import com.sergiovlezh.intervaltimer.domain.engine.supportsRepsBlockType
+import com.sergiovlezh.intervaltimer.domain.model.DEFAULT_BLOCK_ICON
 import com.sergiovlezh.intervaltimer.domain.model.ESTIMATED_SECONDS_PER_REP
+import com.sergiovlezh.intervaltimer.domain.model.GroupTypeDefinition
 import com.sergiovlezh.intervaltimer.domain.model.TimeBlockV2
 import com.sergiovlezh.intervaltimer.ui.components.BlockIconPicker
 import com.sergiovlezh.intervaltimer.ui.components.BlockIconSelection
 import com.sergiovlezh.intervaltimer.ui.components.BlockTypeSelector
+import com.sergiovlezh.intervaltimer.ui.components.CompactTagSelector
 import com.sergiovlezh.intervaltimer.ui.components.DurationCard
 import com.sergiovlezh.intervaltimer.ui.components.DurationPickerDialog
+import com.sergiovlezh.intervaltimer.ui.components.EditorSavePillButton
+import com.sergiovlezh.intervaltimer.ui.components.EditorSummaryHeader
 import com.sergiovlezh.intervaltimer.ui.components.RepsConfigSection
 import com.sergiovlezh.intervaltimer.ui.components.resolveDefaultNameKey
 import com.sergiovlezh.intervaltimer.ui.components.visualTokens
@@ -52,6 +56,8 @@ import com.sergiovlezh.intervaltimer.ui.components.visualTokens
 fun SimpleBlockEditorScreen(
   initialBlock: TimeBlockV2,
   isNew: Boolean,
+  allTags: List<GroupTypeDefinition>,
+  onCreateTag: (GroupTypeDefinition) -> Unit,
   onBack: () -> Unit,
   onSave: (TimeBlockV2) -> Unit,
 ) {
@@ -62,6 +68,7 @@ fun SimpleBlockEditorScreen(
   }
 
   var name by remember(initialBlock.id) { mutableStateOf(initialResolvedName) }
+  var tagIds by remember(initialBlock.id) { mutableStateOf(initialBlock.tagIds) }
   var typeId by remember(initialBlock.id) { mutableStateOf(initialBlock.typeId) }
   var durationSeconds by remember(initialBlock.id) {
     mutableIntStateOf(initialBlock.durationSeconds.coerceIn(1, MAX_DURATION_SECONDS))
@@ -80,6 +87,11 @@ fun SimpleBlockEditorScreen(
   val missingReps = isManual && (targetReps == null || targetReps!! < 1)
   val canSave = name.trim().isNotEmpty() && !missingReps
   val accentColor = resolveBlockType(typeId).colorKey.visualTokens().accent
+  val effectiveDurationSec = if (isManual && targetReps != null) {
+    targetReps!! * ESTIMATED_SECONDS_PER_REP
+  } else {
+    durationSeconds
+  }
 
   fun commitSave() {
     if (!canSave) return
@@ -88,6 +100,7 @@ fun SimpleBlockEditorScreen(
         id = initialBlock.id,
         name = name.trim(),
         defaultNameKey = null,
+        tagIds = tagIds,
         typeId = typeId,
         durationSeconds = durationSeconds.coerceIn(1, MAX_DURATION_SECONDS),
         iconName = icon.iconName,
@@ -113,16 +126,14 @@ fun SimpleBlockEditorScreen(
         },
         title = {
           Text(
-            text = stringResource(
-              if (isNew) R.string.add_time_block_title else R.string.edit_time_block_title,
-            ),
+            text = name.trim().ifEmpty { stringResource(R.string.item_kind_block) },
             style = MaterialTheme.typography.titleLarge,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
           )
         },
         actions = {
-          TextButton(enabled = canSave, onClick = ::commitSave) {
-            Text(stringResource(R.string.action_save))
-          }
+          EditorSavePillButton(enabled = canSave, onClick = ::commitSave)
         },
         colors = TopAppBarDefaults.topAppBarColors(
           containerColor = MaterialTheme.colorScheme.background,
@@ -137,12 +148,12 @@ fun SimpleBlockEditorScreen(
         .navigationBarsPadding()
         .verticalScroll(rememberScrollState())
         .padding(horizontal = 16.dp, vertical = 8.dp),
-      verticalArrangement = Arrangement.spacedBy(18.dp),
+      verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
-      Text(
-        text = stringResource(R.string.simple_block_editor_desc),
-        style = MaterialTheme.typography.bodySmall,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
+      EditorSummaryHeader(
+        kindLabel = stringResource(R.string.item_kind_block),
+        durationText = formatEstimatedDurationSeconds(effectiveDurationSec, isManual),
+        description = stringResource(R.string.simple_block_editor_desc),
       )
 
       OutlinedTextField(
@@ -154,9 +165,20 @@ fun SimpleBlockEditorScreen(
         modifier = Modifier.fillMaxWidth(),
       )
 
+      CompactTagSelector(
+        allTags = allTags,
+        selectedTagIds = tagIds,
+        onChangeSelected = { tagIds = it },
+        onCreateTag = onCreateTag,
+      )
+
       BlockTypeSelector(selectedTypeId = typeId, onSelect = { typeId = it })
 
-      BlockIconPicker(value = icon, onChange = { icon = it })
+      BlockIconPicker(
+        value = icon,
+        defaultIconName = DEFAULT_BLOCK_ICON,
+        onChange = { icon = it },
+      )
 
       if (repsAllowed) {
         RepsConfigSection(
@@ -180,18 +202,6 @@ fun SimpleBlockEditorScreen(
         onIncrease = { durationSeconds = (durationSeconds + 5).coerceAtMost(MAX_DURATION_SECONDS) },
         onPick = { showPicker = true },
       )
-
-      Button(
-        onClick = ::commitSave,
-        enabled = canSave,
-        modifier = Modifier.fillMaxWidth(),
-      ) {
-        Icon(Icons.Rounded.Check, contentDescription = null)
-        Text(
-          text = stringResource(R.string.action_save),
-          modifier = Modifier.padding(start = 8.dp),
-        )
-      }
     }
   }
 

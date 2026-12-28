@@ -38,7 +38,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -51,12 +52,16 @@ import com.sergiovlezh.intervaltimer.domain.engine.filterLibraryItems
 import com.sergiovlezh.intervaltimer.domain.engine.formatEstimatedDurationSeconds
 import com.sergiovlezh.intervaltimer.domain.engine.hasEstimatedLibraryItemDuration
 import com.sergiovlezh.intervaltimer.domain.engine.isCompoundGroup
+import com.sergiovlezh.intervaltimer.domain.engine.resolveBlockType
+import com.sergiovlezh.intervaltimer.domain.engine.resolveGroupIconName
 import com.sergiovlezh.intervaltimer.domain.model.GroupTypeDefinition
 import com.sergiovlezh.intervaltimer.domain.model.LibraryItem
 import com.sergiovlezh.intervaltimer.domain.model.TimeBlockV2
 import com.sergiovlezh.intervaltimer.domain.model.WorkoutGroup
 import com.sergiovlezh.intervaltimer.ui.components.SavedFilterSheet
-import com.sergiovlezh.intervaltimer.ui.components.resolveDefaultNameKey
+import com.sergiovlezh.intervaltimer.ui.components.resolveLibraryItemDisplayName
+import com.sergiovlezh.intervaltimer.ui.components.visualTokens
+import com.sergiovlezh.intervaltimer.ui.groups.BlockVisualBadge
 
 /** Full-screen 1-tap picker inserting an independent clone from Saved into a Routine zone. */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -68,21 +73,14 @@ fun PickFromSavedScreen(
   onBack: () -> Unit,
   onPickItem: (LibraryItem) -> Unit,
 ) {
-  val context = LocalContext.current
+  val resources = LocalResources.current
+  val configuration = LocalConfiguration.current
   var query by remember { mutableStateOf("") }
   var filters by remember { mutableStateOf(SavedItemsFilterState()) }
   var showFilterSheet by remember { mutableStateOf(false) }
 
-  val getDisplayName: (LibraryItem) -> String = remember(context) {
-    { item ->
-      val trimmed = item.name.trim()
-      if (trimmed.isNotEmpty()) trimmed
-      else if (item is TimeBlockV2 && item.defaultNameKey != null) {
-        resolveDefaultNameKey(context, item.defaultNameKey)
-      } else {
-        ""
-      }
-    }
+  val getDisplayName: (LibraryItem) -> String = remember(resources, configuration) {
+    { item -> resolveLibraryItemDisplayName(resources, item) }
   }
 
   val filtered = remember(library, filters, query, getDisplayName) {
@@ -210,6 +208,29 @@ fun PickFromSavedScreen(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
               ) {
+                val badgeIconName = when (item) {
+                  is TimeBlockV2 -> item.iconName
+                  is WorkoutGroup -> resolveGroupIconName(item)
+                }
+                val badgeIconEmoji = when (item) {
+                  is TimeBlockV2 -> item.iconEmoji
+                  is WorkoutGroup -> item.iconEmoji
+                }
+                if (!badgeIconEmoji.isNullOrBlank() || badgeIconName != "none") {
+                  val badgeTint = when (item) {
+                    is TimeBlockV2 -> resolveBlockType(item.typeId).colorKey.visualTokens().accent
+                    is WorkoutGroup -> MaterialTheme.colorScheme.onSurface
+                  }
+                  Surface(
+                    shape = CircleShape,
+                    color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                    modifier = Modifier.size(38.dp),
+                  ) {
+                    Box(contentAlignment = Alignment.Center) {
+                      BlockVisualBadge(badgeIconName, badgeIconEmoji, tint = badgeTint, iconSize = 18.dp)
+                    }
+                  }
+                }
                 Column(modifier = Modifier.weight(1f)) {
                   Text(
                     text = label,

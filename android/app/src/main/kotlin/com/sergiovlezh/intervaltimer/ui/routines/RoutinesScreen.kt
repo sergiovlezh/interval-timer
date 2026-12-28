@@ -39,8 +39,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarDuration
-import androidx.compose.material3.SnackbarHostState
-import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
@@ -55,7 +53,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -72,6 +70,9 @@ import com.sergiovlezh.intervaltimer.domain.engine.expandRoutine
 import com.sergiovlezh.intervaltimer.domain.engine.formatEstimatedDurationSeconds
 import com.sergiovlezh.intervaltimer.domain.engine.hasEstimatedLibraryItemDuration
 import com.sergiovlezh.intervaltimer.domain.engine.hasEstimatedRoutineDuration
+import com.sergiovlezh.intervaltimer.domain.engine.resolveBlockType
+import com.sergiovlezh.intervaltimer.domain.engine.resolveGroupIconName
+import com.sergiovlezh.intervaltimer.domain.engine.resolveRoutineIconName
 import com.sergiovlezh.intervaltimer.domain.model.GroupTypeDefinition
 import com.sergiovlezh.intervaltimer.domain.model.LibraryItem
 import com.sergiovlezh.intervaltimer.domain.model.MAX_EXPANDED_STEPS
@@ -83,9 +84,13 @@ import com.sergiovlezh.intervaltimer.domain.model.WorkoutGroup
 import com.sergiovlezh.intervaltimer.service.TimerSessionController
 import com.sergiovlezh.intervaltimer.ui.components.SavedFilterSheet
 import com.sergiovlezh.intervaltimer.ui.components.UndoSnackbarHost
-import com.sergiovlezh.intervaltimer.ui.components.defaultNameKeyToRes
+import com.sergiovlezh.intervaltimer.ui.components.rememberReplacingSnackbarController
+import com.sergiovlezh.intervaltimer.ui.components.resolveDefaultNameKey
 import com.sergiovlezh.intervaltimer.ui.components.resolveGroupTypeLabel
+import com.sergiovlezh.intervaltimer.ui.components.resolveLibraryItemDisplayName
 import com.sergiovlezh.intervaltimer.ui.components.visualTokens
+import com.sergiovlezh.intervaltimer.ui.groups.BlockVisualBadge
+import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.launch
 
 private fun entryMatchesQuery(entry: LibraryItem, q: String): Boolean {
@@ -116,8 +121,8 @@ fun RoutinesScreen(
   val routines by repository.routines.collectAsStateWithLifecycle(initialValue = emptyList())
   val tags by repository.groupTypes.collectAsStateWithLifecycle(initialValue = emptyList())
   val scope = rememberCoroutineScope()
-  val context = LocalContext.current
-  val snackbarHostState = remember { SnackbarHostState() }
+  val resources = LocalResources.current
+  val snackbar = rememberReplacingSnackbarController()
 
   var query by remember { mutableStateOf("") }
   var filters by remember { mutableStateOf(SavedItemsFilterState()) }
@@ -160,7 +165,7 @@ fun RoutinesScreen(
           ExpanderOptions(
             skipFinalRestOnLastSet = settings.skipFinalRestOnLastSet,
             skipNestedPrepAndCooldown = settings.skipNestedPrepAndCooldown,
-            resolveName = { k -> defaultNameKeyToRes(k)?.let { context.getString(it) }.orEmpty() },
+            resolveName = { k -> resolveDefaultNameKey(resources, k) },
           ),
         )
       }.onSuccess { workout ->
@@ -168,8 +173,8 @@ fun RoutinesScreen(
           onNavigateToActiveTimer()
         }
       }.onFailure {
-        snackbarHostState.showSnackbar(
-          context.getString(R.string.routine_max_steps_error, MAX_EXPANDED_STEPS),
+        snackbar.showError(
+          resources.getString(R.string.routine_max_steps_error, MAX_EXPANDED_STEPS),
         )
       }
     }
@@ -177,7 +182,7 @@ fun RoutinesScreen(
 
   Scaffold(
     containerColor = MaterialTheme.colorScheme.background,
-    snackbarHost = { UndoSnackbarHost(snackbarHostState) },
+    snackbarHost = { UndoSnackbarHost(snackbar.hostState) },
     topBar = {
       TopAppBar(
         title = {
@@ -305,7 +310,6 @@ fun RoutinesScreen(
           }
         }
       } else {
-        val copySuffix = stringResource(R.string.groups_copy_suffix)
         LazyColumn(
           modifier = Modifier.fillMaxSize(),
           contentPadding = PaddingValues(bottom = 96.dp),
@@ -322,18 +326,30 @@ fun RoutinesScreen(
               onEdit = { onEditRoutine(routine.id) },
               onPlay = { playRoutine(routine) },
               onDuplicate = {
-                scope.launch { repository.duplicateRoutine(routine.id, copySuffix) }
+                val suffix = resources.getString(R.string.groups_copy_suffix)
+                scope.launch {
+                  val created = repository.duplicateRoutine(routine.id, suffix)
+                  if (created != null) {
+                    snackbar.show(
+                      message = resources.getString(R.string.item_duplicated_snackbar, routine.name),
+                      actionLabel = resources.getString(R.string.action_undo),
+                      duration = SnackbarDuration.Short,
+                    ) {
+                      repository.deleteRoutine(created.id)
+                      if (expandedRoutineId == created.id) expandedRoutineId = null
+                    }
+                  }
+                }
               },
               onDelete = {
                 scope.launch {
                   repository.deleteRoutine(routine.id)
                   if (expandedRoutineId == routine.id) expandedRoutineId = null
-                  val res = snackbarHostState.showSnackbar(
-                    message = context.getString(R.string.routine_deleted_snackbar, routine.name),
-                    actionLabel = context.getString(R.string.action_undo),
+                  snackbar.show(
+                    message = resources.getString(R.string.routine_deleted_snackbar, routine.name),
+                    actionLabel = resources.getString(R.string.action_undo),
                     duration = SnackbarDuration.Short,
-                  )
-                  if (res == SnackbarResult.ActionPerformed) {
+                  ) {
                     repository.saveRoutine(routine)
                   }
                 }
@@ -388,7 +404,23 @@ private fun RoutineCard(
       Row(
         modifier = Modifier.fillMaxWidth(),
         verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
       ) {
+        val routineIcon = resolveRoutineIconName(routine)
+        if (!routine.iconEmoji.isNullOrBlank() || routineIcon != "none") {
+          val firstTagTokens = routineTags.firstOrNull()?.colorKey?.visualTokens()
+          val badgeBg = firstTagTokens?.container ?: MaterialTheme.colorScheme.surfaceContainerHigh
+          val badgeTint = firstTagTokens?.onContainer ?: MaterialTheme.colorScheme.onSurface
+          Surface(
+            shape = CircleShape,
+            color = badgeBg,
+            modifier = Modifier.size(40.dp),
+          ) {
+            Box(contentAlignment = Alignment.Center) {
+              BlockVisualBadge(routineIcon, routine.iconEmoji, tint = badgeTint, iconSize = 20.dp)
+            }
+          }
+        }
         Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
           Text(
             text = routine.name,
@@ -521,15 +553,36 @@ private fun ZoneSummary(
       Row(
         modifier = Modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically,
       ) {
-        Text(
-          text = entry.name.ifBlank { stringResource(R.string.phase_time_block) },
-          style = MaterialTheme.typography.bodySmall,
-          color = MaterialTheme.colorScheme.onSurface,
-          maxLines = 1,
-          overflow = TextOverflow.Ellipsis,
+        Row(
           modifier = Modifier.weight(1f).padding(end = 8.dp),
-        )
+          verticalAlignment = Alignment.CenterVertically,
+          horizontalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
+          val entryIconName = when (entry) {
+            is TimeBlockV2 -> entry.iconName
+            is WorkoutGroup -> resolveGroupIconName(entry)
+          }
+          val entryIconEmoji = when (entry) {
+            is TimeBlockV2 -> entry.iconEmoji
+            is WorkoutGroup -> entry.iconEmoji
+          }
+          if (!entryIconEmoji.isNullOrBlank() || entryIconName != "none") {
+            val tint = when (entry) {
+              is TimeBlockV2 -> resolveBlockType(entry.typeId).colorKey.visualTokens().accent
+              is WorkoutGroup -> MaterialTheme.colorScheme.onSurfaceVariant
+            }
+            BlockVisualBadge(entryIconName, entryIconEmoji, tint = tint, iconSize = 15.dp, emojiSize = 13.sp)
+          }
+          Text(
+            text = resolveLibraryItemDisplayName(entry).ifBlank { stringResource(R.string.phase_time_block) },
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurface,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+          )
+        }
         Text(
           text = buildString {
             if (entry is WorkoutGroup && entry.sets > 1) append("×${entry.sets} • ")

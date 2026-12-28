@@ -3,6 +3,7 @@ package com.sergiovlezh.intervaltimer.ui.groups
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Bolt
 import androidx.compose.material.icons.rounded.FitnessCenter
+import androidx.compose.material.icons.rounded.Layers
 import androidx.compose.material.icons.rounded.PauseCircle
 import androidx.compose.material.icons.rounded.SelfImprovement
 import androidx.compose.material.icons.rounded.Timer
@@ -32,6 +33,7 @@ val timeBlockIconOptions = listOf(
   TimeBlockIconOption("fitness_center", Icons.Rounded.FitnessCenter),
   TimeBlockIconOption("bolt", Icons.Rounded.Bolt),
   TimeBlockIconOption("pause_circle", Icons.Rounded.PauseCircle),
+  TimeBlockIconOption("layers", Icons.Rounded.Layers),
 )
 
 fun timeBlockIconFor(key: String): ImageVector =

@@ -9,11 +9,11 @@
     <string name="tab_menu">Menu</string>
 
     <!-- Interval Phases / 5 Fixed Block Types -->
-    <string name="phase_preparation">PREPARATION</string>
-    <string name="phase_work">WORK</string>
-    <string name="phase_rest">REST</string>
-    <string name="phase_cool_down">COOL DOWN</string>
-    <string name="phase_transition">GENERAL</string>
+    <string name="phase_preparation">Preparation</string>
+    <string name="phase_work">Work</string>
+    <string name="phase_rest">Rest</string>
+    <string name="phase_cool_down">Cool down</string>
+    <string name="phase_transition">General</string>
     <string name="phase_time_block">TIME BLOCK</string>
 
     <!-- Group Type Default Names -->
@@ -64,6 +64,11 @@
     <string name="item_kind_compound">Compound group</string>
     <string name="item_kind_group">Group</string>
     <string name="item_kind_block">Simple block</string>
+    <string name="item_kind_routine">Routine</string>
+    <string name="group_editor_desc">Repeatable sets of work and rest blocks. Ideal for exercises or focus sessions.</string>
+    <string name="compound_editor_desc">Combines blocks and subgroups into a repeatable sequence. Ideal for warm-ups, stretches, or supersets.</string>
+    <string name="subgroup_editor_desc">A nested set of blocks inside a compound group.</string>
+    <string name="routine_editor_desc">Organize a full session into Start, Main rounds, and End zones.</string>
     <string name="tags_empty_hint">No tags yet. Create one to categorize your groups.</string>
     <string name="tag_deleted_snackbar">Deleted tag \"%1$s\"</string>
     <string name="tag_name_placeholder">e.g. Mobility</string>
@@ -72,6 +77,14 @@
     <string name="edit_tag_title">Edit tag</string>
     <string name="add_tag_cta">New tag</string>
     <string name="tags_section_title">Tags</string>
+    <string name="tags_add_cta">Add tags</string>
+    <string name="tags_search_or_create_placeholder">Search or create tag…</string>
+    <string name="tags_create_inline_cta">Create \"%1$s\"</string>
+    <string name="tags_remove_chip_cd">Remove tag %1$s</string>
+    <string name="tags_expand_cd">Expand selected tags</string>
+    <string name="tags_collapse_cd">Collapse selected tags</string>
+    <string name="tags_more_cd">View all selected tags</string>
+    <string name="tags_no_matches_hint">No matching tags</string>
     <string name="menu_tags_subtitle">Organize saved groups with color tags</string>
     <string name="menu_tags_title">Tags</string>
     <string name="color_label">Color</string>
@@ -114,12 +127,13 @@
     <string name="timer_created_snackbar">Saved \"%1$s\"</string>
     <string name="timer_deleted_snackbar">Deleted \"%1$s\"</string>
     <string name="timer_pinned_snackbar">Pinned \"%1$s\" to Quick Access</string>
-    <string name="timer_pin_limit_snackbar">Quick Access allows up to %1$d pinned timers</string>
+    <string name="timer_pin_limit_snackbar">Couldn\'t pin — limit of %1$d pinned timers reached. Unpin one first.</string>
     <string name="timer_unpinned_snackbar">Removed \"%1$s\" from Quick Access (still in Saved)</string>
     <string name="quick_access_more_cd">See all saved timers in Saved</string>
     <string name="quick_access_caption_all">Quick Access shows %1$d (max %2$d) · All items are in Saved</string>
     <string name="quick_access_caption_more">Quick Access shows %1$d of %2$d (max %3$d) · The rest are in Saved</string>
     <string name="routine_deleted_snackbar">Deleted routine \"%1$s\"</string>
+    <string name="item_duplicated_snackbar">\"%1$s\" duplicated</string>
     <string name="delete_timer_title">Delete Saved Timer?</string>
     <string name="delete_timer_message">Remove \"%1$s\" from Saved Timers?</string>
     <string name="timer_updated_snackbar">Updated \"%1$s\"</string>
@@ -203,7 +217,7 @@
     <string name="groups_card_meta_mixed">Rounds: %1$d • %2$d Exercises • %3$d Blocks</string>
     <string name="groups_play_cd">Play %1$s</string>
     <string name="groups_more_cd">More options</string>
-    <string name="groups_copy_suffix">Copy</string>
+    <string name="groups_copy_suffix">copy</string>
     <string name="groups_edit_cta">Edit Routine</string>
     <string name="group_more_items">+ %1$d more items…</string>
     <string name="groups_delete_title">Delete Routine?</string>
@@ -331,6 +345,8 @@
     <string name="palette_cobalt">Cobalt Blue</string>
     <string name="palette_amber">Amber Gold</string>
     <string name="palette_mono">Monochrome White</string>
+    <string name="settings_compact_timer_builder">Compact timer layout</string>
+    <string name="settings_compact_timer_builder_subtitle">Place label and controls on a single row in Timer</string>
 
     <string name="settings_section_sound">Sound &amp; Haptics</string>
     <string name="settings_countdown_beeps">3-2-1 Countdown Beeps</string>
