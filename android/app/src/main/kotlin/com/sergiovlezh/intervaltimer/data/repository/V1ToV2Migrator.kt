@@ -285,7 +285,24 @@ fun encodeRoutine(routine: Routine): String {
     mainItems = routine.mainItems.map(::sanitizeNode),
     endItems = routine.endItems.map(::sanitizeNode),
   )
-  return V2Json.encodeToString(Routine.serializer(), clean)
+  val raw = V2Json.encodeToJsonElement(Routine.serializer(), clean).jsonObject
+  val fixed = buildJsonObject {
+    raw.forEach { (key, value) ->
+      if (key in setOf("startItems", "mainItems", "endItems") && value is JsonArray) {
+        put(
+          key,
+          JsonArray(
+            value.map { entry ->
+              if (entry is JsonObject) ensureRequiredGroupNulls(entry) else entry
+            },
+          ),
+        )
+      } else {
+        put(key, value)
+      }
+    }
+  }
+  return V2Json.encodeToString(JsonObject.serializer(), fixed)
 }
 
 private fun sanitizeNodeJson(obj: JsonObject): JsonObject {

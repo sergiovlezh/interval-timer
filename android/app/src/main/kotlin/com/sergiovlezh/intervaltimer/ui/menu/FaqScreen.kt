@@ -49,6 +49,9 @@ fun FaqScreen(
     R.string.faq_q3 to R.string.faq_a3,
     R.string.faq_q4 to R.string.faq_a4,
     R.string.faq_q5 to R.string.faq_a5,
+    R.string.faq_q6 to R.string.faq_a6,
+    R.string.faq_q7 to R.string.faq_a7,
+    R.string.faq_q8 to R.string.faq_a8,
   )
   var expandedIndex by remember { mutableIntStateOf(0) }
 

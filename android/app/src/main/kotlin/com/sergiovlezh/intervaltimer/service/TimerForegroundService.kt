@@ -18,16 +18,71 @@ import com.sergiovlezh.intervaltimer.IntervalTimerApplication
 import com.sergiovlezh.intervaltimer.MainActivity
 import com.sergiovlezh.intervaltimer.R
 import com.sergiovlezh.intervaltimer.data.local.prefs.AppLanguageManager
-import com.sergiovlezh.intervaltimer.domain.engine.ActiveTimerState
+import com.sergiovlezh.intervaltimer.domain.engine.ActiveTimerStateV2
 import com.sergiovlezh.intervaltimer.domain.engine.TimerStatus
 import com.sergiovlezh.intervaltimer.domain.engine.formatDurationSeconds
-import com.sergiovlezh.intervaltimer.domain.model.IntervalPhase
+import com.sergiovlezh.intervaltimer.domain.engine.formatEstimatedDurationSeconds
+import com.sergiovlezh.intervaltimer.domain.engine.formatStepTitle
+import com.sergiovlezh.intervaltimer.ui.components.resolveStepBadgeLabel
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
+
+/** Pure formatted notification payload for unit testing manual count-up & action labels. */
+data class TimerNotificationContent(
+  val title: String,
+  val text: String,
+  val toggleActionLabel: String,
+  val advanceActionLabel: String,
+  val stopActionLabel: String,
+)
+
+fun formatTimerNotificationContent(
+  state: ActiveTimerStateV2,
+  phaseLabel: String,
+  fallbackTitle: String,
+  pausedLabel: String,
+  pauseLabel: String,
+  resumeLabel: String,
+  nextLabel: String,
+  doneLabel: String,
+  stopLabel: String,
+  formatTotalRemaining: (String) -> String,
+  formatRepsBadge: (Int) -> String,
+): TimerNotificationContent {
+  val step = state.currentStep
+  val exerciseTitle = step?.let { formatStepTitle(it, fallbackTitle) }
+    ?.takeIf { it.isNotBlank() }
+    ?: state.workout?.title?.takeIf { it.isNotBlank() }
+    ?: fallbackTitle
+
+  val titlePrefix = if (state.status == TimerStatus.PAUSED) {
+    "$pausedLabel • $phaseLabel"
+  } else {
+    phaseLabel
+  }
+  val contentTitle = "$titlePrefix • $exerciseTitle"
+
+  val stepTime = formatDurationSeconds(state.displayStepSeconds)
+  val totalRemaining = formatEstimatedDurationSeconds(
+    totalSeconds = state.displayTotalRemainingSeconds,
+    isEstimated = state.hasRemainingEstimatedSteps,
+  )
+  val repsPart = step?.targetReps?.takeIf { it >= 1 }?.let { " • ${formatRepsBadge(it)}" }.orEmpty()
+  val contentText = "$stepTime$repsPart • ${formatTotalRemaining(totalRemaining)}"
+
+  val useDone = step?.manualAdvance == true || state.nextStep == null
+  return TimerNotificationContent(
+    title = contentTitle,
+    text = contentText,
+    toggleActionLabel = if (state.status == TimerStatus.PAUSED) resumeLabel else pauseLabel,
+    advanceActionLabel = if (useDone) doneLabel else nextLabel,
+    stopActionLabel = stopLabel,
+  )
+}
 
 /** Foreground service keeping active interval workouts alive and visible in the notification shade. */
 class TimerForegroundService : Service() {
@@ -49,6 +104,7 @@ class TimerForegroundService : Service() {
   override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
     when (intent?.action) {
       ACTION_TOGGLE_PAUSE -> controller.togglePauseResume()
+      ACTION_NEXT -> controller.nextInterval()
       ACTION_STOP -> {
         controller.stop()
         stopSelfCompat()
@@ -126,31 +182,27 @@ class TimerForegroundService : Service() {
 
   private fun localizedContext(): Context = AppLanguageManager.wrapContext(this)
 
-  private fun buildNotification(state: ActiveTimerState): Notification {
+  private fun buildNotification(state: ActiveTimerStateV2): Notification {
     val ctx = localizedContext()
     val step = state.currentStep
-    val phaseLabel = when (step?.phase) {
-      IntervalPhase.PREP -> ctx.getString(R.string.phase_preparation)
-      IntervalPhase.WORK -> ctx.getString(R.string.phase_work)
-      IntervalPhase.REST -> ctx.getString(R.string.phase_rest)
-      IntervalPhase.COOL_DOWN -> ctx.getString(R.string.phase_cool_down)
-      IntervalPhase.BLOCK -> ctx.getString(R.string.phase_time_block)
-      null -> ctx.getString(R.string.app_name)
-    }
-    val exerciseTitle = step?.label?.takeIf { it.isNotBlank() }
-      ?: state.workout?.title?.takeIf { it.isNotBlank() }
-      ?: ctx.getString(R.string.quick_timer_default_name)
-
-    val titlePrefix = if (state.status == TimerStatus.PAUSED) {
-      "${ctx.getString(R.string.status_paused)} • $phaseLabel"
+    val phaseLabel = if (step != null) {
+      resolveStepBadgeLabel(ctx, step)
     } else {
-      phaseLabel
+      ctx.getString(R.string.app_name)
     }
-    val contentTitle = "$titlePrefix • $exerciseTitle"
-
-    val stepRemaining = formatDurationSeconds(state.displayStepSeconds)
-    val totalRemaining = formatDurationSeconds(state.displayTotalRemainingSeconds)
-    val contentText = "$stepRemaining • ${ctx.getString(R.string.notification_total_remaining, totalRemaining)}"
+    val content = formatTimerNotificationContent(
+      state = state,
+      phaseLabel = phaseLabel,
+      fallbackTitle = ctx.getString(R.string.quick_timer_default_name),
+      pausedLabel = ctx.getString(R.string.status_paused),
+      pauseLabel = ctx.getString(R.string.action_pause),
+      resumeLabel = ctx.getString(R.string.action_resume),
+      nextLabel = ctx.getString(R.string.action_next),
+      doneLabel = ctx.getString(R.string.action_done),
+      stopLabel = ctx.getString(R.string.action_stop),
+      formatTotalRemaining = { ctx.getString(R.string.notification_total_remaining, it) },
+      formatRepsBadge = { ctx.getString(R.string.reps_badge, it) },
+    )
 
     val openAppIntent = PendingIntent.getActivity(
       this,
@@ -162,11 +214,6 @@ class TimerForegroundService : Service() {
       PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
     )
 
-    val toggleActionLabel = if (state.status == TimerStatus.PAUSED) {
-      ctx.getString(R.string.action_resume)
-    } else {
-      ctx.getString(R.string.action_pause)
-    }
     val toggleIntent = PendingIntent.getService(
       this,
       1,
@@ -174,24 +221,32 @@ class TimerForegroundService : Service() {
       PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
     )
 
-    val stopIntent = PendingIntent.getService(
+    val nextIntent = PendingIntent.getService(
       this,
       2,
+      Intent(this, TimerForegroundService::class.java).setAction(ACTION_NEXT),
+      PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+    )
+
+    val stopIntent = PendingIntent.getService(
+      this,
+      3,
       Intent(this, TimerForegroundService::class.java).setAction(ACTION_STOP),
       PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
     )
 
     return NotificationCompat.Builder(this, CHANNEL_ID)
       .setSmallIcon(R.drawable.ic_notification_timer)
-      .setContentTitle(contentTitle)
-      .setContentText(contentText)
+      .setContentTitle(content.title)
+      .setContentText(content.text)
       .setContentIntent(openAppIntent)
       .setOngoing(true)
       .setOnlyAlertOnce(true)
       .setSilent(true)
       .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
-      .addAction(0, toggleActionLabel, toggleIntent)
-      .addAction(0, ctx.getString(R.string.action_stop), stopIntent)
+      .addAction(0, content.toggleActionLabel, toggleIntent)
+      .addAction(0, content.advanceActionLabel, nextIntent)
+      .addAction(0, content.stopActionLabel, stopIntent)
       .build()
   }
 
@@ -213,6 +268,7 @@ class TimerForegroundService : Service() {
     const val CHANNEL_ID = "active_timer_channel"
     const val NOTIFICATION_ID = 1001
     const val ACTION_TOGGLE_PAUSE = "com.sergiovlezh.intervaltimer.ACTION_TOGGLE_PAUSE"
+    const val ACTION_NEXT = "com.sergiovlezh.intervaltimer.ACTION_NEXT"
     const val ACTION_STOP = "com.sergiovlezh.intervaltimer.ACTION_STOP"
     const val EXTRA_OPEN_ACTIVE_TIMER = "open_active_timer"
 

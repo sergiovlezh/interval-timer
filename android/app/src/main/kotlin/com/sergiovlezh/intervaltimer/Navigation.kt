@@ -208,7 +208,6 @@ fun AppNavigation(
             ActiveTimerScreen(
               sessionController = container.timerSessionController,
               settings = settings,
-              groups = groups,
               onExitedOrDone = {
                 while (backStack.lastOrNull() == ActiveTimerRoute && backStack.size > 1) {
                   backStack.removeLastOrNull()

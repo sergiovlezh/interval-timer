@@ -3,16 +3,24 @@
     <string name="app_name">Interval Timer</string>
 
     <!-- Bottom Navigation -->
-    <string name="tab_timers">Timers</string>
+    <string name="tab_timers">Timer</string>
+    <string name="tab_saved">Saved</string>
     <string name="tab_groups">Routines</string>
     <string name="tab_menu">Menu</string>
 
-    <!-- Interval Phases -->
+    <!-- Interval Phases / 5 Fixed Block Types -->
     <string name="phase_preparation">PREPARATION</string>
     <string name="phase_work">WORK</string>
     <string name="phase_rest">REST</string>
     <string name="phase_cool_down">COOL DOWN</string>
+    <string name="phase_transition">GENERAL</string>
     <string name="phase_time_block">TIME BLOCK</string>
+
+    <!-- Group Type Default Names -->
+    <string name="group_type_exercise">Exercise</string>
+    <string name="group_type_warmup">Warm-up</string>
+    <string name="group_type_stretch">Stretch</string>
+    <string name="group_type_superset">Superset</string>
 
     <!-- Common Actions -->
     <string name="action_start">Start</string>
@@ -27,11 +35,63 @@
     <string name="action_pause">Pause</string>
     <string name="action_resume">Resume</string>
     <string name="action_stop">Stop</string>
+    <string name="action_next">Next</string>
     <string name="action_done">Done</string>
     <string name="action_ok">OK</string>
+    <string name="action_undo">Undo</string>
+    <string name="action_dismiss">Dismiss</string>
 
-    <!-- Timers Quick Builder -->
-    <string name="quick_access">Saved Timers</string>
+    <!-- Saved, Filters, Tags & Full-Screen Editors -->
+    <string name="group_tags_label">Tags</string>
+    <string name="icon_none_hint">No icon will be shown on cards</string>
+    <string name="icon_tab_none">None</string>
+    <string name="icon_tab_emoji">Emoji</string>
+    <string name="icon_tab_icons">Icons</string>
+    <string name="emoji_input_label">Any emoji</string>
+    <string name="emoji_input_placeholder">Type or paste any emoji…</string>
+    <string name="emoji_input_hint">Use your keyboard emoji key or tap a quick pick below</string>
+    <string name="simple_block_editor_desc">A single-duration block you can run on its own or insert into routines. Great for hydration, setup pauses, or transitions.</string>
+    <string name="filter_apply_results">Show %1$d result(s)</string>
+    <string name="filter_clear_all">Clear filters</string>
+    <string name="filter_no_tags">No tags created yet.</string>
+    <string name="filter_pinned_quick_access">Pinned in Timer</string>
+    <string name="filter_section_quick_access">Quick Access</string>
+    <string name="filter_section_tags">Tags</string>
+    <string name="filter_section_item_type">Item type</string>
+    <string name="filter_drawer_title">Filter saved</string>
+    <string name="library_filter_cd">Filter saved items</string>
+    <string name="item_kind_subgroup">Subgroup</string>
+    <string name="item_kind_compound">Compound group</string>
+    <string name="item_kind_group">Group</string>
+    <string name="item_kind_block">Simple block</string>
+    <string name="tags_empty_hint">No tags yet. Create one to categorize your groups.</string>
+    <string name="tag_deleted_snackbar">Deleted tag \"%1$s\"</string>
+    <string name="tag_name_placeholder">e.g. Mobility</string>
+    <string name="tag_name_label">Tag name</string>
+    <string name="new_tag_title">New tag</string>
+    <string name="edit_tag_title">Edit tag</string>
+    <string name="add_tag_cta">New tag</string>
+    <string name="tags_section_title">Tags</string>
+    <string name="menu_tags_subtitle">Organize saved groups with color tags</string>
+    <string name="menu_tags_title">Tags</string>
+    <string name="color_label">Color</string>
+
+    <!-- Reps & Manual Advance (NEVER mention 6 s/rep) -->
+    <string name="reps_options_title">Repetition options</string>
+    <string name="reps_label">Target repetitions</string>
+    <string name="reps_optional_hint">Optional</string>
+    <string name="reps_required_hint">Required</string>
+    <string name="reps_placeholder">e.g. 12</string>
+    <string name="reps_manual_toggle">By repetitions (manual advance)</string>
+    <string name="reps_manual_desc">Timer counts up until you advance manually. Duration is an estimate and actual time may vary.</string>
+    <string name="reps_badge">%1$d reps</string>
+    <string name="reps_estimated_hint">Duration is an estimate and actual time may vary</string>
+    <string name="active_manual_done_cta">Done</string>
+    <string name="active_up_next_reps">Next: %1$s • %2$d reps • %3$s</string>
+    <string name="save_timer_summary_reps">%1$d Sets • %2$d reps (%3$s) / %4$s Rest</string>
+
+    <!-- Timers Quick Builder & Quick Access -->
+    <string name="quick_access">Quick Access</string>
     <string name="timer_section_title">Timer</string>
     <string name="quick_timer_default_name">Quick Timer</string>
     <string name="sets_title">Sets</string>
@@ -49,10 +109,23 @@
     <string name="start_with_duration">Start • %1$s</string>
     <string name="save_timer_cd">Save timer</string>
     <string name="delete_timer_cd">Delete selected timer</string>
+    <string name="pin_timer_cd">Pin to Quick Access</string>
+    <string name="unpin_timer_cd">Unpin from Quick Access</string>
+    <string name="timer_created_snackbar">Saved \"%1$s\"</string>
+    <string name="timer_deleted_snackbar">Deleted \"%1$s\"</string>
+    <string name="timer_pinned_snackbar">Pinned \"%1$s\" to Quick Access</string>
+    <string name="timer_pin_limit_snackbar">Quick Access allows up to %1$d pinned timers</string>
+    <string name="timer_unpinned_snackbar">Removed \"%1$s\" from Quick Access (still in Saved)</string>
+    <string name="quick_access_more_cd">See all saved timers in Saved</string>
+    <string name="quick_access_caption_all">Quick Access shows %1$d (max %2$d) · All items are in Saved</string>
+    <string name="quick_access_caption_more">Quick Access shows %1$d of %2$d (max %3$d) · The rest are in Saved</string>
+    <string name="routine_deleted_snackbar">Deleted routine \"%1$s\"</string>
     <string name="delete_timer_title">Delete Saved Timer?</string>
     <string name="delete_timer_message">Remove \"%1$s\" from Saved Timers?</string>
     <string name="timer_updated_snackbar">Updated \"%1$s\"</string>
     <string name="deselect_item_cd">Deselect %1$s</string>
+    <string name="expand_saved_timers_cd">Expand quick access</string>
+    <string name="collapse_saved_timers_cd">Collapse quick access</string>
 
     <!-- Save Timer Modal & Duration Picker -->
     <string name="save_timer_title">Save Timer</string>
@@ -67,7 +140,10 @@
     <!-- Active Running Timer, Queue & Modals -->
     <string name="status_paused">PAUSED</string>
     <string name="active_round_subtitle">%1$s • Round %2$d of %3$d</string>
+    <string name="active_zone_start_subtitle">%1$s • Start</string>
+    <string name="active_zone_end_subtitle">%1$s • End</string>
     <string name="active_set_subtitle">Set %1$d of %2$d</string>
+    <string name="active_step_subtitle">Step %1$d of %2$d</string>
     <string name="active_standalone_block">Standalone Time Block</string>
     <string name="active_up_next">Next: %1$s • %2$s</string>
     <string name="active_up_next_prep_named">Preparation - %1$s</string>
@@ -79,12 +155,18 @@
 
     <string name="queue_title_suffix">%1$s — Queue</string>
     <string name="queue_round_badge">Round %1$d/%2$d</string>
+    <string name="queue_zone_start">Start</string>
+    <string name="queue_zone_end">End</string>
+    <string name="queue_standalone_steps_badge">%1$d steps</string>
     <string name="queue_tap_hint">Tap any section to jump</string>
     <string name="queue_round_header">Round %1$d</string>
     <string name="queue_active_now">Active Now</string>
     <string name="queue_standalone_block">Standalone Block • %1$s</string>
     <string name="queue_close_cd">Close queue</string>
+    <string name="queue_expand_cd">Expand %1$s</string>
+    <string name="queue_collapse_cd">Collapse %1$s</string>
     <string name="group_item_sets_summary">%1$d Sets • %2$s / %3$s</string>
+    <string name="group_items_count_summary">%1$d items • %2$s</string>
 
     <string name="exit_timer_title">Exit Active Timer?</string>
     <string name="exit_timer_message">Your current workout progress will be lost if you exit now.</string>
@@ -126,13 +208,19 @@
     <string name="group_more_items">+ %1$d more items…</string>
     <string name="groups_delete_title">Delete Routine?</string>
     <string name="groups_delete_message">\"%1$s\" will be permanently removed.</string>
+    <string name="routine_tags_label">Tags</string>
+    <string name="routines_filter_cd">Filter routines</string>
+    <string name="routines_filter_title">Filter routines</string>
+    <string name="routine_expand_cd">Expand %1$s</string>
+    <string name="routine_collapse_cd">Collapse %1$s</string>
+    <string name="start_routine_cta">Start routine</string>
 
     <string name="edit_group_title">Edit Routine</string>
     <string name="new_group_title">New Routine</string>
     <string name="group_name_label">Routine Name</string>
     <string name="group_name_placeholder">e.g. Full Body A</string>
     <string name="rounds_title">Rounds</string>
-    <string name="rounds_subtitle">Full sequence repetitions</string>
+    <string name="rounds_subtitle">Main sequence repetitions</string>
     <string name="sequence_header">Sequence (%1$d items)</string>
     <string name="sequence_hint">Drag to reorder • Tap to edit</string>
     <string name="sequence_empty_hint">Add at least one Exercise or Time Block below to save this routine.</string>
@@ -145,6 +233,49 @@
     <string name="chip_rest_duration">Rest: %1$s</string>
     <string name="chip_prep_duration">Prep: %1$s</string>
     <string name="chip_cooldown_duration">Cool: %1$s</string>
+
+    <string name="zone_start_title">Start (once)</string>
+    <string name="zone_main_title">Main sequence (× %1$d rounds)</string>
+    <string name="zone_main_title_single">Main sequence (1 round)</string>
+    <string name="zone_end_title">End (once)</string>
+    <string name="add_item_cta">Add</string>
+    <string name="quick_add_title">Add to Routine</string>
+    <string name="template_exercise_title">Group</string>
+    <string name="template_exercise_desc">Work and rest blocks. Ideal for exercises or focus sessions</string>
+    <string name="template_compound_title">Compound group</string>
+    <string name="template_compound_desc">Groups with work and rest blocks. Ideal for warm-ups, stretches, or supersets</string>
+    <string name="template_block_title">Simple time block</string>
+    <string name="template_block_desc">Single duration. Ideal for hydration, breaks, or transitions</string>
+    <string name="template_from_saved_title">Add from Saved</string>
+    <string name="template_from_saved_desc">Insert an independent copy of any saved block or group</string>
+    <string name="pick_from_saved_title">Add from Saved</string>
+    <string name="pick_from_saved_desc">Tap any saved item to add an independent copy to this routine. Editing the copy will not change the original.</string>
+    <string name="add_block_cta">Add block</string>
+    <string name="add_subgroup_cta">Add Subgroup</string>
+    <string name="group_name_editor_label">Group Name</string>
+    <string name="group_name_editor_placeholder">e.g. Warm-up</string>
+    <string name="block_type_label">Block Type</string>
+    <string name="block_name_optional_label">Step Name (optional)</string>
+    <string name="block_name_optional_placeholder">e.g. Jumping jacks</string>
+    <string name="group_prep_title">Start (once before Set 1)</string>
+    <string name="group_end_title">End (once after last Set)</string>
+    <string name="add_group_prep_cta">Add Preparation (once at start)</string>
+    <string name="add_group_end_cta">Add Cool Down / Transition (once at end)</string>
+    <string name="group_validation_empty">Add at least 1 block or subgroup</string>
+    <string name="group_validation_name">Group name is required</string>
+    <string name="routine_max_steps_error">Routine exceeds the maximum of %1$d expanded steps.</string>
+    <string name="groups_zone_meta_start">Start</string>
+    <string name="groups_zone_meta_end">End</string>
+    <string name="groups_zone_meta_rounds">%1$d Rounds</string>
+    <string name="groups_zone_meta_items">%1$d items</string>
+
+    <!-- Saved Library -->
+    <string name="library_search_placeholder">Search saved items…</string>
+    <string name="library_empty_title">No items match</string>
+    <string name="library_empty_subtitle">Save reusable blocks, exercises, or compound groups here.</string>
+    <string name="library_pin_cd">Pin %1$s to Quick Access</string>
+    <string name="library_unpin_cd">Unpin %1$s from Quick Access</string>
+    <string name="library_new_cta">New</string>
 
     <!-- Edit Exercise & Add Time Block Modals -->
     <string name="add_exercise_title">Add Exercise</string>
@@ -219,6 +350,8 @@
     <string name="settings_section_behavior">Workout Behavior</string>
     <string name="settings_keep_screen_on">Keep Screen On During Active Timer</string>
     <string name="settings_skip_final_rest">Skip Final Rest on Last Set</string>
+    <string name="settings_skip_nested_prep_cooldown">Hide Prep &amp; Cool Down in Nested Subgroups</string>
+    <string name="settings_skip_nested_prep_cooldown_desc">Hides and ignores Start/End blocks inside Level-2 subgroups during playback and duration calculation. Your saved data is preserved.</string>
 
     <string name="settings_section_general">General</string>
     <string name="settings_language_title">Language</string>
@@ -226,15 +359,21 @@
     <string name="settings_language_system">System default</string>
 
     <string name="faq_q1">What is the difference between a Timer and a Routine?</string>
-    <string name="faq_a1">A Timer runs a single exercise with an optional Preparation, repeated Work + Rest sets, and an optional Cool Down. A Routine chains multiple Exercises and Standalone Time Blocks in sequence across 1 or more Rounds.</string>
-    <string name="faq_q2">What are Standalone Time Blocks?</string>
-    <string name="faq_a2">Time Blocks are single-duration segments (like warm-up, hydration, equipment setup, or mobility) that you can place before, between, or after exercises inside a Routine.</string>
+    <string name="faq_a1">The Timer tab is a fast 5-field shortcut for simple single exercises pinned to Quick Access. A Routine structures your full workout into 3 zones: Start (once, e.g. warm-up), Main sequence (repeated × Rounds), and End (once, e.g. stretch).</string>
+    <string name="faq_q2">What are Time Blocks and Groups?</string>
+    <string name="faq_a2">A Time Block is a single duration with a type (Work, Rest, Preparation, Cool Down, or General) and an optional name. A Group repeats blocks across sets, and a Compound Group also nests subgroups, letting you build classic exercises, guided warm-ups, bilateral stretches, supersets, or Pomodoro flows.</string>
     <string name="faq_q3">How does \"Skip Final Rest on Last Set\" work?</string>
-    <string name="faq_a3">When enabled, the last set of each exercise skips its trailing Rest interval so you move immediately to Cool Down or the next exercise in a Routine.</string>
+    <string name="faq_a3">When enabled, the last set of a group skips its final unnamed Rest block so you move straight to Cool Down or the next exercise. Explicitly named rest blocks (like \"Water break\") and single-block groups are never skipped.</string>
     <string name="faq_q4">Does the timer stay accurate when my screen locks?</string>
-    <string name="faq_a4">Yes. A monotonic system clock tracks exact phase end timestamps and runs inside a foreground service, so countdowns and alerts stay drift-free in the background.</string>
+    <string name="faq_a4">Yes. A monotonic system clock tracks exact phase end timestamps and runs inside a foreground service, so countdowns, count-ups, and alerts stay drift-free in the background.</string>
     <string name="faq_q5">Where is my data stored?</string>
     <string name="faq_a5">Locally on your device using Room and DataStore — zero accounts, zero tracking, and no internet connection required. If enabled in Android settings, your device may include your workouts and preferences in your encrypted system backup.</string>
+    <string name="faq_q6">How does Saved work with Routines and Quick Access?</string>
+    <string name="faq_a6">The Saved tab holds all your reusable blocks, groups, and compound groups so you can launch or manage them in one place; use search and the filter button to narrow them down by type, tag, or Quick Access. Inserting an item into a Routine creates an independent copy. Simple groups can be pinned to the Timer Quick Access bar. Tags are managed from Menu.</string>
+    <string name="faq_q7">What are the 5 block types?</string>
+    <string name="faq_a7">Work: active effort. Rest: recovery (the final unnamed rest of the last set can be skipped). Preparation: a short lead-in before a group starts. Cool Down: a short wind-down after it ends, also handy as a pause between exercises. General: a neutral block for anything else, like hydration or equipment changes.</string>
+    <string name="faq_q8">How do repetitions and manual advance work?</string>
+    <string name="faq_a8">On Work and General blocks (and in the Timer tab) you can set target repetitions. By default the timer still runs by duration and displays the reps chip as a visual guide. If you enable \"By repetitions (manual advance)\", the duration field is disabled, the timer counts up while you complete your reps, and you advance manually to the next step; the shown duration (marked with ~) is an estimate and actual time may vary.</string>
 
     <string name="about_tagline">Minimalist, zero-backend interval timer and workout routine builder.</string>
     <string name="about_privacy_title">Local-First &amp; Offline</string>

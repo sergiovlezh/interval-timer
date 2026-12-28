@@ -6,6 +6,7 @@ import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Immutable
 import androidx.compose.ui.graphics.Color
 import com.sergiovlezh.intervaltimer.domain.model.AccentPalette
+import com.sergiovlezh.intervaltimer.domain.model.SemanticColorKey
 
 // Exact OLED Material 3 Tokens from design-docs/stitch/DESIGN.md & tailwind.config.js
 
@@ -98,7 +99,16 @@ val LightAppColorScheme = lightColorScheme(
   surfaceContainerHighest = Color(0xFFE2E2E5),
 )
 
-/** Semantic interval phase colors harmonized for OLED dark and daylight contrast. */
+/** Semantic color tokens for one of the 8 adaptive `SemanticColorKey` values. */
+@Immutable
+data class SemanticColorTokens(
+  val accent: Color,
+  val onAccent: Color,
+  val container: Color,
+  val onContainer: Color,
+)
+
+/** Semantic interval phase colors harmonized for OLED dark and daylight contrast (8-color v2 palette). */
 @Immutable
 data class PhaseColorScheme(
   val preparation: Color,
@@ -121,7 +131,30 @@ data class PhaseColorScheme(
   val onTimeBlock: Color,
   val timeBlockContainer: Color,
   val onTimeBlockContainer: Color,
-)
+  val coral: Color,
+  val onCoral: Color,
+  val coralContainer: Color,
+  val onCoralContainer: Color,
+  val cyan: Color,
+  val onCyan: Color,
+  val cyanContainer: Color,
+  val onCyanContainer: Color,
+  val mono: Color,
+  val onMono: Color,
+  val monoContainer: Color,
+  val onMonoContainer: Color,
+) {
+  fun forKey(key: SemanticColorKey): SemanticColorTokens = when (key) {
+    SemanticColorKey.MINT_TEAL -> SemanticColorTokens(work, onWork, workContainer, onWorkContainer)
+    SemanticColorKey.SKY_BLUE -> SemanticColorTokens(rest, onRest, restContainer, onRestContainer)
+    SemanticColorKey.AMBER -> SemanticColorTokens(preparation, onPreparation, preparationContainer, onPreparationContainer)
+    SemanticColorKey.LAVENDER -> SemanticColorTokens(coolDown, onCoolDown, coolDownContainer, onCoolDownContainer)
+    SemanticColorKey.SLATE -> SemanticColorTokens(timeBlock, onTimeBlock, timeBlockContainer, onTimeBlockContainer)
+    SemanticColorKey.CORAL -> SemanticColorTokens(coral, onCoral, coralContainer, onCoralContainer)
+    SemanticColorKey.CYAN -> SemanticColorTokens(cyan, onCyan, cyanContainer, onCyanContainer)
+    SemanticColorKey.MONO -> SemanticColorTokens(mono, onMono, monoContainer, onMonoContainer)
+  }
+}
 
 val DarkPhaseColors = PhaseColorScheme(
   preparation = Color(0xFFFFB951),
@@ -144,6 +177,18 @@ val DarkPhaseColors = PhaseColorScheme(
   onTimeBlock = Color(0xFF0F1E23),
   timeBlockContainer = Color(0xFF243339),
   onTimeBlockContainer = Color(0xFFD5E5ED),
+  coral = Color(0xFFFF8A80),
+  onCoral = Color(0xFF410002),
+  coralContainer = Color(0xFF69000A),
+  onCoralContainer = Color(0xFFFFDAD6),
+  cyan = Color(0xFF4FD8EB),
+  onCyan = Color(0xFF00363D),
+  cyanContainer = Color(0xFF004F57),
+  onCyanContainer = Color(0xFF96F0FF),
+  mono = Color(0xFFE2E2E5),
+  onMono = Color(0xFF121416),
+  monoContainer = Color(0xFF3B4046),
+  onMonoContainer = Color(0xFFF3F3F6),
 )
 
 val LightPhaseColors = PhaseColorScheme(
@@ -163,10 +208,22 @@ val LightPhaseColors = PhaseColorScheme(
   onCoolDown = Color(0xFFFFFFFF),
   coolDownContainer = Color(0xFFE9DDFF),
   onCoolDownContainer = Color(0xFF23005C),
-  timeBlock = Color(0xFF006781),
+  timeBlock = Color(0xFF4A626D),
   onTimeBlock = Color(0xFFFFFFFF),
-  timeBlockContainer = Color(0xFFBAEAFF),
-  onTimeBlockContainer = Color(0xFF001F29),
+  timeBlockContainer = Color(0xFFD5E5ED),
+  onTimeBlockContainer = Color(0xFF0F1E23),
+  coral = Color(0xFFB3261E),
+  onCoral = Color(0xFFFFFFFF),
+  coralContainer = Color(0xFFFFDAD6),
+  onCoralContainer = Color(0xFF410002),
+  cyan = Color(0xFF006874),
+  onCyan = Color(0xFFFFFFFF),
+  cyanContainer = Color(0xFF96F0FF),
+  onCyanContainer = Color(0xFF001F24),
+  mono = Color(0xFF1A1C1E),
+  onMono = Color(0xFFFFFFFF),
+  monoContainer = Color(0xFFD4D6DC),
+  onMonoContainer = Color(0xFF121416),
 )
 
 /** Applies one of the 5 non-dynamic accent color palettes to a base [ColorScheme]. */

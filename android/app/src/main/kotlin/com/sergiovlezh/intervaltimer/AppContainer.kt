@@ -9,7 +9,7 @@ import com.sergiovlezh.intervaltimer.data.repository.RoomWorkoutRepository
 import com.sergiovlezh.intervaltimer.data.repository.RoomWorkoutRepositoryV2
 import com.sergiovlezh.intervaltimer.data.repository.WorkoutRepository
 import com.sergiovlezh.intervaltimer.data.repository.WorkoutRepositoryV2
-import com.sergiovlezh.intervaltimer.domain.engine.ActiveTimerEngine
+import com.sergiovlezh.intervaltimer.domain.engine.ActiveTimerEngineV2
 import com.sergiovlezh.intervaltimer.domain.engine.SystemMonotonicClock
 import com.sergiovlezh.intervaltimer.domain.model.TimerSettings
 import com.sergiovlezh.intervaltimer.service.TimerFeedbackManager
@@ -53,7 +53,7 @@ class AppContainer(context: Context) {
     daoV2 = database.workoutDaoV2(),
   )
 
-  val timerEngine: ActiveTimerEngine = ActiveTimerEngine(SystemMonotonicClock)
+  val timerEngine: ActiveTimerEngineV2 = ActiveTimerEngineV2(SystemMonotonicClock)
 
   val timerFeedbackManager: TimerFeedbackManager = TimerFeedbackManager(appContext)
 
