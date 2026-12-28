@@ -17,6 +17,7 @@ import {
   hasEstimatedLibraryItemDuration,
   isCompoundGroup,
   resolveBlockType,
+  resolveGroupIcon,
   type TreeEvalOptions,
 } from '../domain/treeUtils.ts';
 import { useI18n } from '../i18n/index.tsx';
@@ -26,8 +27,6 @@ import {
   BlockVisual,
   CloseIcon,
   FilterListIcon,
-  FitnessCenterIcon,
-  QueueIcon,
   SearchIcon,
 } from './Icons.tsx';
 import { SavedFilterDrawer } from './SavedFilterDrawer.tsx';
@@ -149,6 +148,9 @@ export function PickFromSavedView({
                 const bt = resolveBlockType(item.typeId, blockTypes);
                 const colors = getSemanticColorVars(bt.colorKey);
                 const hasVisual = Boolean(item.iconEmoji) || item.iconName !== 'none';
+                const blockTags = (item.tagIds ?? [])
+                  .map((id) => groupTypes.find((g) => g.id === id))
+                  .filter((g): g is NonNullable<typeof g> => g !== undefined);
                 return (
                   <button
                     key={item.id}
@@ -184,6 +186,18 @@ export function PickFromSavedView({
                         >
                           {resolveBlockTypeLabel(bt, t)}
                         </span>
+                        {blockTags.map((tag) => {
+                          const c = getSemanticColorVars(tag.colorKey);
+                          return (
+                            <span
+                              key={tag.id}
+                              className="rounded-full px-2 py-0.5 text-[11px] font-semibold"
+                              style={{ backgroundColor: c.containerVar, color: c.onContainerVar }}
+                            >
+                              {resolveGroupTypeLabel(tag, t)}
+                            </span>
+                          );
+                        })}
                         <span className="font-mono-tnum">
                           {formatEstimatedDurationSeconds(duration, isEstimated)}
                         </span>
@@ -199,6 +213,8 @@ export function PickFromSavedView({
               }
 
               const compound = isCompoundGroup(item);
+              const groupIcon = resolveGroupIcon(item);
+              const hasGroupVisual = Boolean(groupIcon.iconEmoji) || groupIcon.iconName !== 'none';
               const tags = item.tagIds
                 .map((id) => groupTypes.find((g) => g.id === id))
                 .filter((g): g is NonNullable<typeof g> => g !== undefined);
@@ -211,23 +227,21 @@ export function PickFromSavedView({
                   onClick={() => onPick(item)}
                   className="flex w-full items-start gap-3 rounded-3xl bg-surface-container p-4 text-left transition-colors hover:bg-surface-container-high active:scale-[0.99]"
                 >
-                  <span
-                    className="mt-0.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-surface-container-high text-on-surface"
-                    style={
-                      firstTagColors
-                        ? {
-                            backgroundColor: firstTagColors.containerVar,
-                            color: firstTagColors.onContainerVar,
-                          }
-                        : undefined
-                    }
-                  >
-                    {compound ? (
-                      <QueueIcon className="h-5 w-5" />
-                    ) : (
-                      <FitnessCenterIcon className="h-5 w-5" />
-                    )}
-                  </span>
+                  {hasGroupVisual ? (
+                    <span
+                      className="mt-0.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-surface-container-high text-on-surface text-lg"
+                      style={
+                        firstTagColors
+                          ? {
+                              backgroundColor: firstTagColors.containerVar,
+                              color: firstTagColors.onContainerVar,
+                            }
+                          : undefined
+                      }
+                    >
+                      <BlockVisual block={groupIcon} className="h-5 w-5" />
+                    </span>
+                  ) : null}
                   <div className="min-w-0 flex-1">
                     <p className="truncate text-base font-semibold text-on-surface">
                       {displayName}

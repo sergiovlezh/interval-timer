@@ -5,9 +5,13 @@ export type TimeBlockIconKey =
   | 'fitness_center'
   | 'bolt'
   | 'pause_circle'
+  | 'layers'
   | 'none';
 
 export const DEFAULT_BLOCK_ICON: TimeBlockIconKey = 'timer';
+export const DEFAULT_GROUP_ICON: TimeBlockIconKey = 'fitness_center';
+export const DEFAULT_COMPOUND_ICON: TimeBlockIconKey = 'layers';
+export const DEFAULT_ROUTINE_ICON: TimeBlockIconKey = 'layers';
 
 export const VALID_BLOCK_ICONS: readonly TimeBlockIconKey[] = [
   'timer',
@@ -16,6 +20,7 @@ export const VALID_BLOCK_ICONS: readonly TimeBlockIconKey[] = [
   'fitness_center',
   'bolt',
   'pause_circle',
+  'layers',
 ];
 
 export type SemanticColorKey =
@@ -94,6 +99,7 @@ export interface TimeBlock {
   id: string;
   name: string;
   defaultNameKey?: DefaultSeedBlockNameKey;
+  tagIds?: string[];
   typeId: string;
   durationSeconds: number;
   iconName: TimeBlockIconKey;
@@ -112,6 +118,8 @@ export interface WorkoutGroup {
   id: string;
   name: string;
   tagIds: string[];
+  iconName?: TimeBlockIconKey;
+  iconEmoji?: string;
   isCompound?: boolean;
   sets: number;
   startBlock: TimeBlock | null;
@@ -130,6 +138,8 @@ export interface Routine {
   name: string;
   rounds: number;
   tagIds?: string[];
+  iconName?: TimeBlockIconKey;
+  iconEmoji?: string;
   startItems: RoutineEntry[];
   mainItems: RoutineEntry[];
   endItems: RoutineEntry[];
@@ -272,6 +282,7 @@ export interface TimerSettings {
   keepScreenOn: boolean;
   skipFinalRestOnLastSet: boolean;
   skipNestedPrepAndCooldown: boolean;
+  compactTimerBuilder: boolean;
 }
 
 export const DEFAULT_SETTINGS: TimerSettings = {
@@ -288,6 +299,7 @@ export const DEFAULT_SETTINGS: TimerSettings = {
   keepScreenOn: true,
   skipFinalRestOnLastSet: true,
   skipNestedPrepAndCooldown: true,
+  compactTimerBuilder: false,
 };
 
 export const DEFAULT_BUILDER_VALUES = {

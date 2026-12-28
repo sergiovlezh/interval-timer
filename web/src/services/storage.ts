@@ -276,6 +276,10 @@ export function loadSettings(): TimerSettings {
       typeof obj.skipNestedPrepAndCooldown === 'boolean'
         ? obj.skipNestedPrepAndCooldown
         : DEFAULT_SETTINGS.skipNestedPrepAndCooldown,
+    compactTimerBuilder:
+      typeof obj.compactTimerBuilder === 'boolean'
+        ? obj.compactTimerBuilder
+        : DEFAULT_SETTINGS.compactTimerBuilder,
   };
 }
 
@@ -418,11 +422,22 @@ function sanitizeTimeBlock(raw: unknown, requireName: boolean): TimeBlock | null
       ? obj.lastUsedAt
       : undefined;
 
+  const tagIds = Array.isArray(obj.tagIds)
+    ? Array.from(
+        new Set(
+          obj.tagIds
+            .filter((x): x is string => typeof x === 'string' && x.trim().length > 0)
+            .map((x) => x.trim()),
+        ),
+      )
+    : [];
+
   const base: TimeBlock = defaultNameKey
     ? { kind: 'block', id: obj.id, name, defaultNameKey, typeId, durationSeconds, iconName }
     : { kind: 'block', id: obj.id, name, typeId, durationSeconds, iconName };
   return {
     ...base,
+    ...(tagIds.length > 0 ? { tagIds } : {}),
     ...(iconEmoji !== undefined ? { iconEmoji } : {}),
     ...(targetReps !== undefined ? { targetReps } : {}),
     ...(manualAdvance ? { manualAdvance: true } : {}),
@@ -476,11 +491,23 @@ function sanitizeWorkoutGroup(raw: unknown, depth: 1 | 2): WorkoutGroup | null {
       ? obj.lastUsedAt
       : undefined;
 
+  const iconCandidate = obj.iconName as TimeBlockIconKey;
+  const iconName: TimeBlockIconKey | undefined =
+    iconCandidate === 'none' || VALID_BLOCK_ICONS.includes(iconCandidate)
+      ? iconCandidate
+      : undefined;
+  const iconEmoji =
+    typeof obj.iconEmoji === 'string' && obj.iconEmoji.trim().length > 0
+      ? obj.iconEmoji.trim().slice(0, 8)
+      : undefined;
+
   const group: WorkoutGroup = {
     kind: 'group',
     id: obj.id,
     name,
     tagIds,
+    ...(iconName !== undefined ? { iconName } : {}),
+    ...(iconEmoji !== undefined ? { iconEmoji } : {}),
     ...(isCompound ? { isCompound: true } : {}),
     sets,
     startBlock,
@@ -529,7 +556,27 @@ function sanitizeRoutine(raw: unknown): Routine | null {
       )
     : [];
 
-  return { id: obj.id, name, rounds, tagIds, startItems, mainItems, endItems };
+  const iconCandidate = obj.iconName as TimeBlockIconKey;
+  const iconName: TimeBlockIconKey | undefined =
+    iconCandidate === 'none' || VALID_BLOCK_ICONS.includes(iconCandidate)
+      ? iconCandidate
+      : undefined;
+  const iconEmoji =
+    typeof obj.iconEmoji === 'string' && obj.iconEmoji.trim().length > 0
+      ? obj.iconEmoji.trim().slice(0, 8)
+      : undefined;
+
+  return {
+    id: obj.id,
+    name,
+    rounds,
+    tagIds,
+    ...(iconName !== undefined ? { iconName } : {}),
+    ...(iconEmoji !== undefined ? { iconEmoji } : {}),
+    startItems,
+    mainItems,
+    endItems,
+  };
 }
 
 function convertV1ExerciseToGroup(
@@ -839,7 +886,12 @@ export function deleteBlockTypeAndReassign(
 }
 
 function nullifyGroupTypeInNode<T extends LibraryItem>(node: T, removedId: string): T {
-  if (node.kind === 'block') return node;
+  if (node.kind === 'block') {
+    if (!node.tagIds || !node.tagIds.includes(removedId)) return node;
+    const nextTagIds = node.tagIds.filter((id) => id !== removedId);
+    const { tagIds: _dropped, ...rest } = node;
+    return (nextTagIds.length > 0 ? { ...rest, tagIds: nextTagIds } : rest) as T;
+  }
   return {
     ...node,
     tagIds: node.tagIds.filter((id) => id !== removedId),

@@ -1,11 +1,15 @@
 import {
   BUILTIN_BLOCK_TYPES,
+  DEFAULT_COMPOUND_ICON,
+  DEFAULT_GROUP_ICON,
+  DEFAULT_ROUTINE_ICON,
   ESTIMATED_SECONDS_PER_REP,
   MAX_EXPANDED_STEPS,
   type BlockRole,
   type BlockTypeDefinition,
   type LibraryItem,
   type Routine,
+  type TimeBlockIconKey,
   type TimeBlockV2,
   type WorkoutGroup,
 } from './models.ts';
@@ -46,6 +50,25 @@ export function resolveBlockType(
 /** A group is compound when flagged explicitly or when it already nests subgroups. */
 export function isCompoundGroup(group: WorkoutGroup): boolean {
   return group.isCompound === true || group.items.some((c) => c.kind === 'group');
+}
+
+/** Resolves a group's effective icon/emoji, falling back to natural structural defaults. */
+export function resolveGroupIcon(group: WorkoutGroup): {
+  iconName: TimeBlockIconKey;
+  iconEmoji?: string;
+} {
+  const iconName: TimeBlockIconKey =
+    group.iconName ?? (isCompoundGroup(group) ? DEFAULT_COMPOUND_ICON : DEFAULT_GROUP_ICON);
+  return group.iconEmoji ? { iconName, iconEmoji: group.iconEmoji } : { iconName };
+}
+
+/** Resolves a routine's effective icon/emoji, falling back to layers. */
+export function resolveRoutineIcon(routine: Routine): {
+  iconName: TimeBlockIconKey;
+  iconEmoji?: string;
+} {
+  const iconName: TimeBlockIconKey = routine.iconName ?? DEFAULT_ROUTINE_ICON;
+  return routine.iconEmoji ? { iconName, iconEmoji: routine.iconEmoji } : { iconName };
 }
 
 /** Repetitions and manual advance apply to Work and General blocks. */
@@ -285,7 +308,11 @@ export function computeRoutineExpandedStepCount(
 }
 
 function cloneBlockWithFreshId(block: TimeBlockV2, genId: () => string): TimeBlockV2 {
-  return { ...block, id: genId() };
+  return {
+    ...block,
+    id: genId(),
+    ...(block.tagIds ? { tagIds: [...block.tagIds] } : {}),
+  };
 }
 
 /** Deep-clones a TimeBlock or WorkoutGroup tree assigning new IDs to every node. */

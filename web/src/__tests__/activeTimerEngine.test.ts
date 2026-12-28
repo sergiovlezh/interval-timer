@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import {
   ActiveTimerEngine,
+  getActualStepSeconds,
+  getActualTotalDurationSeconds,
   getDisplayStepSeconds,
   getStepRemainingFraction,
   hasRemainingEstimatedSteps,
@@ -339,5 +341,38 @@ describe('ActiveTimerEngine', () => {
     expect(engine.state.currentStepIndex).toBe(2);
     expect(hasRemainingEstimatedSteps(engine.state)).toBe(false);
     expect(engine.state.remainingInStepMs).toBe(30_000);
+    expect(getActualStepSeconds(engine.state, 0)).toBe(5);
+    expect(getActualStepSeconds(engine.state, 1)).toBe(95);
+
+    // Let Rest complete naturally (30s) and verify actual totals match real elapsed time.
+    clock.advance(30_000);
+    engine.tick();
+    expect(engine.state.status).toBe('COMPLETED');
+    expect(getActualStepSeconds(engine.state, 2)).toBe(30);
+    expect(getActualTotalDurationSeconds(engine.state)).toBe(130);
+  });
+
+  it('tracks exact actual elapsed time for natural rollover and early skip', () => {
+    const clock = new FakeClock();
+    const engine = new ActiveTimerEngine(clock);
+    const timed = expandLibraryItem(sampleExercise, { skipFinalRestOnLastSet: true }); // 5 + 10 + 5 + 10 = 30s
+
+    engine.start(timed);
+    clock.advance(30_000);
+    engine.tick();
+    expect(engine.state.status).toBe('COMPLETED');
+    expect(getActualTotalDurationSeconds(engine.state)).toBe(timed.totalDurationSeconds);
+
+    engine.start(timed, true);
+    clock.advance(3_000); // 3s into 5s prep
+    engine.nextInterval();
+    expect(getActualStepSeconds(engine.state, 0)).toBe(3);
+    clock.advance(4_000); // 4s into 10s work
+    engine.nextInterval();
+    engine.nextInterval(); // 0s in rest
+    clock.advance(2_000); // 2s into final work
+    engine.nextInterval();
+    expect(engine.state.status).toBe('COMPLETED');
+    expect(getActualTotalDurationSeconds(engine.state)).toBe(9);
   });
 });

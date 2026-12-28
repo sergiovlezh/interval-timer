@@ -1,9 +1,12 @@
 import { useId, useMemo, useState } from 'react';
+import { IconPicker } from './BlockFormParts.tsx';
 import { BuilderDurationRow } from './BuilderDurationRow.tsx';
+import { CompactTagSelector } from './CompactTagSelector.tsx';
 import { DurationPickerDialog } from './DurationPickerDialog.tsx';
 import {
   AddIcon,
   ArrowBackIcon,
+  BlockVisual,
   BookmarkAddIcon,
   CloseIcon,
   DeleteIcon,
@@ -17,12 +20,14 @@ import {
   formatEstimatedDurationSeconds,
   MAX_DURATION_SECONDS,
 } from '../domain/formatters.ts';
-import type {
-  BlockTypeDefinition,
-  GroupChildItem,
-  GroupTypeDefinition,
-  TimeBlock,
-  WorkoutGroup,
+import {
+  DEFAULT_COMPOUND_ICON,
+  DEFAULT_GROUP_ICON,
+  type BlockTypeDefinition,
+  type GroupChildItem,
+  type GroupTypeDefinition,
+  type TimeBlock,
+  type WorkoutGroup,
 } from '../domain/models.ts';
 import {
   computeGroupDurationSeconds,
@@ -31,6 +36,7 @@ import {
   isCompoundGroup,
   isManualBlock,
   resolveBlockType,
+  resolveGroupIcon,
   validateWorkoutGroup,
 } from '../domain/treeUtils.ts';
 import { useI18n } from '../i18n/index.tsx';
@@ -82,6 +88,8 @@ interface GroupNodeEditorProps {
   onEditBlock: (block: TimeBlock) => void;
   onOpenAddSubGroup?: () => void;
   onDrillIntoSubGroup?: (subGroupId: string) => void;
+  showTags?: boolean;
+  onCreateTag?: (newTag: GroupTypeDefinition) => void;
 }
 
 export function GroupNodeEditor({
@@ -100,6 +108,8 @@ export function GroupNodeEditor({
   onEditBlock,
   onOpenAddSubGroup,
   onDrillIntoSubGroup,
+  showTags = true,
+  onCreateTag,
 }: GroupNodeEditorProps) {
   const { t } = useI18n();
   const nameId = useId();
@@ -169,14 +179,6 @@ export function GroupNodeEditor({
       items: group.items.map((it) =>
         it.kind === 'block' && it.id === blockId ? { ...it, durationSeconds: clamped } : it,
       ),
-    });
-  };
-
-  const toggleTag = (tagId: string) => {
-    const has = group.tagIds.includes(tagId);
-    onChange({
-      ...group,
-      tagIds: has ? group.tagIds.filter((id) => id !== tagId) : [...group.tagIds, tagId],
     });
   };
 
@@ -277,7 +279,7 @@ export function GroupNodeEditor({
           </button>
           <div className="min-w-0">
             <h1 className="truncate text-lg font-medium text-on-surface">
-              {group.name.trim() || t('group_name_editor_placeholder')}
+              {group.name.trim() || kindLabel}
             </h1>
             {depth === 2 && parentLabel ? (
               <p className="truncate text-xs text-on-surface-variant">{parentLabel}</p>
@@ -286,9 +288,6 @@ export function GroupNodeEditor({
         </div>
 
         <div className="mr-2 flex shrink-0 items-center gap-2">
-          <span className="font-mono-tnum rounded-full bg-surface-container-high px-2.5 py-1 text-xs font-semibold text-primary">
-            {formatEstimatedDurationSeconds(durationSeconds, durationEstimated)}
-          </span>
           {onSave ? (
             <button
               type="button"
@@ -303,10 +302,24 @@ export function GroupNodeEditor({
       </header>
 
       <div className="pb-safe flex flex-1 flex-col gap-4 px-4 pb-8 pt-1">
-        {/* Fixed item type (not editable) */}
-        <span className="w-fit rounded-full bg-surface-container-high px-2.5 py-0.5 text-[11px] font-semibold text-on-surface-variant">
-          {kindLabel}
-        </span>
+        {/* Summary row + brief description */}
+        <div className="flex flex-col gap-1.5">
+          <div className="flex items-center justify-between gap-2">
+            <span className="rounded-full bg-surface-container-high px-2.5 py-0.5 text-[11px] font-semibold text-on-surface-variant">
+              {kindLabel}
+            </span>
+            <span className="font-mono-tnum rounded-full bg-surface-container-high px-2.5 py-0.5 text-xs font-semibold text-primary">
+              {formatEstimatedDurationSeconds(durationSeconds, durationEstimated)}
+            </span>
+          </div>
+          <p className="text-xs text-on-surface-variant">
+            {depth === 2
+              ? t('subgroup_editor_desc')
+              : compound
+                ? t('compound_editor_desc')
+                : t('group_editor_desc')}
+          </p>
+        </div>
 
         {/* Name + Optional Save to Library */}
         <div className="flex items-end gap-2">
@@ -337,40 +350,28 @@ export function GroupNodeEditor({
           ) : null}
         </div>
 
-        {/* Multi-select Tags (root groups only) */}
-        {depth === 1 && groupTypes.length > 0 ? (
-          <div className="flex flex-col gap-1.5">
-            <span className="text-xs font-medium text-on-surface-variant">
-              {t('group_tags_label')}
-            </span>
-            <div className="flex flex-wrap gap-2">
-              {groupTypes.map((gt) => {
-                const selected = group.tagIds.includes(gt.id);
-                const colors = getSemanticColorVars(gt.colorKey);
-                return (
-                  <button
-                    key={gt.id}
-                    type="button"
-                    aria-pressed={selected}
-                    onClick={() => toggleTag(gt.id)}
-                    className={`flex min-h-9 items-center gap-1.5 rounded-full border px-3 text-xs font-medium ${
-                      selected
-                        ? 'border-transparent bg-primary-container text-on-primary-container'
-                        : 'border-outline-variant bg-surface-container text-on-surface'
-                    }`}
-                  >
-                    <span
-                      className="h-2 w-2 rounded-full"
-                      style={{ backgroundColor: selected ? 'currentColor' : colors.accentVar }}
-                      aria-hidden="true"
-                    />
-                    <span>{resolveGroupTypeLabel(gt, t)}</span>
-                  </button>
-                );
-              })}
-            </div>
-          </div>
+        {/* Compact Multi-select Tags (standalone root groups only, hidden at depth 2 or inside routines) */}
+        {depth === 1 && showTags && onCreateTag ? (
+          <CompactTagSelector
+            allTags={groupTypes}
+            selectedTagIds={group.tagIds}
+            onChangeSelected={(nextTagIds) => onChange({ ...group, tagIds: nextTagIds })}
+            onCreateTag={onCreateTag}
+          />
         ) : null}
+
+        {/* Collapsible Icon Picker (Group, Compound Group, and Subgroup) */}
+        <IconPicker
+          value={resolveGroupIcon(group)}
+          defaultIconName={compound ? DEFAULT_COMPOUND_ICON : DEFAULT_GROUP_ICON}
+          onChange={(next) =>
+            onChange({
+              ...group,
+              iconName: next.iconName,
+              ...(next.iconEmoji ? { iconEmoji: next.iconEmoji } : { iconEmoji: undefined }),
+            })
+          }
+        />
 
         {/* Preparation (above Sets, same order as the Timer tab) */}
         {renderStartEnd('START')}
@@ -451,17 +452,25 @@ export function GroupNodeEditor({
                             onClick={() => onEditBlock(child)}
                             className="flex min-w-0 flex-1 items-center gap-2 text-left"
                           >
-                            <span
-                              className="h-2.5 w-2.5 shrink-0 rounded-full"
-                              style={{ backgroundColor: colors.accentVar }}
-                              aria-hidden="true"
-                            />
+                            {child.iconEmoji || child.iconName !== 'none' ? (
+                              <BlockVisual
+                                block={child}
+                                className="h-4 w-4 shrink-0 text-sm"
+                                style={{ color: colors.accentVar }}
+                              />
+                            ) : (
+                              <span
+                                className="h-2.5 w-2.5 shrink-0 rounded-full"
+                                style={{ backgroundColor: colors.accentVar }}
+                                aria-hidden="true"
+                              />
+                            )}
                             <span className="truncate text-sm font-semibold text-on-surface">
                               {title}
                             </span>
                             {child.name.trim() ? (
                               <span
-                                className="shrink-0 rounded-full px-2 py-0.5 text-[10px] font-semibold uppercase"
+                                className="shrink-0 rounded-full px-2 py-0.5 text-[10px] font-semibold"
                                 style={{
                                   backgroundColor: colors.containerVar,
                                   color: colors.onContainerVar,
@@ -554,6 +563,8 @@ export function GroupNodeEditor({
                 const subEst = hasEstimatedGroupDuration(child, evalOpts, 2);
                 const subErr = validateWorkoutGroup(child, 2);
                 const subTitle = child.name.trim() || t('group_name_editor_placeholder');
+                const subIcon = resolveGroupIcon(child);
+                const subHasVisual = Boolean(subIcon.iconEmoji) || subIcon.iconName !== 'none';
                 return (
                   <div key={child.id} className="flex flex-col gap-2">
                     {marker === 'before' ? dropLine : null}
@@ -568,12 +579,19 @@ export function GroupNodeEditor({
                       <button
                         type="button"
                         onClick={() => onDrillIntoSubGroup?.(child.id)}
-                        className="flex min-w-0 flex-1 flex-col gap-1 text-left"
+                        className="flex min-w-0 flex-1 items-center gap-2.5 text-left"
                       >
-                        <span className="truncate text-sm font-semibold text-on-surface">
-                          {subTitle}
-                        </span>
-                        <span className="text-xs text-on-surface-variant">
+                        {subHasVisual ? (
+                          <BlockVisual
+                            block={subIcon}
+                            className="h-4 w-4 shrink-0 text-sm text-on-surface-variant"
+                          />
+                        ) : null}
+                        <div className="flex min-w-0 flex-1 flex-col gap-1">
+                          <span className="truncate text-sm font-semibold text-on-surface">
+                            {subTitle}
+                          </span>
+                          <span className="text-xs text-on-surface-variant">
                           {subErr
                             ? t(
                                 subErr === 'EMPTY_NAME'
@@ -582,6 +600,7 @@ export function GroupNodeEditor({
                               )
                             : `${t('chip_sets_count', child.sets)} • ${t('groups_zone_meta_items', child.items.length)} • ${formatEstimatedDurationSeconds(subDur, subEst)}`}
                         </span>
+                        </div>
                       </button>
                       <button
                         type="button"

@@ -1,7 +1,9 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { BackInterceptor } from '../App.tsx';
+import { IconPicker, type IconValue } from '../components/BlockFormParts.tsx';
+import { CompactTagSelector } from '../components/CompactTagSelector.tsx';
 import { BlockEditorModal, QuickAddSheet } from '../components/EditGroupModals.tsx';
-import { GroupNodeEditor, resolveGroupTypeLabel } from '../components/GroupNodeEditor.tsx';
+import { GroupNodeEditor } from '../components/GroupNodeEditor.tsx';
 import {
   AddIcon,
   ArrowBackIcon,
@@ -20,6 +22,7 @@ import { useApp } from '../context/AppContext.tsx';
 import { getSemanticColorVars } from '../domain/colorTokens.ts';
 import { formatEstimatedDurationSeconds } from '../domain/formatters.ts';
 import {
+  DEFAULT_ROUTINE_ICON,
   MAX_EXPANDED_STEPS,
   type BlockTypeDefinition,
   type LibraryItem,
@@ -37,6 +40,8 @@ import {
   hasEstimatedLibraryItemDuration,
   hasEstimatedRoutineDuration,
   resolveBlockType,
+  resolveGroupIcon,
+  resolveRoutineIcon,
   validateRoutine,
   validateWorkoutGroup,
   type TreeEvalOptions,
@@ -128,8 +133,11 @@ function RoutineZoneList({
               : 'MINT_TEAL';
         const colors = getSemanticColorVars(colorKey);
         const displayName = entryLabel(entry);
-        const hasVisual =
-          entry.kind === 'block' ? Boolean(entry.iconEmoji) || entry.iconName !== 'none' : true;
+        const entryIcon =
+          entry.kind === 'block'
+            ? { iconName: entry.iconName, iconEmoji: entry.iconEmoji }
+            : resolveGroupIcon(entry);
+        const hasVisual = Boolean(entryIcon.iconEmoji) || entryIcon.iconName !== 'none';
 
         const cardProps = !isDesktop
           ? {
@@ -170,19 +178,11 @@ function RoutineZoneList({
                 <div className="flex min-w-0 flex-1 flex-col gap-0.5">
                   <div className="flex items-center gap-2">
                     {hasVisual ? (
-                      entry.kind === 'block' ? (
-                        <BlockVisual
-                          block={entry}
-                          className="h-4 w-4 shrink-0 text-sm"
-                          style={{ color: colors.accentVar }}
-                        />
-                      ) : (
-                        <span
-                          className="h-2.5 w-2.5 shrink-0 rounded-full"
-                          style={{ backgroundColor: colors.accentVar }}
-                          aria-hidden="true"
-                        />
-                      )
+                      <BlockVisual
+                        block={entryIcon}
+                        className="h-4 w-4 shrink-0 text-sm"
+                        style={{ color: colors.accentVar }}
+                      />
                     ) : null}
                     <span className="truncate text-sm font-semibold text-on-surface">
                       {displayName}
@@ -264,6 +264,7 @@ export function EditGroupScreen({
     settings,
     saveRoutine,
     saveLibraryItem,
+    saveGroupType,
   } = useApp();
   const isDesktop = useIsDesktopPointer();
 
@@ -276,6 +277,9 @@ export function EditGroupScreen({
   const [name, setName] = useState(() => existing?.name ?? '');
   const [rounds, setRounds] = useState(() => existing?.rounds ?? 1);
   const [tagIds, setTagIds] = useState<string[]>(() => existing?.tagIds ?? []);
+  const [icon, setIcon] = useState<IconValue>(() =>
+    existing ? resolveRoutineIcon(existing) : { iconName: DEFAULT_ROUTINE_ICON },
+  );
   const [startItems, setStartItems] = useState<RoutineEntry[]>(() => existing?.startItems ?? []);
   const [mainItems, setMainItems] = useState<RoutineEntry[]>(() => existing?.mainItems ?? []);
   const [endItems, setEndItems] = useState<RoutineEntry[]>(() => existing?.endItems ?? []);
@@ -313,11 +317,13 @@ export function EditGroupScreen({
       name,
       rounds: mainItems.length === 0 ? 1 : rounds,
       tagIds,
+      iconName: icon.iconName,
+      ...(icon.iconEmoji ? { iconEmoji: icon.iconEmoji } : {}),
       startItems,
       mainItems,
       endItems,
     }),
-    [resolvedId, name, rounds, tagIds, startItems, mainItems, endItems],
+    [resolvedId, name, rounds, tagIds, icon, startItems, mainItems, endItems],
   );
 
   const totalDurationSeconds = useMemo(
@@ -416,12 +422,6 @@ export function EditGroupScreen({
     return () => registerBackInterceptor(null);
   }, [registerBackInterceptor, pickSavedZone, drillPath.kind, stepBackDrill]);
 
-  const toggleTag = (tagId: string) => {
-    setTagIds((prev) =>
-      prev.includes(tagId) ? prev.filter((id) => id !== tagId) : [...prev, tagId],
-    );
-  };
-
   const handleSaveRoutine = () => {
     if (validationError !== null) return;
     saveRoutine({
@@ -466,15 +466,12 @@ export function EditGroupScreen({
       return;
     }
 
-    const pickType = (preferredId: string): string[] =>
-      groupTypes.some((gt) => gt.id === preferredId) ? [preferredId] : [];
-
     if (template === 'EXERCISE') {
       const newGroup: WorkoutGroup = {
         kind: 'group',
         id: generateId(),
         name: '',
-        tagIds: pickType('gt-exercise'),
+        tagIds: [],
         sets: 3,
         startBlock: null,
         items: [
@@ -484,7 +481,7 @@ export function EditGroupScreen({
             name: '',
             typeId: 'builtin:work',
             durationSeconds: 60,
-            iconName: 'timer',
+            iconName: 'none',
           },
           {
             kind: 'block',
@@ -492,7 +489,7 @@ export function EditGroupScreen({
             name: '',
             typeId: 'builtin:rest',
             durationSeconds: 60,
-            iconName: 'timer',
+            iconName: 'none',
           },
         ],
         endBlock: null,
@@ -503,14 +500,11 @@ export function EditGroupScreen({
       return;
     }
 
-    // Compound group preselects matching seeded type if still present.
-    const preferredType =
-      zone === 'START' ? 'gt-warmup' : zone === 'END' ? 'gt-stretch' : 'gt-superset';
     const newCompound: WorkoutGroup = {
       kind: 'group',
       id: generateId(),
       name: '',
-      tagIds: pickType(preferredType),
+      tagIds: [],
       isCompound: true,
       sets: 1,
       startBlock: null,
@@ -552,6 +546,7 @@ export function EditGroupScreen({
             onChange={(next) => updateL1Group(drillPath.zone, next)}
             onBack={stepBackDrill}
             onSaveToLibrary={handleSaveGroupToLibrary}
+            showTags={false}
             onOpenAddBlock={() =>
               setBlockEditor({
                 block: {
@@ -560,7 +555,7 @@ export function EditGroupScreen({
                   name: '',
                   typeId: 'builtin:work',
                   durationSeconds: lastBlockDurationRef.current,
-                  iconName: 'timer',
+                  iconName: 'none',
                 },
                 isNew: true,
                 requireName: false,
@@ -673,7 +668,7 @@ export function EditGroupScreen({
                   name: '',
                   typeId: 'builtin:work',
                   durationSeconds: lastBlockDurationRef.current,
-                  iconName: 'timer',
+                  iconName: 'none',
                 },
                 isNew: true,
                 requireName: false,
@@ -835,15 +830,12 @@ export function EditGroupScreen({
           >
             <ArrowBackIcon className="h-6 w-6" />
           </button>
-          <h1 className="truncate text-xl font-normal text-on-surface">
-            {existing ? t('edit_group_title') : t('new_group_title')}
+          <h1 className="truncate text-lg font-medium text-on-surface">
+            {name.trim() || t('item_kind_routine')}
           </h1>
         </div>
 
         <div className="mr-2 flex shrink-0 items-center gap-2">
-          <span className="font-mono-tnum rounded-full bg-surface-container-high px-2.5 py-1 text-xs font-semibold text-primary">
-            {formatEstimatedDurationSeconds(totalDurationSeconds, totalDurationEstimated)}
-          </span>
           <button
             type="button"
             disabled={validationError !== null}
@@ -857,6 +849,19 @@ export function EditGroupScreen({
       </header>
 
       <div className="pb-safe flex flex-1 flex-col gap-4 px-4 pb-8 pt-2">
+        {/* Summary row + brief description */}
+        <div className="flex flex-col gap-1.5">
+          <div className="flex items-center justify-between gap-2">
+            <span className="rounded-full bg-surface-container-high px-2.5 py-0.5 text-[11px] font-semibold text-on-surface-variant">
+              {t('item_kind_routine')}
+            </span>
+            <span className="font-mono-tnum rounded-full bg-surface-container-high px-2.5 py-0.5 text-xs font-semibold text-primary">
+              {formatEstimatedDurationSeconds(totalDurationSeconds, totalDurationEstimated)}
+            </span>
+          </div>
+          <p className="text-xs text-on-surface-variant">{t('routine_editor_desc')}</p>
+        </div>
+
         {expandedStepCount > MAX_EXPANDED_STEPS ? (
           <div
             role="alert"
@@ -880,40 +885,20 @@ export function EditGroupScreen({
           />
         </label>
 
-        {/* Multi-select Tags */}
-        {groupTypes.length > 0 ? (
-          <div className="flex flex-col gap-1.5">
-            <span className="text-xs font-medium text-on-surface-variant">
-              {t('routine_tags_label')}
-            </span>
-            <div className="flex flex-wrap gap-2">
-              {groupTypes.map((gt) => {
-                const selected = tagIds.includes(gt.id);
-                const colors = getSemanticColorVars(gt.colorKey);
-                return (
-                  <button
-                    key={gt.id}
-                    type="button"
-                    aria-pressed={selected}
-                    onClick={() => toggleTag(gt.id)}
-                    className={`flex min-h-9 items-center gap-1.5 rounded-full border px-3 text-xs font-medium ${
-                      selected
-                        ? 'border-transparent bg-primary-container text-on-primary-container'
-                        : 'border-outline-variant bg-surface-container text-on-surface'
-                    }`}
-                  >
-                    <span
-                      className="h-2 w-2 rounded-full"
-                      style={{ backgroundColor: selected ? 'currentColor' : colors.accentVar }}
-                      aria-hidden="true"
-                    />
-                    <span>{resolveGroupTypeLabel(gt, t)}</span>
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-        ) : null}
+        {/* Compact Multi-select Tags */}
+        <CompactTagSelector
+          allTags={groupTypes}
+          selectedTagIds={tagIds}
+          onChangeSelected={setTagIds}
+          onCreateTag={saveGroupType}
+        />
+
+        {/* Collapsible Icon Picker */}
+        <IconPicker
+          value={icon}
+          defaultIconName={DEFAULT_ROUTINE_ICON}
+          onChange={setIcon}
+        />
 
         {/* Rounds Card */}
         <div className="flex items-center justify-between rounded-3xl bg-surface-container p-4">

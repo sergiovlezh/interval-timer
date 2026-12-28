@@ -1,14 +1,26 @@
 import { useId, useState } from 'react';
 import { getSemanticColorVars } from '../domain/colorTokens.ts';
-import { MAX_DURATION_SECONDS } from '../domain/formatters.ts';
 import {
+  formatEstimatedDurationSeconds,
+  MAX_DURATION_SECONDS,
+} from '../domain/formatters.ts';
+import {
+  DEFAULT_BLOCK_ICON,
   ESTIMATED_SECONDS_PER_REP,
   type BlockTypeDefinition,
+  type GroupTypeDefinition,
   type TimeBlock,
 } from '../domain/models.ts';
 import { supportsRepsBlockType } from '../domain/treeUtils.ts';
 import { useI18n } from '../i18n/index.tsx';
-import { DurationCard, IconPicker, RepsConfigSection, type IconValue } from './BlockFormParts.tsx';
+import {
+  BlockTypeAccordion,
+  DurationCard,
+  IconPicker,
+  RepsConfigSection,
+  type IconValue,
+} from './BlockFormParts.tsx';
+import { CompactTagSelector } from './CompactTagSelector.tsx';
 import { DurationPickerDialog } from './DurationPickerDialog.tsx';
 import { resolveBlockTypeLabel } from './GroupNodeEditor.tsx';
 import { ArrowBackIcon } from './Icons.tsx';
@@ -19,6 +31,8 @@ interface SimpleBlockEditorProps {
   initialBlock: TimeBlock;
   isNew: boolean;
   blockTypes: readonly BlockTypeDefinition[];
+  groupTypes: readonly GroupTypeDefinition[];
+  onCreateTag: (newTag: GroupTypeDefinition) => void;
   onBack: () => void;
   onSave: (block: TimeBlock) => void;
 }
@@ -28,6 +42,8 @@ export function SimpleBlockEditor({
   initialBlock,
   isNew,
   blockTypes,
+  groupTypes,
+  onCreateTag,
   onBack,
   onSave,
 }: SimpleBlockEditorProps) {
@@ -36,6 +52,7 @@ export function SimpleBlockEditor({
   const [name, setName] = useState(
     initialBlock.name || (initialBlock.defaultNameKey ? t(initialBlock.defaultNameKey) : ''),
   );
+  const [tagIds, setTagIds] = useState<string[]>(() => initialBlock.tagIds ?? []);
   const [typeId, setTypeId] = useState(initialBlock.typeId);
   const [seconds, setSeconds] = useState(initialBlock.durationSeconds);
   const [targetReps, setTargetReps] = useState<number | undefined>(initialBlock.targetReps);
@@ -50,6 +67,8 @@ export function SimpleBlockEditor({
   const accent = getSemanticColorVars(activeType?.colorKey ?? 'SLATE').accentVar;
   const repsAllowed = supportsRepsBlockType(typeId);
   const isManual = repsAllowed && manualAdvance;
+  const effectiveDurationSec =
+    isManual && targetReps ? targetReps * ESTIMATED_SECONDS_PER_REP : seconds;
   const canSave =
     name.trim().length > 0 &&
     (isManual ? Boolean(targetReps && targetReps >= 1) : seconds >= 1);
@@ -60,6 +79,7 @@ export function SimpleBlockEditor({
       kind: 'block',
       id: initialBlock.id,
       name: name.trim(),
+      ...(tagIds.length > 0 ? { tagIds } : {}),
       typeId,
       durationSeconds: Math.max(1, seconds),
       iconName: icon.iconName,
@@ -83,7 +103,7 @@ export function SimpleBlockEditor({
             <ArrowBackIcon className="h-6 w-6" />
           </button>
           <h1 className="truncate text-lg font-medium text-on-surface">
-            {isNew ? t('add_time_block_title') : t('edit_time_block_title')}
+            {name.trim() || t('item_kind_block')}
           </h1>
         </div>
         <button
@@ -98,9 +118,14 @@ export function SimpleBlockEditor({
 
       <div className="pb-safe flex flex-1 flex-col gap-4 px-4 pb-8 pt-1">
         <div className="flex flex-col gap-1.5">
-          <span className="w-fit rounded-full bg-surface-container-high px-2.5 py-0.5 text-[11px] font-semibold text-on-surface-variant">
-            {t('item_kind_block')}
-          </span>
+          <div className="flex items-center justify-between gap-2">
+            <span className="rounded-full bg-surface-container-high px-2.5 py-0.5 text-[11px] font-semibold text-on-surface-variant">
+              {t('item_kind_block')}
+            </span>
+            <span className="font-mono-tnum rounded-full bg-surface-container-high px-2.5 py-0.5 text-xs font-semibold text-primary">
+              {formatEstimatedDurationSeconds(effectiveDurationSec, isManual)}
+            </span>
+          </div>
           <p className="text-xs text-on-surface-variant">{t('simple_block_editor_desc')}</p>
         </div>
 
@@ -117,42 +142,25 @@ export function SimpleBlockEditor({
           />
         </label>
 
-        <div className="flex flex-col gap-2">
-          <span className="text-xs font-medium text-on-surface-variant">{t('block_type_label')}</span>
-          <div className="flex flex-wrap gap-1.5">
-            {blockTypes.map((bt) => {
-              const selected = bt.id === typeId;
-              const colors = getSemanticColorVars(bt.colorKey);
-              return (
-                <button
-                  key={bt.id}
-                  type="button"
-                  aria-pressed={selected}
-                  onClick={() => setTypeId(bt.id)}
-                  className={`flex min-h-9 items-center gap-1.5 rounded-full border px-3 text-xs font-semibold ${
-                    selected
-                      ? 'border-transparent'
-                      : 'border-outline-variant bg-surface-container text-on-surface'
-                  }`}
-                  style={
-                    selected
-                      ? { backgroundColor: colors.containerVar, color: colors.onContainerVar }
-                      : undefined
-                  }
-                >
-                  <span
-                    className="h-2 w-2 rounded-full"
-                    style={{ backgroundColor: colors.accentVar }}
-                    aria-hidden="true"
-                  />
-                  <span>{resolveBlockTypeLabel(bt, t)}</span>
-                </button>
-              );
-            })}
-          </div>
-        </div>
+        <CompactTagSelector
+          allTags={groupTypes}
+          selectedTagIds={tagIds}
+          onChangeSelected={setTagIds}
+          onCreateTag={onCreateTag}
+        />
 
-        <IconPicker value={icon} onChange={setIcon} />
+        <BlockTypeAccordion
+          blockTypes={blockTypes}
+          selectedTypeId={typeId}
+          resolveLabel={(bt) => resolveBlockTypeLabel(bt, t)}
+          onSelect={setTypeId}
+        />
+
+        <IconPicker
+          value={icon}
+          defaultIconName={DEFAULT_BLOCK_ICON}
+          onChange={setIcon}
+        />
 
         {repsAllowed ? (
           <RepsConfigSection

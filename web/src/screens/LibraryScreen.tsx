@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
 import type { BackInterceptor } from '../App.tsx';
 import { BlockEditorModal } from '../components/EditGroupModals.tsx';
 import {
@@ -15,9 +15,9 @@ import {
   EditIcon,
   FilterListIcon,
   FitnessCenterIcon,
+  LayersIcon,
   PinIcon,
   PlayIcon,
-  QueueIcon,
   SearchIcon,
   TimerIcon,
   UnpinIcon,
@@ -53,6 +53,7 @@ import {
   hasEstimatedLibraryItemDuration,
   isCompoundGroup,
   resolveBlockType,
+  resolveGroupIcon,
 } from '../domain/treeUtils.ts';
 import { expandLibraryItem } from '../domain/workoutExpander.ts';
 import { useI18n } from '../i18n/index.tsx';
@@ -72,6 +73,24 @@ function getItemDisplayName(
   if (trimmed.length > 0) return trimmed;
   if (item.kind === 'block' && item.defaultNameKey) return t(item.defaultNameKey);
   return '';
+}
+
+const DESKTOP_VIEWPORT_QUERY = '(min-width: 768px)';
+
+function useIsDesktopViewport(): boolean {
+  const [matches, setMatches] = useState(() =>
+    typeof window !== 'undefined' && typeof window.matchMedia === 'function'
+      ? window.matchMedia(DESKTOP_VIEWPORT_QUERY).matches
+      : false,
+  );
+  useEffect(() => {
+    if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return;
+    const mq = window.matchMedia(DESKTOP_VIEWPORT_QUERY);
+    const onChange = () => setMatches(mq.matches);
+    mq.addEventListener('change', onChange);
+    return () => mq.removeEventListener('change', onChange);
+  }, []);
+  return matches;
 }
 
 const iconBtn =
@@ -94,14 +113,150 @@ export function LibraryScreen({
     deleteLibraryItem,
     setLibraryItemPinned,
     touchLibraryItemUsed,
+    saveGroupType,
   } = useApp();
   const isDesktop = useIsDesktopPointer();
+  const isDesktopViewport = useIsDesktopViewport();
+  const newSheetTitleId = useId();
+  const newSheetDialogRef = useRef<HTMLDialogElement>(null);
+  const newSheetRef = useRef<HTMLDivElement>(null);
+  const newSheetDismissingRef = useRef(false);
+  const newSheetDragRef = useRef<{
+    active: boolean;
+    pointerId: number | null;
+    startY: number;
+    startTime: number;
+    lastDy: number;
+  }>({ active: false, pointerId: null, startY: 0, startTime: 0, lastDy: 0 });
   const { toast, showToast, dismissToast, pauseToast, resumeToast } = useUndoToast();
 
   const [searchQuery, setSearchQuery] = useState('');
   const [filters, setFilters] = useState<SavedItemsFilterState>(EMPTY_SAVED_FILTERS);
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [showNewPicker, setShowNewPicker] = useState(false);
+
+  const closeNewPicker = useCallback(() => setShowNewPicker(false), []);
+
+  useEffect(() => {
+    const dialog = newSheetDialogRef.current;
+    if (!dialog) return;
+    if (showNewPicker && !isDesktopViewport) {
+      if (!dialog.open) dialog.showModal();
+    } else if (dialog.open) {
+      dialog.close();
+    }
+  }, [showNewPicker, isDesktopViewport]);
+
+  useEffect(() => {
+    newSheetDismissingRef.current = false;
+    newSheetDragRef.current = {
+      active: false,
+      pointerId: null,
+      startY: 0,
+      startTime: 0,
+      lastDy: 0,
+    };
+    const sheet = newSheetRef.current;
+    if (sheet) {
+      sheet.style.transform = '';
+      sheet.style.transition = '';
+    }
+  }, [showNewPicker, isDesktopViewport]);
+
+  // Light-dismiss outside sheet on mobile <dialog> (requires press + release outside).
+  useEffect(() => {
+    const dialog = newSheetDialogRef.current;
+    if (!dialog) return;
+    let pressedOutside = false;
+    const isOutside = (target: EventTarget | null) =>
+      newSheetRef.current !== null && !newSheetRef.current.contains(target as Node);
+    const onPointerDown = (e: PointerEvent) => {
+      pressedOutside = isOutside(e.target);
+    };
+    const onPointerUp = (e: PointerEvent) => {
+      if (pressedOutside && isOutside(e.target)) closeNewPicker();
+      pressedOutside = false;
+    };
+    const onClick = (e: MouseEvent) => {
+      if (e.detail === 0 && isOutside(e.target)) closeNewPicker();
+    };
+    dialog.addEventListener('pointerdown', onPointerDown);
+    dialog.addEventListener('pointerup', onPointerUp);
+    dialog.addEventListener('click', onClick);
+    return () => {
+      dialog.removeEventListener('pointerdown', onPointerDown);
+      dialog.removeEventListener('pointerup', onPointerUp);
+      dialog.removeEventListener('click', onClick);
+    };
+  }, [closeNewPicker]);
+
+  const finishNewSheetDrag = useCallback(
+    (dy: number, startTime: number) => {
+      const sheet = newSheetRef.current;
+      if (!sheet || newSheetDismissingRef.current) return;
+      const elapsed = Math.max(1, performance.now() - startTime);
+      const velocity = dy / elapsed;
+      const threshold = Math.min(100, sheet.offsetHeight * 0.28);
+      if (dy >= threshold || (dy >= 36 && velocity > 0.45)) {
+        newSheetDismissingRef.current = true;
+        sheet.style.transition = 'transform 180ms cubic-bezier(0.2, 0, 0, 1)';
+        sheet.style.transform = 'translateY(100%)';
+        let done = false;
+        const complete = () => {
+          if (done) return;
+          done = true;
+          sheet.removeEventListener('transitionend', complete);
+          closeNewPicker();
+        };
+        sheet.addEventListener('transitionend', complete, { once: true });
+        window.setTimeout(complete, 220);
+      } else {
+        sheet.style.transition = 'transform 200ms cubic-bezier(0.2, 0, 0, 1)';
+        sheet.style.transform = 'translateY(0px)';
+        const cleanup = () => {
+          if (newSheetRef.current && !newSheetDragRef.current.active && !newSheetDismissingRef.current) {
+            newSheetRef.current.style.transform = '';
+            newSheetRef.current.style.transition = '';
+          }
+        };
+        sheet.addEventListener('transitionend', cleanup, { once: true });
+        window.setTimeout(cleanup, 240);
+      }
+    },
+    [closeNewPicker],
+  );
+
+  const handleNewSheetPointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (isDesktopViewport || newSheetDismissingRef.current || e.button !== 0 || !newSheetRef.current) return;
+    newSheetDragRef.current = {
+      active: true,
+      pointerId: e.pointerId,
+      startY: e.clientY,
+      startTime: performance.now(),
+      lastDy: 0,
+    };
+    e.currentTarget.setPointerCapture(e.pointerId);
+    newSheetRef.current.style.transition = 'none';
+  };
+
+  const handleNewSheetPointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
+    const state = newSheetDragRef.current;
+    if (!state.active || state.pointerId !== e.pointerId || !newSheetRef.current) return;
+    const dy = Math.max(0, e.clientY - state.startY);
+    state.lastDy = dy;
+    newSheetRef.current.style.transform = `translateY(${dy}px)`;
+  };
+
+  const handleNewSheetPointerEnd = (e: React.PointerEvent<HTMLDivElement>) => {
+    const state = newSheetDragRef.current;
+    if (!state.active || state.pointerId !== e.pointerId) return;
+    state.active = false;
+    state.pointerId = null;
+    if (e.currentTarget.hasPointerCapture(e.pointerId)) {
+      e.currentTarget.releasePointerCapture(e.pointerId);
+    }
+    finishNewSheetDrag(state.lastDy, state.startTime);
+  };
 
   // Full-page editors
   const [editingGroup, setEditingGroup] = useState<WorkoutGroup | null>(null);
@@ -168,7 +323,10 @@ export function LibraryScreen({
       sessionController.startWorkout(workout, true);
       onNavigateToActiveTimer();
     } catch {
-      showToast({ message: t('routine_max_steps_error', MAX_EXPANDED_STEPS) });
+      showToast({
+        message: t('routine_max_steps_error', MAX_EXPANDED_STEPS),
+        variant: 'error',
+      });
     }
   };
 
@@ -189,7 +347,10 @@ export function LibraryScreen({
     const res = setLibraryItemPinned(item.id, nextPinned);
     if (!res.ok) {
       if (res.reason === 'limit') {
-        showToast({ message: t('timer_pin_limit_snackbar', MAX_QUICK_ACCESS_TIMERS) });
+        showToast({
+          message: t('timer_pin_limit_snackbar', MAX_QUICK_ACCESS_TIMERS),
+          variant: 'error',
+        });
       }
       return;
     }
@@ -206,11 +367,20 @@ export function LibraryScreen({
   const handleDuplicateItem = (item: LibraryItem) => {
     const cloned = cloneTreeWithFreshIds(item, generateId);
     const baseName = getItemDisplayName(item, t);
+    const copySuffix = t('groups_copy_suffix');
+    const displayName = baseName || t('phase_time_block');
+    const copyName = baseName ? `${baseName} (${copySuffix})` : '';
     const nextItem: LibraryItem =
       cloned.kind === 'group'
-        ? { ...cloned, name: baseName ? `${baseName} (2)` : '', pinnedToQuickAccess: false }
-        : { ...cloned, name: baseName ? `${baseName} (2)` : '', defaultNameKey: undefined };
+        ? { ...cloned, name: copyName, pinnedToQuickAccess: false }
+        : { ...cloned, name: copyName, defaultNameKey: undefined };
     saveLibraryItem(nextItem);
+    showToast({
+      message: t('item_duplicated_snackbar', displayName),
+      onUndo: () => {
+        deleteLibraryItem(nextItem.id);
+      },
+    });
   };
 
   const openItem = (item: LibraryItem) => {
@@ -228,7 +398,7 @@ export function LibraryScreen({
     name: '',
     typeId: 'builtin:work',
     durationSeconds,
-    iconName: 'timer',
+    iconName: 'none',
   });
 
   const handleStartNewTemplate = (template: 'EXERCISE' | 'COMPOUND' | 'BLOCK') => {
@@ -247,13 +417,12 @@ export function LibraryScreen({
       });
       return;
     }
-    const pick = (id: string) => (groupTypes.some((g) => g.id === id) ? [id] : []);
     if (template === 'EXERCISE') {
       setEditingGroup({
         kind: 'group',
         id: generateId(),
         name: '',
-        tagIds: pick('gt-exercise'),
+        tagIds: [],
         sets: 3,
         startBlock: null,
         items: [
@@ -264,7 +433,7 @@ export function LibraryScreen({
             name: '',
             typeId: 'builtin:rest',
             durationSeconds: 60,
-            iconName: 'timer',
+            iconName: 'none',
           },
         ],
         endBlock: null,
@@ -275,7 +444,7 @@ export function LibraryScreen({
         kind: 'group',
         id: generateId(),
         name: '',
-        tagIds: pick('gt-warmup'),
+        tagIds: [],
         isCompound: true,
         sets: 1,
         startBlock: null,
@@ -371,6 +540,8 @@ export function LibraryScreen({
           initialBlock={editingRootBlock.block}
           isNew={editingRootBlock.isNew}
           blockTypes={blockTypes}
+          groupTypes={groupTypes}
+          onCreateTag={saveGroupType}
           onBack={() => setEditingRootBlock(null)}
           onSave={handleSaveRootBlock}
         />
@@ -428,6 +599,7 @@ export function LibraryScreen({
           onChange={setEditingGroup}
           onBack={() => setEditingGroup(null)}
           onSave={handleSaveRootGroup}
+          onCreateTag={saveGroupType}
           onOpenAddBlock={() =>
             setBlockModalState({ block: newWorkBlock(45), isNew: true, target: 'l1' })
           }
@@ -477,7 +649,7 @@ export function LibraryScreen({
       id: 'COMPOUND',
       title: t('template_compound_title'),
       desc: t('template_compound_desc'),
-      icon: <QueueIcon className="h-5 w-5" />,
+      icon: <LayersIcon className="h-5 w-5" />,
     },
   ];
 
@@ -630,6 +802,9 @@ export function LibraryScreen({
                 const bt = resolveBlockType(item.typeId, blockTypes);
                 const colors = getSemanticColorVars(bt.colorKey);
                 const hasVisual = Boolean(item.iconEmoji) || item.iconName !== 'none';
+                const blockTags = (item.tagIds ?? [])
+                  .map((id) => groupTypes.find((g) => g.id === id))
+                  .filter((g): g is NonNullable<typeof g> => g !== undefined);
                 return (
                   <article key={item.id} className={cardClass} {...cardProps}>
                     <div className="flex items-start justify-between gap-3">
@@ -660,6 +835,18 @@ export function LibraryScreen({
                             >
                               {resolveBlockTypeLabel(bt, t)}
                             </span>
+                            {blockTags.map((tag) => {
+                              const c = getSemanticColorVars(tag.colorKey);
+                              return (
+                                <span
+                                  key={tag.id}
+                                  className="rounded-full px-2 py-0.5 text-[11px] font-semibold"
+                                  style={{ backgroundColor: c.containerVar, color: c.onContainerVar }}
+                                >
+                                  {resolveGroupTypeLabel(tag, t)}
+                                </span>
+                              );
+                            })}
                             <span className="font-mono-tnum">
                               {formatEstimatedDurationSeconds(duration, isEstimated)}
                             </span>
@@ -681,6 +868,8 @@ export function LibraryScreen({
               }
 
               const compound = isCompoundGroup(item);
+              const groupIcon = resolveGroupIcon(item);
+              const hasGroupVisual = Boolean(groupIcon.iconEmoji) || groupIcon.iconName !== 'none';
               const compatible = isQuickBuilderCompatible(item);
               const canTogglePin = compatible || item.pinnedToQuickAccess;
               const tags = item.tagIds
@@ -692,23 +881,21 @@ export function LibraryScreen({
                 <article key={item.id} className={cardClass} {...cardProps}>
                   <div className="flex items-start justify-between gap-3">
                     <div className="flex min-w-0 items-start gap-3">
-                      <span
-                        className="mt-0.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-surface-container-high text-on-surface"
-                        style={
-                          firstTagColors
-                            ? {
-                                backgroundColor: firstTagColors.containerVar,
-                                color: firstTagColors.onContainerVar,
-                              }
-                            : undefined
-                        }
-                      >
-                        {compound ? (
-                          <QueueIcon className="h-5 w-5" />
-                        ) : (
-                          <FitnessCenterIcon className="h-5 w-5" />
-                        )}
-                      </span>
+                      {hasGroupVisual ? (
+                        <span
+                          className="mt-0.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-surface-container-high text-on-surface text-lg"
+                          style={
+                            firstTagColors
+                              ? {
+                                  backgroundColor: firstTagColors.containerVar,
+                                  color: firstTagColors.onContainerVar,
+                                }
+                              : undefined
+                          }
+                        >
+                          <BlockVisual block={groupIcon} className="h-5 w-5" />
+                        </span>
+                      ) : null}
                       <div className="min-w-0">
                         <p className="truncate text-base font-semibold text-on-surface">
                           {displayName}
@@ -801,10 +988,10 @@ export function LibraryScreen({
         onDismiss={() => setDrawerOpen(false)}
       />
 
-      {/* New Library Item Template Picker */}
+      {/* New Library Item Template Picker (Desktop modal) */}
       <ModalDialog
-        open={showNewPicker}
-        onClose={() => setShowNewPicker(false)}
+        open={showNewPicker && isDesktopViewport}
+        onClose={closeNewPicker}
         ariaLabel={t('library_new_cta')}
       >
         <div className="flex flex-col gap-3 p-5">
@@ -828,7 +1015,7 @@ export function LibraryScreen({
           <div className="flex justify-end pt-1">
             <button
               type="button"
-              onClick={() => setShowNewPicker(false)}
+              onClick={closeNewPicker}
               className="min-h-11 rounded-full px-5 text-sm font-semibold text-primary hover:bg-primary/10"
             >
               {t('action_cancel')}
@@ -836,6 +1023,65 @@ export function LibraryScreen({
           </div>
         </div>
       </ModalDialog>
+
+      {/* New Library Item Template Picker (Mobile bottom sheet matching Android) */}
+      <dialog
+        ref={newSheetDialogRef}
+        aria-labelledby={newSheetTitleId}
+        onClose={closeNewPicker}
+        className="fixed inset-0 m-0 h-dvh max-h-none w-screen max-w-none bg-transparent p-0"
+      >
+        {showNewPicker && !isDesktopViewport ? (
+          <div className="flex h-full w-full items-end justify-center">
+            <div
+              ref={newSheetRef}
+              className="animate-sheet-up flex max-h-[85dvh] w-full flex-col gap-3 rounded-t-[28px] border-x border-t border-outline-variant bg-surface-container-high px-5 pt-2 pb-[calc(1.75rem+env(safe-area-inset-bottom,0px))] text-on-surface"
+            >
+              <div
+                onPointerDown={handleNewSheetPointerDown}
+                onPointerMove={handleNewSheetPointerMove}
+                onPointerUp={handleNewSheetPointerEnd}
+                onPointerCancel={handleNewSheetPointerEnd}
+                className="flex cursor-grab touch-none flex-col gap-1 active:cursor-grabbing"
+              >
+                <div className="flex w-full justify-center py-2.5">
+                  <span
+                    className="h-1 w-9 rounded-full bg-on-surface-variant/40"
+                    aria-hidden="true"
+                  />
+                </div>
+                <h1
+                  id={newSheetTitleId}
+                  tabIndex={-1}
+                  autoFocus
+                  className="text-xl font-semibold text-on-surface focus:outline-none"
+                >
+                  {t('library_new_cta')}
+                </h1>
+              </div>
+
+              <div className="flex flex-col gap-2.5 overflow-y-auto overscroll-contain">
+                {templates.map((tpl) => (
+                  <button
+                    key={tpl.id}
+                    type="button"
+                    onClick={() => handleStartNewTemplate(tpl.id)}
+                    className="flex items-center gap-3 rounded-2xl bg-surface-container p-3.5 text-left transition-colors active:bg-surface-container-highest"
+                  >
+                    <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-primary-container text-on-primary-container">
+                      {tpl.icon}
+                    </span>
+                    <div className="min-w-0">
+                      <p className="text-sm font-semibold text-on-surface">{tpl.title}</p>
+                      <p className="text-xs text-on-surface-variant">{tpl.desc}</p>
+                    </div>
+                  </button>
+                ))}
+              </div>
+            </div>
+          </div>
+        ) : null}
+      </dialog>
 
       {toastEl}
     </div>

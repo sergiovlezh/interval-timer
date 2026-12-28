@@ -16,6 +16,8 @@ import { ModalDialog } from '../components/ModalDialog.tsx';
 import { RoutineQueueDrawer } from '../components/RoutineQueueDrawer.tsx';
 import { useApp } from '../context/AppContext.tsx';
 import {
+  getActualStepSeconds,
+  getActualTotalDurationSeconds,
   getCurrentStep,
   getDisplayStepSeconds,
   getDisplayTotalRemainingSeconds,
@@ -23,6 +25,7 @@ import {
   getStepRemainingFraction,
   hasRemainingEstimatedSteps,
   isTimerActive,
+  type ActiveTimerState,
 } from '../domain/activeTimerEngine.ts';
 import { getSemanticColorVars } from '../domain/colorTokens.ts';
 import { formatDurationSeconds, formatEstimatedDurationSeconds } from '../domain/formatters.ts';
@@ -65,7 +68,7 @@ function resolveBadgeLabel(step: IntervalStep, t: ReturnType<typeof useI18n>['t'
   if (step.customBadgeLabel && step.customBadgeLabel.trim().length > 0) {
     return step.customBadgeLabel.toUpperCase();
   }
-  return t(builtInLabelKey(step.blockTypeId));
+  return t(builtInLabelKey(step.blockTypeId)).toUpperCase();
 }
 
 export function ActiveTimerScreen({
@@ -202,6 +205,7 @@ export function ActiveTimerScreen({
     return (
       <WorkoutCompleteView
         workout={workout}
+        activeState={activeState}
         onDone={() => {
           sessionController.stop();
           onExitedOrDone();
@@ -521,10 +525,12 @@ export function ActiveTimerScreen({
 
 function WorkoutCompleteView({
   workout,
+  activeState,
   onDone,
   onRepeat,
 }: {
   workout: ExpandedWorkout;
+  activeState: ActiveTimerState;
   onDone: () => void;
   onRepeat: () => void;
 }) {
@@ -535,20 +541,24 @@ function WorkoutCompleteView({
     [workout],
   );
 
+  const actualTotalSeconds = getActualTotalDurationSeconds(activeState);
+
   const breakdownRows = useMemo(() => {
     const byType = new Map<
       string,
       { label: string; colorKey: IntervalStep['colorKey']; seconds: number; isBuiltIn: boolean }
     >();
-    for (const step of workout.steps) {
+    for (let idx = 0; idx < workout.steps.length; idx += 1) {
+      const step = workout.steps[idx];
+      const stepSec = getActualStepSeconds(activeState, idx);
       const existing = byType.get(step.blockTypeId);
       if (existing) {
-        existing.seconds += step.durationSeconds;
+        existing.seconds += stepSec;
       } else {
         byType.set(step.blockTypeId, {
           label: resolveBadgeLabel(step, t),
           colorKey: step.colorKey,
-          seconds: step.durationSeconds,
+          seconds: stepSec,
           isBuiltIn: BUILTIN_BLOCK_TYPES.some((bt) => bt.id === step.blockTypeId),
         });
       }
@@ -562,7 +572,7 @@ function WorkoutCompleteView({
       if (b.isBuiltIn) return 1;
       return a.label.localeCompare(b.label);
     });
-  }, [workout.steps, t]);
+  }, [workout.steps, activeState, t]);
 
   const title = workout.title.trim() || t('quick_timer_default_name');
   const subtitle = workout.hasMainZone
@@ -604,10 +614,7 @@ function WorkoutCompleteView({
         <div className="grid w-full grid-cols-3 divide-x divide-surface-container-high rounded-3xl bg-surface-container p-4 text-center">
           <div>
             <p className="font-mono-tnum text-xl font-bold text-primary">
-              {formatEstimatedDurationSeconds(
-                workout.totalDurationSeconds,
-                workout.hasEstimatedDuration,
-              )}
+              {formatDurationSeconds(actualTotalSeconds)}
             </p>
             <p className="mt-0.5 text-xs text-on-surface-variant">
               {t('workout_complete_total_time')}
@@ -647,9 +654,6 @@ function WorkoutCompleteView({
             );
           })}
         </div>
-        {workout.hasEstimatedDuration ? (
-          <p className="text-center text-xs text-on-surface-variant">{t('reps_estimated_hint')}</p>
-        ) : null}
       </div>
 
       <div className="flex flex-col gap-2 pb-2">

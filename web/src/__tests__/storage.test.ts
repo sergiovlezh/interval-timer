@@ -50,13 +50,20 @@ describe('storage', () => {
   });
 
   it('round-trips settings and language', () => {
-    saveSettings({ ...DEFAULT_SETTINGS, baseTheme: 'LIGHT', alertVolume: 'NORMAL' });
+    expect(DEFAULT_SETTINGS.compactTimerBuilder).toBe(false);
+    saveSettings({
+      ...DEFAULT_SETTINGS,
+      baseTheme: 'LIGHT',
+      alertVolume: 'NORMAL',
+      compactTimerBuilder: true,
+    });
     saveLanguage('es');
 
     expect(loadSettings()).toEqual({
       ...DEFAULT_SETTINGS,
       baseTheme: 'LIGHT',
       alertVolume: 'NORMAL',
+      compactTimerBuilder: true,
     });
     expect(loadLanguage()).toBe('es');
 
@@ -335,6 +342,136 @@ describe('storage', () => {
 
     const after = deleteGroupTypeAndNullify('gt-a', [], [], loaded);
     expect(after.routines[0].tagIds).toEqual(['gt-b']);
+  });
+
+  it('persists simple block tagIds (deduped) and strips deleted tag in library and routine zones', () => {
+    localStorage.setItem(
+      STORAGE_KEYS_V2.library,
+      JSON.stringify([
+        {
+          kind: 'block',
+          id: 'blk-tags',
+          name: 'Hydration',
+          tagIds: ['gt-a', 'gt-b', 'gt-a'],
+          typeId: 'builtin:transition',
+          durationSeconds: 60,
+          iconName: 'water_drop',
+        },
+      ]),
+    );
+    const lib = loadLibrary();
+    expect(lib[0].kind === 'block' && lib[0].tagIds).toEqual(['gt-a', 'gt-b']);
+
+    const routine: Routine = {
+      id: 'r-blk-tags',
+      name: 'Flow',
+      rounds: 1,
+      tagIds: [],
+      startItems: [lib[0]],
+      mainItems: [],
+      endItems: [],
+    };
+    saveRoutines([routine]);
+    const loadedRoutines = loadRoutines();
+    expect(
+      loadedRoutines[0].startItems[0].kind === 'block' && loadedRoutines[0].startItems[0].tagIds,
+    ).toEqual(['gt-a', 'gt-b']);
+
+    const after = deleteGroupTypeAndNullify('gt-a', [], lib, loadedRoutines);
+    expect(after.library[0].kind === 'block' && after.library[0].tagIds).toEqual(['gt-b']);
+    expect(
+      after.routines[0].startItems[0].kind === 'block' && after.routines[0].startItems[0].tagIds,
+    ).toEqual(['gt-b']);
+  });
+
+  it('persists optional iconName and iconEmoji on groups, subgroups, and routines backward-compatibly', () => {
+    localStorage.setItem(
+      STORAGE_KEYS_V2.library,
+      JSON.stringify([
+        {
+          kind: 'group',
+          id: 'g-icons',
+          name: 'Upper',
+          tagIds: [],
+          iconName: 'layers',
+          iconEmoji: '🔥',
+          isCompound: true,
+          sets: 1,
+          startBlock: null,
+          items: [
+            {
+              kind: 'group',
+              id: 'sub-icons',
+              name: 'Push',
+              tagIds: [],
+              iconName: 'none',
+              sets: 2,
+              startBlock: null,
+              items: [
+                {
+                  kind: 'block',
+                  id: 'b-inner',
+                  name: '',
+                  typeId: 'builtin:work',
+                  durationSeconds: 30,
+                  iconName: 'none',
+                },
+              ],
+              endBlock: null,
+              pinnedToQuickAccess: false,
+            },
+          ],
+          endBlock: null,
+          pinnedToQuickAccess: false,
+        },
+        {
+          kind: 'group',
+          id: 'g-legacy',
+          name: 'Legacy',
+          tagIds: [],
+          sets: 1,
+          startBlock: null,
+          items: [
+            {
+              kind: 'block',
+              id: 'b-leg',
+              name: '',
+              typeId: 'builtin:work',
+              durationSeconds: 30,
+              iconName: 'timer',
+            },
+          ],
+          endBlock: null,
+          pinnedToQuickAccess: false,
+        },
+      ]),
+    );
+    const lib = loadLibrary();
+    expect(lib[0].kind === 'group' && lib[0].iconName).toBe('layers');
+    expect(lib[0].kind === 'group' && lib[0].iconEmoji).toBe('🔥');
+    expect(
+      lib[0].kind === 'group' &&
+        lib[0].items[0].kind === 'group' &&
+        lib[0].items[0].iconName,
+    ).toBe('none');
+    expect(lib[1].kind === 'group' && lib[1].iconName).toBeUndefined();
+
+    saveRoutines([
+      {
+        id: 'r-icons',
+        name: 'Full',
+        rounds: 1,
+        tagIds: [],
+        iconName: 'fitness_center',
+        iconEmoji: '⚡',
+        startItems: [],
+        mainItems: [lib[1]],
+        endItems: [],
+      },
+    ]);
+    const loadedRoutines = loadRoutines();
+    expect(loadedRoutines[0].iconName).toBe('fitness_center');
+    expect(loadedRoutines[0].iconEmoji).toBe('⚡');
   });
 
   it('sanitizes targetReps and manualAdvance (allowed on Work/General only)', () => {

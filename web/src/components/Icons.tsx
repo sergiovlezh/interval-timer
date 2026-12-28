@@ -331,6 +331,14 @@ export function PauseCircleIcon(props: IconProps) {
   );
 }
 
+export function LayersIcon(props: IconProps) {
+  return (
+    <SvgIcon {...props}>
+      <path d="M11.99 18.54l-7.37-5.73L3 14.07l9 7 9-7-1.63-1.27-7.38 5.74zM12 16l7.36-5.73L21 9l-9-7-9 7 1.63 1.27L12 16z" />
+    </SvgIcon>
+  );
+}
+
 export function PinIcon(props: IconProps) {
   return (
     <SvgIcon {...props}>
@@ -358,7 +366,7 @@ export function LockIcon(props: IconProps) {
 export function LibraryIcon(props: IconProps) {
   return (
     <SvgIcon {...props}>
-      <path d="M4 6H2v14c0 1.1.9 2 2 2h14v-2H4V6zm16-4H8c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2zm-1 9h-4v4h-2v-4H9V9h4V5h2v4h4v2z" />
+      <path d="M19 18l2 1V3c0-1.1-.9-2-2-2H8.99C7.89 1 7 1.9 7 3h10c1.1 0 2 .9 2 2v13zM15 5H5c-1.1 0-2 .9-2 2v16l7-3 7 3V7c0-1.1-.9-2-2-2z" />
     </SvgIcon>
   );
 }
@@ -375,6 +383,22 @@ export function LabelIcon(props: IconProps) {
   return (
     <SvgIcon {...props}>
       <path d="M17.63 5.84C17.27 5.33 16.67 5 16 5L5 5.01C3.9 5.01 3 5.9 3 7v10c0 1.1.9 1.99 2 1.99L16 19c.67 0 1.27-.33 1.63-.84L22 12l-4.37-6.16z" />
+    </SvgIcon>
+  );
+}
+
+export function NewLabelIcon(props: IconProps) {
+  return (
+    <SvgIcon {...props}>
+      <path d="M21 12l-4.37 6.16c-.37.52-.98.84-1.63.84h-3v-2h3l3.55-5L15 7H5v3H3V7c0-1.1.9-2 2-2h10c.65 0 1.26.31 1.63.84L21 12zm-11 3H7v-3H5v3H2v2h3v3h2v-3h3v-2z" />
+    </SvgIcon>
+  );
+}
+
+export function ErrorOutlineIcon(props: IconProps) {
+  return (
+    <SvgIcon {...props}>
+      <path d="M11 15h2v2h-2zm0-8h2v6h-2zm.99-5C6.47 2 2 6.48 2 12s4.47 10 9.99 10C17.52 22 22 17.52 22 12S17.52 2 11.99 2zM12 20c-4.42 0-8-3.58-8-8s3.58-8 8-8 8 3.58 8 8-3.58 8-8 8z" />
     </SvgIcon>
   );
 }
@@ -414,6 +438,8 @@ export function TimeBlockIcon({ iconKey, ...props }: IconProps & { iconKey: Time
       return <BoltIcon {...props} />;
     case 'pause_circle':
       return <PauseCircleIcon {...props} />;
+    case 'layers':
+      return <LayersIcon {...props} />;
     case 'timer':
     default:
       return <TimerIcon {...props} />;

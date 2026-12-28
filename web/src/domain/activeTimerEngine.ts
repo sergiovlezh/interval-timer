@@ -18,6 +18,7 @@ export interface ActiveTimerState {
   remainingInStepMs: number;
   totalRemainingMs: number;
   lastAnnouncedCountdownSecond: number | null;
+  stepActualElapsedMs: number[];
 }
 
 export type StartResult =
@@ -42,7 +43,42 @@ export const INITIAL_ACTIVE_TIMER_STATE: ActiveTimerState = {
   remainingInStepMs: 0,
   totalRemainingMs: 0,
   lastAnnouncedCountdownSecond: null,
+  stepActualElapsedMs: [],
 };
+
+export function getActualStepSeconds(state: ActiveTimerState, stepIndex: number): number {
+  return Math.floor(Math.max(0, state.stepActualElapsedMs[stepIndex] ?? 0) / 1000);
+}
+
+export function getActualTotalDurationSeconds(state: ActiveTimerState): number {
+  let sum = 0;
+  for (let i = 0; i < state.stepActualElapsedMs.length; i += 1) {
+    sum += getActualStepSeconds(state, i);
+  }
+  return sum;
+}
+
+function addElapsedMs(list: number[], index: number, deltaMs: number): number[] {
+  if (deltaMs <= 0 || index < 0 || index >= list.length) return list;
+  const next = list.slice();
+  next[index] += deltaMs;
+  return next;
+}
+
+function getCurrentStepLiveElapsedMs(state: ActiveTimerState, nowMs: number): number {
+  const step = state.workout?.steps[state.currentStepIndex];
+  if (!step) return 0;
+  if (step.manualAdvance) {
+    return state.status === 'RUNNING'
+      ? Math.max(0, nowMs - (state.stepStartRealtimeMs ?? nowMs))
+      : Math.max(0, state.elapsedInStepMs);
+  }
+  if (state.status === 'RUNNING') {
+    const rem = Math.max(0, (state.phaseEndRealtimeMs ?? nowMs) - nowMs);
+    return Math.max(0, step.durationMs - rem);
+  }
+  return Math.max(0, step.durationMs - state.remainingInStepMs);
+}
 
 export function isTimerActive(state: ActiveTimerState): boolean {
   return state.status === 'RUNNING' || state.status === 'PAUSED';
@@ -148,6 +184,7 @@ export class ActiveTimerEngine {
       remainingInStepMs: firstStep.durationMs,
       totalRemainingMs: workout.totalDurationMs,
       lastAnnouncedCountdownSecond: null,
+      stepActualElapsedMs: workout.steps.map(() => 0),
     };
     this.setState(nextState);
     return { ok: true, state: nextState };
@@ -188,9 +225,11 @@ export class ActiveTimerEngine {
     let stepIndex = current.currentStepIndex;
     let endMs = initialEndMs;
     let lastAnnounced = current.lastAnnouncedCountdownSecond;
+    let actual = current.stepActualElapsedMs;
     let advanced = false;
 
     while (nowMs >= endMs) {
+      actual = addElapsedMs(actual, stepIndex, workout.steps[stepIndex].durationMs);
       if (stepIndex + 1 >= workout.steps.length) {
         this.setState({
           ...current,
@@ -202,6 +241,7 @@ export class ActiveTimerEngine {
           remainingInStepMs: 0,
           totalRemainingMs: 0,
           lastAnnouncedCountdownSecond: null,
+          stepActualElapsedMs: actual,
         });
         return [{ type: 'workoutCompleted', workout }];
       }
@@ -223,6 +263,7 @@ export class ActiveTimerEngine {
           remainingInStepMs: remainingMs,
           totalRemainingMs: remainingMs + futureStepsDurationMs(workout, stepIndex),
           lastAnnouncedCountdownSecond: null,
+          stepActualElapsedMs: actual,
         });
         return [{ type: 'phaseChanged', step: nextStep }];
       }
@@ -252,6 +293,7 @@ export class ActiveTimerEngine {
       remainingInStepMs: remainingMs,
       totalRemainingMs,
       lastAnnouncedCountdownSecond: lastAnnounced,
+      stepActualElapsedMs: actual,
     });
     return events;
   }
@@ -334,21 +376,30 @@ export class ActiveTimerEngine {
     const workout = current.workout;
     const nextIndex = current.currentStepIndex + 1;
 
+    const nowMs = this.clock.elapsedRealtimeMs();
+    const updatedActual = addElapsedMs(
+      current.stepActualElapsedMs,
+      current.currentStepIndex,
+      getCurrentStepLiveElapsedMs(current, nowMs),
+    );
+
     if (nextIndex >= workout.steps.length) {
       this.setState({
         ...current,
         status: 'COMPLETED',
         currentStepIndex: workout.steps.length - 1,
         phaseEndRealtimeMs: null,
+        stepStartRealtimeMs: null,
         remainingInStepMs: 0,
         totalRemainingMs: 0,
         lastAnnouncedCountdownSecond: null,
+        stepActualElapsedMs: updatedActual,
       });
       return [{ type: 'workoutCompleted', workout }];
     }
 
     const nextStep = workout.steps[nextIndex];
-    this.applyJump(current, workout, nextIndex, nextStep);
+    this.applyJump(current, workout, nextIndex, nextStep, updatedActual);
     return [{ type: 'phaseChanged', step: nextStep }];
   }
 
@@ -356,7 +407,13 @@ export class ActiveTimerEngine {
     const current = this.currentState;
     if (!isTimerActive(current) || !current.workout) return;
     const prevIndex = Math.max(0, current.currentStepIndex - 1);
-    this.applyJump(current, current.workout, prevIndex, current.workout.steps[prevIndex]);
+    const nowMs = this.clock.elapsedRealtimeMs();
+    const updatedActual = addElapsedMs(
+      current.stepActualElapsedMs,
+      current.currentStepIndex,
+      getCurrentStepLiveElapsedMs(current, nowMs),
+    );
+    this.applyJump(current, current.workout, prevIndex, current.workout.steps[prevIndex], updatedActual);
   }
 
   restartInterval(): void {
@@ -364,7 +421,13 @@ export class ActiveTimerEngine {
     if (!isTimerActive(current) || !current.workout) return;
     const step = current.workout.steps[current.currentStepIndex];
     if (!step) return;
-    this.applyJump(current, current.workout, current.currentStepIndex, step);
+    const nowMs = this.clock.elapsedRealtimeMs();
+    const updatedActual = addElapsedMs(
+      current.stepActualElapsedMs,
+      current.currentStepIndex,
+      getCurrentStepLiveElapsedMs(current, nowMs),
+    );
+    this.applyJump(current, current.workout, current.currentStepIndex, step, updatedActual);
   }
 
   jumpToStep(stepIndex: number): TimerCueEvent[] {
@@ -372,7 +435,13 @@ export class ActiveTimerEngine {
     if (!isTimerActive(current) || !current.workout) return [];
     const targetStep = current.workout.steps[stepIndex];
     if (!targetStep || stepIndex === current.currentStepIndex) return [];
-    this.applyJump(current, current.workout, stepIndex, targetStep);
+    const nowMs = this.clock.elapsedRealtimeMs();
+    const updatedActual = addElapsedMs(
+      current.stepActualElapsedMs,
+      current.currentStepIndex,
+      getCurrentStepLiveElapsedMs(current, nowMs),
+    );
+    this.applyJump(current, current.workout, stepIndex, targetStep, updatedActual);
     return [{ type: 'phaseChanged', step: targetStep }];
   }
 
@@ -399,6 +468,7 @@ export class ActiveTimerEngine {
     workout: ExpandedWorkout,
     targetIndex: number,
     targetStep: IntervalStep,
+    stepActualElapsedMs: number[],
   ): void {
     const stepDurationMs = targetStep.durationMs;
     const isManual = Boolean(targetStep.manualAdvance);
@@ -412,6 +482,7 @@ export class ActiveTimerEngine {
       remainingInStepMs: stepDurationMs,
       totalRemainingMs: stepDurationMs + futureStepsDurationMs(workout, targetIndex),
       lastAnnouncedCountdownSecond: null,
+      stepActualElapsedMs,
     });
   }
 }

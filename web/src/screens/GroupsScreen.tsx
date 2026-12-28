@@ -31,6 +31,8 @@ import {
   hasEstimatedLibraryItemDuration,
   hasEstimatedRoutineDuration,
   resolveBlockType,
+  resolveGroupIcon,
+  resolveRoutineIcon,
 } from '../domain/treeUtils.ts';
 import { expandRoutine } from '../domain/workoutExpander.ts';
 import { useI18n } from '../i18n/index.tsx';
@@ -125,10 +127,17 @@ export function GroupsScreen({
   };
 
   const handleDuplicate = (routine: Routine) => {
-    const copy = cloneRoutineWithFreshIds(routine, generateId);
-    saveRoutine({
-      ...copy,
+    const copy: Routine = {
+      ...cloneRoutineWithFreshIds(routine, generateId),
       name: `${routine.name} (${t('groups_copy_suffix')})`,
+    };
+    saveRoutine(copy);
+    showToast({
+      message: t('item_duplicated_snackbar', routine.name),
+      onUndo: () => {
+        deleteRoutine(copy.id);
+        setExpandedRoutineId((cur) => (cur === copy.id ? null : cur));
+      },
     });
   };
 
@@ -163,26 +172,21 @@ export function GroupsScreen({
             const displayName =
               item.name.trim() ||
               (item.kind === 'block' && item.defaultNameKey ? t(item.defaultNameKey) : '');
-            const hasVisual =
-              item.kind === 'block' ? Boolean(item.iconEmoji) || item.iconName !== 'none' : true;
+            const itemIcon =
+              item.kind === 'block'
+                ? { iconName: item.iconName, iconEmoji: item.iconEmoji }
+                : resolveGroupIcon(item);
+            const hasVisual = Boolean(itemIcon.iconEmoji) || itemIcon.iconName !== 'none';
 
             return (
               <li key={item.id} className="flex items-center justify-between gap-2 text-xs">
                 <span className="flex min-w-0 items-center gap-2 text-on-surface">
                   {hasVisual ? (
-                    item.kind === 'block' ? (
-                      <BlockVisual
-                        block={item}
-                        className="h-3.5 w-3.5 shrink-0"
-                        style={{ color: colors.accentVar }}
-                      />
-                    ) : (
-                      <span
-                        className="h-2 w-2 shrink-0 rounded-full"
-                        style={{ backgroundColor: colors.accentVar }}
-                        aria-hidden="true"
-                      />
-                    )
+                    <BlockVisual
+                      block={itemIcon}
+                      className="h-3.5 w-3.5 shrink-0 text-sm"
+                      style={{ color: colors.accentVar }}
+                    />
                   ) : null}
                   <span className="truncate">{displayName}</span>
                   {item.kind === 'block' && item.targetReps && item.targetReps >= 1 ? (
@@ -294,6 +298,10 @@ export function GroupsScreen({
             const tags = (routine.tagIds ?? [])
               .map((id) => groupTypes.find((g) => g.id === id))
               .filter((g): g is NonNullable<typeof g> => g !== undefined);
+            const firstTagColors = tags[0] ? getSemanticColorVars(tags[0].colorKey) : null;
+            const routineIcon = resolveRoutineIcon(routine);
+            const hasRoutineVisual =
+              Boolean(routineIcon.iconEmoji) || routineIcon.iconName !== 'none';
 
             const isExpanded = expandedRoutineId === routine.id;
             const cardProps = !isDesktop
@@ -319,29 +327,46 @@ export function GroupsScreen({
                 }`}
               >
                 <div className="flex items-start justify-between gap-2">
-                  <div className="min-w-0 flex-1">
-                    <h2 className="truncate text-lg font-semibold text-on-surface">
-                      {routine.name}
-                    </h2>
-                    <div className="mt-1 flex flex-wrap items-center gap-2">
-                      <span className="font-mono-tnum rounded-full bg-surface-container-high px-2.5 py-0.5 text-xs font-semibold text-primary">
-                        {formatEstimatedDurationSeconds(totalDuration, routineEst)}
+                  <div className="flex min-w-0 flex-1 items-start gap-3">
+                    {hasRoutineVisual ? (
+                      <span
+                        className="mt-0.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-surface-container-high text-on-surface text-lg"
+                        style={
+                          firstTagColors
+                            ? {
+                                backgroundColor: firstTagColors.containerVar,
+                                color: firstTagColors.onContainerVar,
+                              }
+                            : undefined
+                        }
+                      >
+                        <BlockVisual block={routineIcon} className="h-5 w-5" />
                       </span>
-                      {tags.map((tag) => {
-                        const c = getSemanticColorVars(tag.colorKey);
-                        return (
-                          <span
-                            key={tag.id}
-                            className="rounded-full px-2 py-0.5 text-[11px] font-semibold"
-                            style={{ backgroundColor: c.containerVar, color: c.onContainerVar }}
-                          >
-                            {resolveGroupTypeLabel(tag, t)}
-                          </span>
-                        );
-                      })}
-                      <span className="text-xs text-on-surface-variant">
-                        {metaParts.join(' • ')}
-                      </span>
+                    ) : null}
+                    <div className="min-w-0 flex-1">
+                      <h2 className="truncate text-lg font-semibold text-on-surface">
+                        {routine.name}
+                      </h2>
+                      <div className="mt-1 flex flex-wrap items-center gap-2">
+                        <span className="font-mono-tnum rounded-full bg-surface-container-high px-2.5 py-0.5 text-xs font-semibold text-primary">
+                          {formatEstimatedDurationSeconds(totalDuration, routineEst)}
+                        </span>
+                        {tags.map((tag) => {
+                          const c = getSemanticColorVars(tag.colorKey);
+                          return (
+                            <span
+                              key={tag.id}
+                              className="rounded-full px-2 py-0.5 text-[11px] font-semibold"
+                              style={{ backgroundColor: c.containerVar, color: c.onContainerVar }}
+                            >
+                              {resolveGroupTypeLabel(tag, t)}
+                            </span>
+                          );
+                        })}
+                        <span className="text-xs text-on-surface-variant">
+                          {metaParts.join(' • ')}
+                        </span>
+                      </div>
                     </div>
                   </div>
 
