@@ -32,6 +32,23 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - Added **Undo** toast on duplicate in **Saved** and **Routines** using the unified localized suffix `"(copy)"` / `"(copia)"`.
 - Hid the toast close `×` button on mobile/narrow viewports (`< 768px` or touch pointers), keeping swipe-to-dismiss everywhere and `×` only on desktop with a fine pointer.
 
+## [android-v2.0.0] - 2026-12-27
+
+### Added
+
+#### Android (`android/`, `v2.0.0`, `versionCode 2`)
+- Implemented the unified **v2.0** domain model, analytical duration math, expander, `SoundCueProfile` audio cues, and cross-platform test vectors (`spec/test-vectors.v2.json`).
+- Upgraded persistence to **Room v3** JSON columns (`kotlinx.serialization.json`) with atomic, idempotent `v1 → v2` migration (or clean-install seeding of the 2 default blocks and 4 default tags) and dynamic runtime localization of seed names and Compose strings via `LocalResources`.
+- Updated the active player, Foreground Service, notification controls, 8-color adaptive Material 3 semantic theme (`coral`, `cyan`, `mono` alongside the 5 base keys), per-block **target repetitions** (`targetReps`) and **manual-advance count-up** mode (`manualAdvance` with `~` estimated totals), `skipNestedPrepAndCooldown` setting, and bilingual (`en` / `es`) strings & FAQ (`Q1`–`Q8`).
+- Rebuilt navigation to a 4-tab bottom bar (**Timer** / **Saved** / **Routines** / **Menu**) with **Tags** moved to **Menu → Tags**, **Saved** search + Bottom Sheet filter and `+ New` picker, **Routines** search + tag filter sheet, zone-by-zone accordion summary, and dynamic FAB (**New routine** / **Start routine**).
+- Added compact tag selector (Bottom Sheet with accent-insensitive live search and inline tag creation), standalone **Simple Block** tags, unified full-page editor hierarchy (dynamic title, pill `Save`, summary row with duration, collapsed-by-default Block Type & Icon accordions with `layers`, Capitalized block type labels), and optional icons/emojis across Groups and Routines.
+- Added **Clear** button, newly saved chip preselection, distinct pin/unpin icons with active border, **Undo** on update, floating **Start** CTA, larger default rows, and **Compact mode** toggle in the **Timer** Quick Builder (with **Preparation** above **Sets**).
+
+### Fixed
+- Preserved drag gestures across reorder swaps in **Groups**, **Compound Groups**, and **Routines** using keyed `ReorderableColumn` items, neighbor-height + spacing math, list-bounds clamping, and double-swap prevention.
+- Added **Undo** snackbar on duplicate in **Saved** and **Routines** using the unified localized suffix `"(copy)"` / `"(copia)"`, removed the close `×` button from swipe-dismissible snackbars, styled pin-limit errors with error container colors and clearer copy, and introduced `ReplacingSnackbarController` so rapid actions immediately replace active snackbars across all 4 tabs.
+- Adapted accent palette swatches to light and dark themes and displayed actual elapsed total and per-step breakdown durations on **Workout Complete** (no `~` estimate prefix once finished).
+
 ## [web-v1.0.0] - 2026-12-20
 
 ### Added
