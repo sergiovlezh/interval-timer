@@ -39,6 +39,7 @@ class SettingsDataStore(
     val AUDIO_DUCKING = booleanPreferencesKey("audio_ducking_enabled")
     val KEEP_SCREEN_ON = booleanPreferencesKey("keep_screen_on")
     val SKIP_FINAL_REST = booleanPreferencesKey("skip_final_rest_on_last_set")
+    val SKIP_NESTED_PREP_COOLDOWN = booleanPreferencesKey("skip_nested_prep_and_cooldown")
     val SEED_INITIALIZED = booleanPreferencesKey("seed_initialized")
     val LEGACY_STARTER_CLEANED = booleanPreferencesKey("legacy_starter_cleaned")
   }
@@ -85,6 +86,8 @@ class SettingsDataStore(
       audioDuckingEnabled = prefs[Keys.AUDIO_DUCKING] ?: defaults.audioDuckingEnabled,
       keepScreenOn = prefs[Keys.KEEP_SCREEN_ON] ?: defaults.keepScreenOn,
       skipFinalRestOnLastSet = prefs[Keys.SKIP_FINAL_REST] ?: defaults.skipFinalRestOnLastSet,
+      skipNestedPrepAndCooldown = prefs[Keys.SKIP_NESTED_PREP_COOLDOWN]
+        ?: defaults.skipNestedPrepAndCooldown,
     )
   }
 
@@ -123,6 +126,7 @@ class SettingsDataStore(
       prefs[Keys.AUDIO_DUCKING] = updated.audioDuckingEnabled
       prefs[Keys.KEEP_SCREEN_ON] = updated.keepScreenOn
       prefs[Keys.SKIP_FINAL_REST] = updated.skipFinalRestOnLastSet
+      prefs[Keys.SKIP_NESTED_PREP_COOLDOWN] = updated.skipNestedPrepAndCooldown
     }
   }
 
@@ -164,6 +168,9 @@ class SettingsDataStore(
 
   suspend fun setSkipFinalRestOnLastSet(enabled: Boolean) =
     updateSettings { it.copy(skipFinalRestOnLastSet = enabled) }
+
+  suspend fun setSkipNestedPrepAndCooldown(enabled: Boolean) =
+    updateSettings { it.copy(skipNestedPrepAndCooldown = enabled) }
 
   private inline fun <reified T : Enum<T>> parseEnum(raw: String?, fallback: T): T =
     if (raw == null) {

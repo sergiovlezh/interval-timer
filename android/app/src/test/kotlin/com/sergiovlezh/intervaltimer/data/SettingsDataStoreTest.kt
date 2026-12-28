@@ -36,6 +36,7 @@ class SettingsDataStoreTest {
     val defaults = TimerSettings()
     assertEquals(AlertVolume.LOUD, defaults.alertVolume)
     assertTrue(defaults.audioDuckingEnabled)
+    assertTrue(defaults.skipNestedPrepAndCooldown)
     assertEquals(defaults, settingsStore.settings.first())
     assertFalse(settingsStore.isSeedInitialized())
 
@@ -52,6 +53,7 @@ class SettingsDataStoreTest {
     settingsStore.setAudioDuckingEnabled(false)
     settingsStore.setKeepScreenOn(false)
     settingsStore.setSkipFinalRestOnLastSet(false)
+    settingsStore.setSkipNestedPrepAndCooldown(false)
     settingsStore.markSeedInitialized()
 
     val updated = settingsStore.settings.first()
@@ -70,6 +72,7 @@ class SettingsDataStoreTest {
         audioDuckingEnabled = false,
         keepScreenOn = false,
         skipFinalRestOnLastSet = false,
+        skipNestedPrepAndCooldown = false,
       ),
       updated,
     )

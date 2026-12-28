@@ -57,4 +57,5 @@ data class TimerSettings(
   val audioDuckingEnabled: Boolean = true,
   val keepScreenOn: Boolean = true,
   val skipFinalRestOnLastSet: Boolean = true,
+  val skipNestedPrepAndCooldown: Boolean = true,
 )

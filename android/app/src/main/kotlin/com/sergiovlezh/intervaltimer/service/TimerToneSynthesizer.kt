@@ -3,6 +3,7 @@ package com.sergiovlezh.intervaltimer.service
 import com.sergiovlezh.intervaltimer.domain.model.AlertSoundStyle
 import com.sergiovlezh.intervaltimer.domain.model.AlertVolume
 import com.sergiovlezh.intervaltimer.domain.model.IntervalPhase
+import com.sergiovlezh.intervaltimer.domain.model.SoundCueProfile
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.exp
@@ -77,6 +78,19 @@ object TimerToneSynthesizer {
     phase: IntervalPhase,
     volume: AlertVolume,
   ): ShortArray {
+    val profile = when (phase) {
+      IntervalPhase.WORK -> SoundCueProfile.WORK
+      IntervalPhase.REST, IntervalPhase.COOL_DOWN -> SoundCueProfile.REST
+      IntervalPhase.PREP, IntervalPhase.BLOCK -> SoundCueProfile.NEUTRAL
+    }
+    return synthesizePhaseChanged(style = style, soundProfile = profile, volume = volume)
+  }
+
+  fun synthesizePhaseChanged(
+    style: AlertSoundStyle,
+    soundProfile: SoundCueProfile,
+    volume: AlertVolume,
+  ): ShortArray {
     if (volume == AlertVolume.MUTE) return ShortArray(0)
     val gapMs = if (style == AlertSoundStyle.DIGITAL_BEEP) 45 else 35
     val gap = silence(gapMs)
@@ -90,18 +104,18 @@ object TimerToneSynthesizer {
       AlertSoundStyle.SOFT_CHIME -> 330
       AlertSoundStyle.DIGITAL_BEEP -> 310
     }
-    val (firstFreqs, secondFreqs) = when (phase) {
-      IntervalPhase.WORK -> when (style) {
+    val (firstFreqs, secondFreqs) = when (soundProfile) {
+      SoundCueProfile.WORK -> when (style) {
         AlertSoundStyle.CRISP_BELL -> doubleArrayOf(1046.5) to doubleArrayOf(1318.51, 1975.53)
         AlertSoundStyle.SOFT_CHIME -> doubleArrayOf(659.25) to doubleArrayOf(880.0, 1108.73)
         AlertSoundStyle.DIGITAL_BEEP -> doubleArrayOf(1318.51) to doubleArrayOf(1567.98)
       }
-      IntervalPhase.REST, IntervalPhase.COOL_DOWN -> when (style) {
+      SoundCueProfile.REST -> when (style) {
         AlertSoundStyle.CRISP_BELL -> doubleArrayOf(1046.5) to doubleArrayOf(783.99, 1174.66)
         AlertSoundStyle.SOFT_CHIME -> doubleArrayOf(783.99) to doubleArrayOf(523.25, 659.25)
         AlertSoundStyle.DIGITAL_BEEP -> doubleArrayOf(1318.51) to doubleArrayOf(987.77)
       }
-      IntervalPhase.PREP, IntervalPhase.BLOCK -> when (style) {
+      SoundCueProfile.NEUTRAL -> when (style) {
         AlertSoundStyle.CRISP_BELL -> doubleArrayOf(932.33) to doubleArrayOf(932.33, 1396.91)
         AlertSoundStyle.SOFT_CHIME -> doubleArrayOf(659.25) to doubleArrayOf(659.25, 987.77)
         AlertSoundStyle.DIGITAL_BEEP -> doubleArrayOf(1174.66) to doubleArrayOf(1174.66)
